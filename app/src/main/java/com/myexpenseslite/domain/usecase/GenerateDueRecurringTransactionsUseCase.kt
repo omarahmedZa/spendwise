@@ -7,18 +7,22 @@ import com.myexpenseslite.domain.repository.TransactionRepository
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class GenerateDueRecurringTransactionsUseCase @Inject constructor(
     private val recurringRuleRepository: RecurringRuleRepository,
     private val transactionRepository: TransactionRepository,
 ) {
-    suspend fun execute(today: LocalDate): Int {
+    private val mutex = Mutex()
+
+    suspend fun execute(today: LocalDate): Int = mutex.withLock {
         val activeRules = recurringRuleRepository.observeActiveRecurringRules().first()
         var generated = 0
         for (rule in activeRules) {
             generated += generateForRule(rule, today)
         }
-        return generated
+        generated
     }
 
     private suspend fun generateForRule(rule: RecurringRule, today: LocalDate): Int {
