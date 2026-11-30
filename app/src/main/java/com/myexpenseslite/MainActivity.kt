@@ -14,11 +14,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.data.backup.RestoreRestartState
 import com.myexpenseslite.presentation.recurring.RecurringGenerationViewModel
 import com.myexpenseslite.ui.navigation.AppNavGraph
@@ -44,7 +46,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MyExpensesLiteTheme {
-                if (RestoreRestartState.isRestartRequired()) {
+                val restartRequired by RestoreRestartState.restartRequired.collectAsStateWithLifecycle()
+                if (restartRequired) {
                     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                         Column(
                             modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp),

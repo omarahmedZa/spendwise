@@ -1,13 +1,16 @@
 package com.myexpenseslite.data.backup
 
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 object RestoreRestartState {
-    private val restartRequired = AtomicBoolean(false)
+    private val _restartRequired = MutableStateFlow(false)
+    val restartRequired: StateFlow<Boolean> = _restartRequired.asStateFlow()
 
     fun markRestartRequired() {
-        restartRequired.set(true)
+        _restartRequired.value = true
     }
 
-    fun isRestartRequired(): Boolean = restartRequired.get()
+    fun isRestartRequired(): Boolean = _restartRequired.value
 }
