@@ -1,0 +1,167 @@
+package com.myexpenseslite.presentation.budget
+
+import com.myexpenseslite.domain.model.Budget
+import com.myexpenseslite.domain.model.BudgetPeriodType
+import com.myexpenseslite.domain.model.Category
+import com.myexpenseslite.domain.model.MoneyMinor
+import com.myexpenseslite.domain.model.RolloverMode
+import com.myexpenseslite.domain.repository.BudgetRepository
+import com.myexpenseslite.domain.repository.CategoryRepository
+import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class BudgetEditorViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val today = LocalDate.of(2026, 11, 30)
+    private val food = Category(id = 1L, name = "Food")
+    private val groceries = Category(id = 2L, name = "Groceries", parentId = 1L)
+
+    private lateinit var budgetRepository: FakeBudgetRepository
+    private lateinit var vm: BudgetEditorViewModel
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        budgetRepository = FakeBudgetRepository()
+        vm = BudgetEditorViewModel(
+            budgetRepository = budgetRepository,
+            categoryRepository = FakeCategoryRepository(listOf(food, groceries)),
+            today = { today },
+        )
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `valid budget can be saved`() = runTest(dispatcher) {
+        advanceUntilIdle()
+        vm.onAmountChange("100.00")
+        vm.onCategorySelect(groceries.id)
+        vm.onPeriodTypeSelect(BudgetPeriodType.MONTHLY)
+        vm.onRolloverModeSelect(RolloverMode.CARRY_UNUSED)
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.canSave)
+        vm.onSave()
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.saveCompleted)
+        assertEquals(1, budgetRepository.saved.size)
+        val saved = budgetRepository.saved.single()
+        assertEquals(MoneyMinor(100_00), saved.amountMinor)
+        assertEquals(groceries.id, saved.categoryId)
+        assertEquals(BudgetPeriodType.MONTHLY, saved.periodType)
+        assertEquals(RolloverMode.CARRY_UNUSED, saved.rolloverMode)
+    }
+
+    @Test
+    fun `amount must be greater than zero`() = runTest(dispatcher) {
+        advanceUntilIdle()
+        vm.onAmountChange("0")
+        vm.onCategorySelect(food.id)
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.canSave)
+        vm.onSave()
+        advanceUntilIdle()
+        assertEquals("Amount must be greater than 0", vm.uiState.value.amountError)
+        assertTrue(budgetRepository.saved.isEmpty())
+    }
+
+    @Test
+    fun `category is required`() = runTest(dispatcher) {
+        advanceUntilIdle()
+        vm.onAmountChange("50.00")
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.canSave)
+        vm.onSave()
+        advanceUntilIdle()
+        assertEquals("Category is required", vm.uiState.value.categoryError)
+    }
+
+    @Test
+    fun `custom range requires valid end date`() = runTest(dispatcher) {
+        advanceUntilIdle()
+        vm.onAmountChange("50.00")
+        vm.onCategorySelect(food.id)
+        vm.onPeriodTypeSelect(BudgetPeriodType.CUSTOM_RANGE)
+        vm.onStartDateChange(LocalDate.of(2026, 11, 10))
+        vm.onEndDateChange(LocalDate.of(2026, 11, 1))
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.canSave)
+        vm.onSave()
+        advanceUntilIdle()
+        assertEquals("End date must be on or after start date", vm.uiState.value.dateRangeError)
+        assertTrue(budgetRepository.saved.isEmpty())
+    }
+
+    @Test
+    fun `custom range saves with end date`() = runTest(dispatcher) {
+        advanceUntilIdle()
+        vm.onAmountChange("75.00")
+        vm.onCategorySelect(food.id)
+        vm.onPeriodTypeSelect(BudgetPeriodType.CUSTOM_RANGE)
+        vm.onStartDateChange(LocalDate.of(2026, 11, 1))
+        vm.onEndDateChange(LocalDate.of(2026, 11, 15))
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.canSave)
+        vm.onSave()
+        advanceUntilIdle()
+
+        val saved = budgetRepository.saved.single()
+        assertEquals(BudgetPeriodType.CUSTOM_RANGE, saved.periodType)
+        assertEquals(LocalDate.of(2026, 11, 1), saved.startDate)
+        assertEquals(LocalDate.of(2026, 11, 15), saved.endDate)
+    }
+
+    private class FakeCategoryRepository(
+        private val categories: List<Category>,
+    ) : CategoryRepository {
+        override fun observeCategories(): Flow<List<Category>> = flowOf(categories)
+        override fun observeCategory(id: Long): Flow<Category?> = flowOf(categories.firstOrNull { it.id == id })
+        override fun observeAncestorChain(id: Long): Flow<List<Category>> = flowOf(emptyList())
+        override fun observeSubtreeCategoryIds(id: Long): Flow<Set<Long>> = flowOf(setOf(id))
+        override suspend fun upsert(category: Category): Long = category.id
+        override suspend fun delete(category: Category) = Unit
+    }
+
+    private class FakeBudgetRepository : BudgetRepository {
+        val saved = mutableListOf<Budget>()
+        private val budgets = mutableListOf<Budget>()
+        override fun observeBudgets(): Flow<List<Budget>> = flowOf(budgets.toList())
+        override fun observeBudgetsForCategory(categoryId: Long): Flow<List<Budget>> =
+            flowOf(budgets.filter { it.categoryId == categoryId })
+        override suspend fun upsert(budget: Budget): Long {
+            saved.add(budget)
+            budgets.removeAll { it.id == budget.id && budget.id != 0L }
+            budgets.add(budget)
+            return budget.id.takeIf { it != 0L } ?: (budgets.size.toLong())
+        }
+        override suspend fun delete(budget: Budget) {
+            budgets.removeAll { it.id == budget.id }
+        }
+    }
+}
