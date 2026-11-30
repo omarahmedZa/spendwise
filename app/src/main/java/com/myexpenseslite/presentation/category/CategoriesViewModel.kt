@@ -1,0 +1,97 @@
+package com.myexpenseslite.presentation.category
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.myexpenseslite.domain.model.Category
+import com.myexpenseslite.domain.repository.CategoryRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class CategoriesViewModel @Inject constructor(
+    private val categoryRepository: CategoryRepository,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(CategoriesUiState())
+    val uiState: StateFlow<CategoriesUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            categoryRepository.observeCategories().collectLatest { categories ->
+                _uiState.update { it.copy(categories = categories).validated() }
+            }
+        }
+    }
+
+    fun startCreate(parentId: Long? = null) {
+        _uiState.update {
+            it.copy(editingCategoryId = null, nameInput = "", parentId = parentId, nameError = null).validated()
+        }
+    }
+
+    fun startEdit(category: Category) {
+        _uiState.update {
+            it.copy(
+                editingCategoryId = category.id,
+                nameInput = category.name,
+                parentId = category.parentId,
+                nameError = null,
+            ).validated()
+        }
+    }
+
+    fun onNameChange(value: String) {
+        _uiState.update { it.copy(nameInput = value, nameError = null).validated() }
+    }
+
+    fun onParentChange(parentId: Long?) {
+        _uiState.update { it.copy(parentId = parentId).validated() }
+    }
+
+    fun onSave() {
+        val validated = _uiState.value.withValidationErrors()
+        _uiState.value = validated
+        if (!validated.canSave || validated.isSaving) return
+        val parentId = validated.parentId?.takeIf { it != validated.editingCategoryId }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            try {
+                categoryRepository.upsert(
+                    Category(
+                        id = validated.editingCategoryId ?: 0L,
+                        name = validated.nameInput.trim(),
+                        parentId = parentId,
+                    ),
+                )
+                _uiState.update {
+                    it.copy(editingCategoryId = null, nameInput = "", parentId = null, nameError = null, isSaving = false)
+                        .validated()
+                }
+            } catch (_: Throwable) {
+                _uiState.update { it.copy(isSaving = false) }
+            }
+        }
+    }
+
+    fun onDelete(category: Category) {
+        viewModelScope.launch { categoryRepository.delete(category) }
+    }
+
+    private fun CategoriesUiState.validated(): CategoriesUiState =
+        copy(canSave = nameInput.trim().isNotEmpty() && parentId != editingCategoryId)
+
+    private fun CategoriesUiState.withValidationErrors(): CategoriesUiState {
+        val nameError = if (nameInput.trim().isEmpty()) "Name is required" else null
+        val parentError = if (parentId != null && parentId == editingCategoryId) "Category cannot be its own parent" else null
+        return copy(
+            nameError = nameError ?: parentError,
+            canSave = nameError == null && parentError == null,
+        )
+    }
+}

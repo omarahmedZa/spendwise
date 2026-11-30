@@ -1,0 +1,70 @@
+package com.myexpenseslite.domain.usecase
+
+import com.myexpenseslite.domain.model.RecurringRule
+import com.myexpenseslite.domain.model.Transaction
+import com.myexpenseslite.domain.repository.RecurringRuleRepository
+import com.myexpenseslite.domain.repository.TransactionRepository
+import java.time.LocalDate
+import javax.inject.Inject
+import kotlinx.coroutines.flow.first
+
+class GenerateDueRecurringTransactionsUseCase @Inject constructor(
+    private val recurringRuleRepository: RecurringRuleRepository,
+    private val transactionRepository: TransactionRepository,
+) {
+    suspend fun execute(today: LocalDate): Int {
+        val activeRules = recurringRuleRepository.observeActiveRecurringRules().first()
+        var generated = 0
+        for (rule in activeRules) {
+            generated += generateForRule(rule, today)
+        }
+        return generated
+    }
+
+    private suspend fun generateForRule(rule: RecurringRule, today: LocalDate): Int {
+        val endLimit = minDate(rule.endDate, today) ?: today
+        if (endLimit.isBefore(rule.startDate)) return 0
+
+        var next = nextDueDate(rule)
+        var current = rule
+        var count = 0
+        while (!next.isAfter(endLimit)) {
+            transactionRepository.upsert(
+                Transaction(
+                    type = current.type,
+                    amountMinor = current.amountMinor,
+                    date = next,
+                    accountId = current.accountId,
+                    categoryId = current.categoryId,
+                    transferToAccountId = current.transferToAccountId,
+                    note = current.note,
+                ),
+            )
+            current = current.copy(lastGeneratedDate = next)
+            recurringRuleRepository.upsert(current)
+            count++
+            next = advance(next, current.frequency)
+        }
+        return count
+    }
+
+    private fun nextDueDate(rule: RecurringRule): LocalDate {
+        val last = rule.lastGeneratedDate ?: return rule.startDate
+        return advance(last, rule.frequency)
+    }
+
+    private fun advance(date: LocalDate, frequency: com.myexpenseslite.domain.model.RecurrenceFrequency): LocalDate =
+        when (frequency) {
+            com.myexpenseslite.domain.model.RecurrenceFrequency.DAILY -> date.plusDays(1)
+            com.myexpenseslite.domain.model.RecurrenceFrequency.WEEKLY -> date.plusWeeks(1)
+            com.myexpenseslite.domain.model.RecurrenceFrequency.MONTHLY -> date.plusMonths(1)
+            com.myexpenseslite.domain.model.RecurrenceFrequency.QUARTERLY -> date.plusMonths(3)
+            com.myexpenseslite.domain.model.RecurrenceFrequency.YEARLY -> date.plusYears(1)
+        }
+
+    private fun minDate(a: LocalDate?, b: LocalDate): LocalDate? = when {
+        a == null -> b
+        a.isBefore(b) -> a
+        else -> b
+    }
+}
