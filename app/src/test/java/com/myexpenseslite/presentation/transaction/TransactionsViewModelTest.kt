@@ -120,6 +120,17 @@ class TransactionsViewModelTest {
             state.value = state.value.filterNot { it.id == id } + saved
             return id
         }
+        override suspend fun recordRecurringOccurrence(
+            transaction: Transaction,
+            recurringRuleId: Long,
+            scheduledDate: LocalDate,
+        ): Boolean {
+            val exists = state.value.any {
+                it.recurringRuleId == recurringRuleId && it.recurringScheduledDate == scheduledDate
+            }
+            if (!exists) upsert(transaction)
+            return !exists
+        }
         override suspend fun delete(transaction: Transaction) {
             state.value = state.value.filterNot { it.id == transaction.id }
         }

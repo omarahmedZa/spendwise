@@ -301,6 +301,12 @@ class GetApplicableBudgetsUseCaseTest {
 
         override suspend fun upsert(transaction: Transaction): Long = transaction.id
 
+        override suspend fun recordRecurringOccurrence(
+            transaction: Transaction,
+            recurringRuleId: Long,
+            scheduledDate: LocalDate,
+        ): Boolean = false
+
         override suspend fun delete(transaction: Transaction) = Unit
     }
 }

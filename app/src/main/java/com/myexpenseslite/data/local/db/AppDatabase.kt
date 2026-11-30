@@ -24,7 +24,7 @@ import com.myexpenseslite.data.local.entity.TransactionEntity
         BudgetEntity::class,
         BudgetPeriodSummaryEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

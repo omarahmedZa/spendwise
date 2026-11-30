@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.myexpenseslite.data.local.entity.TransactionEntity
 import java.time.LocalDate
@@ -50,6 +51,23 @@ interface TransactionDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(transaction: TransactionEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(transaction: TransactionEntity): Long
+
+    @Query("UPDATE recurring_rules SET lastGeneratedDate = :date WHERE id = :ruleId")
+    suspend fun updateRuleLastGenerated(ruleId: Long, date: LocalDate)
+
+    @Transaction
+    suspend fun recordGeneratedOccurrence(
+        transaction: TransactionEntity,
+        ruleId: Long,
+        scheduledDate: LocalDate,
+    ): Boolean {
+        val rowId = insertIgnore(transaction)
+        updateRuleLastGenerated(ruleId, scheduledDate)
+        return rowId != -1L
+    }
 
     @Update
     suspend fun update(transaction: TransactionEntity)

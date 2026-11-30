@@ -238,6 +238,11 @@ class BudgetOverviewViewModelTest {
             end: LocalDate,
         ): Flow<List<Transaction>> = observeTransactionsByCategoryIdsAndDateRange(categoryIds, start, end)
         override suspend fun upsert(transaction: Transaction): Long = transaction.id
+        override suspend fun recordRecurringOccurrence(
+            transaction: Transaction,
+            recurringRuleId: Long,
+            scheduledDate: LocalDate,
+        ): Boolean = false
         override suspend fun delete(transaction: Transaction) = Unit
     }
 }

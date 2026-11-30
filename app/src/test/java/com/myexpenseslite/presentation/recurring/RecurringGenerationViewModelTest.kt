@@ -47,6 +47,11 @@ class RecurringGenerationViewModelTest {
             override fun observeTransactionsByCategoryIdsAndDateRange(categoryIds: Set<Long>, start: LocalDate, end: LocalDate) = error("unused")
             override fun observeTransactionsForCategoriesInPeriod(categoryIds: Set<Long>, start: LocalDate, end: LocalDate) = error("unused")
             override suspend fun upsert(transaction: com.myexpenseslite.domain.model.Transaction): Long = error("unused")
+            override suspend fun recordRecurringOccurrence(
+                transaction: com.myexpenseslite.domain.model.Transaction,
+                recurringRuleId: Long,
+                scheduledDate: LocalDate,
+            ): Boolean = error("unused")
             override suspend fun delete(transaction: com.myexpenseslite.domain.model.Transaction) = error("unused")
         }
         val useCase = GenerateDueRecurringTransactionsUseCase(failingRuleRepo, txRepo)

@@ -33,8 +33,8 @@ class GenerateDueRecurringTransactionsUseCase @Inject constructor(
         var current = rule
         var count = 0
         while (!next.isAfter(endLimit)) {
-            transactionRepository.upsert(
-                Transaction(
+            val inserted = transactionRepository.recordRecurringOccurrence(
+                transaction = Transaction(
                     type = current.type,
                     amountMinor = current.amountMinor,
                     date = next,
@@ -42,11 +42,14 @@ class GenerateDueRecurringTransactionsUseCase @Inject constructor(
                     categoryId = current.categoryId,
                     transferToAccountId = current.transferToAccountId,
                     note = current.note,
+                    recurringRuleId = current.id,
+                    recurringScheduledDate = next,
                 ),
+                recurringRuleId = current.id,
+                scheduledDate = next,
             )
             current = current.copy(lastGeneratedDate = next)
-            recurringRuleRepository.upsert(current)
-            count++
+            if (inserted) count++
             next = advance(next, current.frequency)
         }
         return count

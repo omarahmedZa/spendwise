@@ -13,6 +13,8 @@ fun TransactionEntity.toDomain(): Transaction = Transaction(
     categoryId = categoryId,
     transferToAccountId = transferToAccountId,
     note = note,
+    recurringRuleId = recurringRuleId,
+    recurringScheduledDate = recurringScheduledDate,
 )
 
 fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
@@ -24,4 +26,6 @@ fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
     categoryId = categoryId,
     transferToAccountId = transferToAccountId,
     note = note,
+    recurringRuleId = recurringRuleId,
+    recurringScheduledDate = recurringScheduledDate,
 )
