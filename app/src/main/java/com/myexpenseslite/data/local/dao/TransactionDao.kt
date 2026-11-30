@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TransactionDao {
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    fun observeById(id: Long): Flow<TransactionEntity?>
+
     @Query("SELECT * FROM transactions ORDER BY date DESC, id DESC")
     fun observeTransactions(): Flow<List<TransactionEntity>>
 

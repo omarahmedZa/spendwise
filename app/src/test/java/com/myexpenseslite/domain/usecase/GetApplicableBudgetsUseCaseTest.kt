@@ -266,6 +266,11 @@ class GetApplicableBudgetsUseCaseTest {
     private class FakeTransactionRepository(
         private val transactions: List<Transaction>,
     ) : TransactionRepository {
+        override fun observeById(id: Long): Flow<Transaction?> =
+            flowOf(transactions.firstOrNull { it.id == id })
+
+        override fun observeTransactions(): Flow<List<Transaction>> = flowOf(transactions)
+
         override fun observeTransactionsByCategoryIdsAndDateRange(
             categoryIds: Set<Long>,
             start: LocalDate,
@@ -275,5 +280,15 @@ class GetApplicableBudgetsUseCaseTest {
                 tx.categoryId in categoryIds && !tx.date.isBefore(start) && !tx.date.isAfter(end)
             },
         )
+
+        override fun observeTransactionsForCategoriesInPeriod(
+            categoryIds: Set<Long>,
+            start: LocalDate,
+            end: LocalDate,
+        ): Flow<List<Transaction>> = observeTransactionsByCategoryIdsAndDateRange(categoryIds, start, end)
+
+        override suspend fun upsert(transaction: Transaction): Long = transaction.id
+
+        override suspend fun delete(transaction: Transaction) = Unit
     }
 }
