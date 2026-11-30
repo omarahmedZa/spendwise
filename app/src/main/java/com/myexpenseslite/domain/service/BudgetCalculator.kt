@@ -29,7 +29,8 @@ class BudgetCalculator {
     private fun presetPeriod(budget: Budget, date: LocalDate, unit: ChronoUnit): BudgetPeriod {
         val n = periodIndex(budget.startDate, date, unit)
         val start = addUnits(budget.startDate, n, unit)
-        val end = addUnits(budget.startDate, n + 1, unit).minusDays(1)
+        val scheduledEnd = addUnits(budget.startDate, n + 1, unit).minusDays(1)
+        val end = budget.endDate?.let { if (scheduledEnd.isAfter(it)) it else scheduledEnd } ?: scheduledEnd
         return BudgetPeriod(start = start, end = end, label = presetLabel(start, end, unit))
     }
 
@@ -48,7 +49,8 @@ class BudgetCalculator {
             start = budget.startDate.plusMonths(n * 3)
             end = budget.startDate.plusMonths((n + 1) * 3).minusDays(1)
         }
-        return BudgetPeriod(start = start, end = end, label = presetLabel(start, end, ChronoUnit.MONTHS, quarterly = true))
+        val clippedEnd = budget.endDate?.let { if (end.isAfter(it)) it else end } ?: end
+        return BudgetPeriod(start = start, end = clippedEnd, label = presetLabel(start, clippedEnd, ChronoUnit.MONTHS, quarterly = true))
     }
 
     private fun periodIndex(startDate: LocalDate, date: LocalDate, unit: ChronoUnit): Long {

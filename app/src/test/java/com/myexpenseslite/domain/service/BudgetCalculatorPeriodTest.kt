@@ -35,6 +35,24 @@ class BudgetCalculatorPeriodTest {
         }
     }
 
+    @Test
+    fun `preset period end is clipped to budget active end date`() {
+        val budget = Budget(
+            categoryId = 1L,
+            amountMinor = MoneyMinor(300_00),
+            periodType = BudgetPeriodType.MONTHLY,
+            startDate = LocalDate.of(2026, 11, 1),
+            endDate = LocalDate.of(2026, 11, 15),
+            rolloverMode = RolloverMode.NONE,
+        )
+
+        val period = calculator.periodFor(budget, LocalDate.of(2026, 11, 10))
+
+        assertEquals(LocalDate.of(2026, 11, 1), period?.start)
+        assertEquals(LocalDate.of(2026, 11, 15), period?.end)
+        assertNull(calculator.periodFor(budget, LocalDate.of(2026, 11, 16)))
+    }
+
     private fun monthlyBudget(start: LocalDate, amount: Long): Budget = Budget(
         categoryId = 1L,
         amountMinor = MoneyMinor(amount),
