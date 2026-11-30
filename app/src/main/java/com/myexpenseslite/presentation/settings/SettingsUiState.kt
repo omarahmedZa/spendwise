@@ -6,4 +6,5 @@ data class SettingsUiState(
     val isRestoring: Boolean = false,
     val message: String? = null,
     val isError: Boolean = false,
+    val restartRequired: Boolean = false,
 )

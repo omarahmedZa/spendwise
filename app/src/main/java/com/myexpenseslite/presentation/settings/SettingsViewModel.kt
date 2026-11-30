@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.myexpenseslite.data.backup.BackupManager
 import com.myexpenseslite.data.backup.BackupResult
+import com.myexpenseslite.data.backup.RestoreRestartState
 import com.myexpenseslite.data.export.CsvExportRow
 import com.myexpenseslite.data.export.CsvExporter
 import com.myexpenseslite.data.local.db.AppDatabase
@@ -36,15 +37,25 @@ class SettingsViewModel @Inject constructor(
     private val csvExporter = CsvExporter()
     private val backupManager = BackupManager(context, database)
 
-    private val _uiState = MutableStateFlow(SettingsUiState())
+    private val _uiState = MutableStateFlow(SettingsUiState(restartRequired = RestoreRestartState.isRestartRequired()))
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     fun clearMessage() {
+        if (_uiState.value.restartRequired) return
         _uiState.update { it.copy(message = null, isError = false) }
     }
 
+    fun restartApp() {
+        val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        if (intent != null) {
+            context.startActivity(intent)
+        }
+        Runtime.getRuntime().exit(0)
+    }
+
     fun exportCsv(uri: Uri) {
-        if (_uiState.value.isExporting) return
+        if (_uiState.value.isExporting || _uiState.value.restartRequired) return
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true, message = null, isError = false) }
             try {
@@ -82,7 +93,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun createBackup(uri: Uri) {
-        if (_uiState.value.isBackingUp) return
+        if (_uiState.value.isBackingUp || _uiState.value.restartRequired) return
         viewModelScope.launch {
             _uiState.update { it.copy(isBackingUp = true, message = null, isError = false) }
             val result = withContext(Dispatchers.IO) { backupManager.createBackup(uri) }
@@ -104,17 +115,21 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun restoreBackup(uri: Uri) {
-        if (_uiState.value.isRestoring) return
+        if (_uiState.value.isRestoring || _uiState.value.restartRequired) return
         viewModelScope.launch {
             _uiState.update { it.copy(isRestoring = true, message = null, isError = false) }
             val result = withContext(Dispatchers.IO) { backupManager.restoreBackup(uri) }
             _uiState.update {
                 when (result) {
-                    BackupResult.Success -> it.copy(
-                        isRestoring = false,
-                        message = "Backup restored. Please restart the app.",
-                        isError = false,
-                    )
+                    BackupResult.Success -> {
+                        RestoreRestartState.markRestartRequired()
+                        it.copy(
+                            isRestoring = false,
+                            message = "Backup restored. Restart is required before using the app.",
+                            isError = false,
+                            restartRequired = true,
+                        )
+                    }
                     is BackupResult.Error -> it.copy(
                         isRestoring = false,
                         message = result.message,

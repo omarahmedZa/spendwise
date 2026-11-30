@@ -8,6 +8,10 @@ import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -48,6 +52,7 @@ class BackupManager(
     }
 
     fun restoreBackup(inputUri: Uri): BackupResult {
+        var currentBackups: DbFiles? = null
         return try {
             val extracted = extractBackup(inputUri)
                 ?: return BackupResult.Error("Unable to open backup file.")
@@ -63,28 +68,37 @@ class BackupManager(
                 )
             }
 
-            checkpoint()
-            database.close()
-
             val dbFile = context.getDatabasePath(dbName)
-            dbFile.parentFile?.mkdirs()
-            FileOutputStream(dbFile).use { it.write(dbBytes) }
-
             val walFile = File(dbFile.path + "-wal")
             val shmFile = File(dbFile.path + "-shm")
-            if (extracted.walBytes != null) {
-                FileOutputStream(walFile).use { it.write(extracted.walBytes) }
-            } else {
-                walFile.delete()
-            }
-            if (extracted.shmBytes != null) {
-                FileOutputStream(shmFile).use { it.write(extracted.shmBytes) }
-            } else {
-                shmFile.delete()
-            }
+            dbFile.parentFile?.mkdirs()
 
-            BackupResult.Success
+            checkpoint()
+            currentBackups = backupCurrentFiles(dbFile, walFile, shmFile)
+            database.close()
+
+            try {
+                writeRestoreFiles(dbFile, walFile, shmFile, extracted)
+                cleanupBackupFiles(currentBackups)
+                BackupResult.Success
+            } catch (t: Throwable) {
+                val rollbackError = runCatching { rollbackRestore(dbFile, walFile, shmFile, currentBackups) }.exceptionOrNull()
+                val rollbackMsg = if (rollbackError == null) {
+                    "Previous database files were restored."
+                } else {
+                    "Rollback also failed: ${rollbackError.message ?: "unexpected error"}."
+                }
+                BackupResult.Error(
+                    userMessage("Failed to restore backup", t) + " " + rollbackMsg
+                )
+            }
         } catch (t: Throwable) {
+            if (currentBackups != null) {
+                runCatching {
+                    val dbFile = context.getDatabasePath(dbName)
+                    rollbackRestore(dbFile, File(dbFile.path + "-wal"), File(dbFile.path + "-shm"), currentBackups)
+                }
+            }
             BackupResult.Error(userMessage("Failed to restore backup", t))
         }
     }
@@ -161,6 +175,99 @@ class BackupManager(
         return "$prefix: $detail"
     }
 
+    private fun backupCurrentFiles(dbFile: File, walFile: File, shmFile: File): DbFiles {
+        return DbFiles(
+            db = backupFile(dbFile),
+            wal = backupFile(walFile),
+            shm = backupFile(shmFile),
+        )
+    }
+
+    private fun backupFile(file: File): File? {
+        if (!file.exists()) return null
+        val backup = File(file.path + RESTORE_BACKUP_SUFFIX)
+        Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        return backup
+    }
+
+    private fun writeRestoreFiles(
+        dbFile: File,
+        walFile: File,
+        shmFile: File,
+        extracted: ExtractedBackup,
+    ) {
+        val dbBytes = extracted.databaseBytes ?: throw IOException("Backup database is missing.")
+        writeFileAtomically(dbFile, dbBytes)
+        writeOptionalOrDelete(walFile, extracted.walBytes)
+        writeOptionalOrDelete(shmFile, extracted.shmBytes)
+    }
+
+    private fun writeOptionalOrDelete(target: File, bytes: ByteArray?) {
+        if (bytes != null) {
+            writeFileAtomically(target, bytes)
+        } else {
+            Files.deleteIfExists(target.toPath())
+            Files.deleteIfExists(File(target.path + RESTORE_NEW_SUFFIX).toPath())
+        }
+    }
+
+    private fun writeFileAtomically(target: File, bytes: ByteArray) {
+        val tmp = File(target.path + RESTORE_NEW_SUFFIX)
+        tmp.parentFile?.mkdirs()
+        try {
+            FileOutputStream(tmp).use { output ->
+                output.write(bytes)
+                output.fd.sync()
+            }
+            try {
+                Files.move(
+                    tmp.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE,
+                )
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } catch (t: Throwable) {
+            Files.deleteIfExists(tmp.toPath())
+            throw t
+        }
+    }
+
+    private fun rollbackRestore(dbFile: File, walFile: File, shmFile: File, backups: DbFiles) {
+        restoreBackupFile(dbFile, backups.db)
+        restoreBackupFile(walFile, backups.wal)
+        restoreBackupFile(shmFile, backups.shm)
+        cleanupRestoreNewFiles(dbFile, walFile, shmFile)
+    }
+
+    private fun cleanupRestoreNewFiles(dbFile: File, walFile: File, shmFile: File) {
+        listOf(dbFile, walFile, shmFile).forEach { file ->
+            Files.deleteIfExists(File(file.path + RESTORE_NEW_SUFFIX).toPath())
+        }
+    }
+
+    private fun restoreBackupFile(target: File, backup: File?) {
+        if (backup != null && backup.exists()) {
+            Files.copy(backup.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } else {
+            Files.deleteIfExists(target.toPath())
+        }
+    }
+
+    private fun cleanupBackupFiles(backups: DbFiles) {
+        listOfNotNull(backups.db, backups.wal, backups.shm).forEach { file ->
+            Files.deleteIfExists(file.toPath())
+        }
+    }
+
+    private data class DbFiles(
+        val db: File?,
+        val wal: File?,
+        val shm: File?,
+    )
+
     private data class ExtractedBackup(
         val metadata: BackupMetadata?,
         val databaseBytes: ByteArray?,
@@ -173,5 +280,7 @@ class BackupManager(
         const val DB_ENTRY = "database.db"
         const val DB_WAL_ENTRY = "database.db-wal"
         const val DB_SHM_ENTRY = "database.db-shm"
+        private const val RESTORE_BACKUP_SUFFIX = ".before-restore"
+        private const val RESTORE_NEW_SUFFIX = ".restore-new"
     }
 }

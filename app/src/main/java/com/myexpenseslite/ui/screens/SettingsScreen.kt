@@ -74,6 +74,7 @@ fun SettingsScreen(
         onCreateBackup = { backupLauncher.launch("myexpenses-backup.zip") },
         onRestoreBackup = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
         onDismissMessage = viewModel::clearMessage,
+        onRestartApp = viewModel::restartApp,
     )
 }
 
@@ -84,6 +85,7 @@ fun SettingsContent(
     onCreateBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
     onDismissMessage: () -> Unit,
+    onRestartApp: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -91,6 +93,23 @@ fun SettingsContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Settings", style = MaterialTheme.typography.headlineSmall)
+
+        if (state.restartRequired) {
+            Text(
+                "Restart required",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Text(
+                "A backup was restored and the local database was replaced. Restart the app before using any data to avoid inconsistent state.",
+                color = MaterialTheme.colorScheme.error,
+            )
+            Button(
+                onClick = onRestartApp,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Restart app") }
+            return@Column
+        }
 
         Text("Export & backup", style = MaterialTheme.typography.titleMedium)
         Button(
