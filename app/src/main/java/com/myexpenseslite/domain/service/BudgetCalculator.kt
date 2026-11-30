@@ -1,8 +1,14 @@
 package com.myexpenseslite.domain.service
 
 import com.myexpenseslite.domain.model.Budget
+import com.myexpenseslite.domain.model.BudgetImpact
 import com.myexpenseslite.domain.model.BudgetPeriod
+import com.myexpenseslite.domain.model.BudgetPeriodSummary
 import com.myexpenseslite.domain.model.BudgetPeriodType
+import com.myexpenseslite.domain.model.MoneyMinor
+import com.myexpenseslite.domain.model.RolloverMode
+import com.myexpenseslite.domain.model.Transaction
+import com.myexpenseslite.domain.model.TransactionType
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -23,6 +29,56 @@ class BudgetCalculator {
             BudgetPeriodType.MONTHLY -> presetPeriod(budget, date, ChronoUnit.MONTHS)
             BudgetPeriodType.QUARTERLY -> quarterlyPeriod(budget, date)
             BudgetPeriodType.YEARLY -> presetPeriod(budget, date, ChronoUnit.YEARS)
+        }
+    }
+
+    fun calculate(
+        budget: Budget,
+        period: BudgetPeriod,
+        transactions: List<Transaction>,
+        previousClosing: MoneyMinor = MoneyMinor.ZERO,
+    ): BudgetPeriodSummary {
+        val spentMinor = transactions
+            .asSequence()
+            .filter { it.type == TransactionType.EXPENSE }
+            .filter { it.categoryId == budget.categoryId }
+            .filter { !it.date.isBefore(period.start) && !it.date.isAfter(period.end) }
+            .fold(MoneyMinor.ZERO) { acc, tx -> acc + tx.amountMinor }
+
+        val rolloverMinor = rolloverIn(budget.rolloverMode, previousClosing)
+        val availableMinor = budget.amountMinor + rolloverMinor
+        val remainingMinor = availableMinor - spentMinor
+
+        return BudgetPeriodSummary(
+            budgetId = budget.id,
+            categoryId = budget.categoryId,
+            period = period,
+            baseMinor = budget.amountMinor,
+            rolloverMinor = rolloverMinor,
+            availableMinor = availableMinor,
+            spentMinor = spentMinor,
+            remainingMinor = remainingMinor,
+        )
+    }
+
+    fun impact(summary: BudgetPeriodSummary, draftExpense: MoneyMinor): BudgetImpact {
+        val remainingAfter = summary.remainingMinor - draftExpense
+        val isOverBudget = remainingAfter.cents < 0
+        val overBy = if (isOverBudget) MoneyMinor(-remainingAfter.cents) else MoneyMinor.ZERO
+        return BudgetImpact(
+            remainingNow = summary.remainingMinor,
+            remainingAfter = remainingAfter,
+            isOverBudget = isOverBudget,
+            overBy = overBy,
+        )
+    }
+
+    private fun rolloverIn(mode: RolloverMode, previousClosing: MoneyMinor): MoneyMinor {
+        return when (mode) {
+            RolloverMode.NONE -> MoneyMinor.ZERO
+            RolloverMode.CARRY_UNUSED -> if (previousClosing.cents > 0) previousClosing else MoneyMinor.ZERO
+            RolloverMode.CARRY_OVERSPEND -> if (previousClosing.cents < 0) previousClosing else MoneyMinor.ZERO
+            RolloverMode.BOTH -> previousClosing
         }
     }
 
