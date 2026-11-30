@@ -17,6 +17,7 @@ data class BudgetEditorUiState(
     val amountError: String? = null,
     val categoryError: String? = null,
     val dateRangeError: String? = null,
+    val saveError: String? = null,
     val canSave: Boolean = false,
     val isSaving: Boolean = false,
     val saveCompleted: Boolean = false,

@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -59,10 +61,10 @@ class BudgetEditorViewModel(
     fun loadBudget(budgetId: Long) {
         if (_uiState.value.budgetId == budgetId) return
         viewModelScope.launch {
-            budgetRepository.observeBudgets().collectLatest { budgets ->
-                val budget = budgets.firstOrNull { it.id == budgetId } ?: return@collectLatest
-                startEdit(budget)
-            }
+            val budget = budgetRepository.observeBudgets()
+                .mapNotNull { budgets -> budgets.firstOrNull { it.id == budgetId } }
+                .first()
+            startEdit(budget)
         }
     }
 
@@ -116,19 +118,29 @@ class BudgetEditorViewModel(
         val endDate = if (validated.periodType == BudgetPeriodType.CUSTOM_RANGE) validated.endDate else null
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true) }
-            budgetRepository.upsert(
-                Budget(
-                    id = validated.budgetId ?: 0L,
-                    categoryId = categoryId,
-                    amountMinor = amount,
-                    periodType = validated.periodType,
-                    startDate = validated.startDate,
-                    endDate = endDate,
-                    rolloverMode = validated.rolloverMode,
-                ),
-            )
-            _uiState.update { it.copy(isSaving = false, saveCompleted = true) }
+            _uiState.update { it.copy(isSaving = true, saveError = null) }
+            try {
+                budgetRepository.upsert(
+                    Budget(
+                        id = validated.budgetId ?: 0L,
+                        categoryId = categoryId,
+                        amountMinor = amount,
+                        periodType = validated.periodType,
+                        startDate = validated.startDate,
+                        endDate = endDate,
+                        rolloverMode = validated.rolloverMode,
+                    ),
+                )
+                _uiState.update { it.copy(isSaving = false, saveCompleted = true) }
+            } catch (t: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        saveCompleted = false,
+                        saveError = t.message ?: "Failed to save budget",
+                    )
+                }
+            }
         }
     }
 

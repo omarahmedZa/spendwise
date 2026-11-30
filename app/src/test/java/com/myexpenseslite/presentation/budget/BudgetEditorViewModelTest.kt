@@ -11,6 +11,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -148,20 +149,88 @@ class BudgetEditorViewModelTest {
         override suspend fun delete(category: Category) = Unit
     }
 
-    private class FakeBudgetRepository : BudgetRepository {
+    @Test
+    fun `loadBudget applies once and user edits survive later budget emissions`() = runTest(dispatcher) {
+        val budget = Budget(
+            id = 10L,
+            categoryId = food.id,
+            amountMinor = MoneyMinor(100_00),
+            periodType = BudgetPeriodType.MONTHLY,
+            startDate = LocalDate.of(2026, 11, 1),
+            rolloverMode = RolloverMode.NONE,
+        )
+        val budgetsFlow = MutableStateFlow(listOf(budget))
+        val repo = FakeBudgetRepository(budgetsFlow = budgetsFlow)
+        val viewModel = BudgetEditorViewModel(
+            budgetRepository = repo,
+            categoryRepository = FakeCategoryRepository(listOf(food, groceries)),
+            today = { today },
+        )
+        advanceUntilIdle()
+
+        viewModel.loadBudget(10L)
+        advanceUntilIdle()
+        assertEquals("100.00", viewModel.uiState.value.amountInput)
+
+        viewModel.onAmountChange("222.00")
+        advanceUntilIdle()
+
+        budgetsFlow.value = listOf(
+            budget.copy(amountMinor = MoneyMinor(999_00), rolloverMode = RolloverMode.BOTH),
+        )
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals("222.00", state.amountInput)
+        assertEquals(food.id, state.selectedCategoryId)
+        assertEquals(RolloverMode.NONE, state.rolloverMode)
+    }
+
+    @Test
+    fun `upsert failure clears saving and surfaces save error`() = runTest(dispatcher) {
+        val repo = FakeBudgetRepository(failOnUpsert = RuntimeException("disk full"))
+        val viewModel = BudgetEditorViewModel(
+            budgetRepository = repo,
+            categoryRepository = FakeCategoryRepository(listOf(food, groceries)),
+            today = { today },
+        )
+        advanceUntilIdle()
+
+        viewModel.onAmountChange("50.00")
+        viewModel.onCategorySelect(food.id)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.canSave)
+
+        viewModel.onSave()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isSaving)
+        assertFalse(state.saveCompleted)
+        assertEquals("disk full", state.saveError)
+    }
+
+    private class FakeBudgetRepository(
+        budgetsFlow: MutableStateFlow<List<Budget>> = MutableStateFlow(emptyList()),
+        private val failOnUpsert: Throwable? = null,
+    ) : BudgetRepository {
         val saved = mutableListOf<Budget>()
-        private val budgets = mutableListOf<Budget>()
-        override fun observeBudgets(): Flow<List<Budget>> = flowOf(budgets.toList())
+        private val budgetsFlow = budgetsFlow
+
+        override fun observeBudgets(): Flow<List<Budget>> = budgetsFlow
         override fun observeBudgetsForCategory(categoryId: Long): Flow<List<Budget>> =
-            flowOf(budgets.filter { it.categoryId == categoryId })
+            MutableStateFlow(budgetsFlow.value.filter { it.categoryId == categoryId })
         override suspend fun upsert(budget: Budget): Long {
+            failOnUpsert?.let { throw it }
             saved.add(budget)
-            budgets.removeAll { it.id == budget.id && budget.id != 0L }
-            budgets.add(budget)
-            return budget.id.takeIf { it != 0L } ?: (budgets.size.toLong())
+            val current = budgetsFlow.value.toMutableList()
+            current.removeAll { it.id == budget.id && budget.id != 0L }
+            current.add(budget)
+            budgetsFlow.value = current
+            return budget.id.takeIf { it != 0L } ?: (current.size.toLong())
         }
         override suspend fun delete(budget: Budget) {
-            budgets.removeAll { it.id == budget.id }
+            budgetsFlow.value = budgetsFlow.value.filterNot { it.id == budget.id }
         }
     }
 }

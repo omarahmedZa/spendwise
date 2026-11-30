@@ -145,6 +145,14 @@ fun BudgetEditorContent(
             onSelect = { onRolloverModeSelect(RolloverMode.valueOf(it)) },
         )
 
+        state.saveError?.let { message ->
+            Text(
+                text = message,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
 
         Button(
