@@ -232,6 +232,8 @@ class GetApplicableBudgetsUseCaseTest {
     ) : CategoryRepository {
         private val byId = categories.associateBy { it.id }
 
+        override fun observeCategories(): Flow<List<Category>> = flowOf(byId.values.toList())
+
         override fun observeCategory(id: Long): Flow<Category?> = flowOf(byId[id])
 
         override fun observeAncestorChain(id: Long): Flow<List<Category>> {
@@ -254,13 +256,23 @@ class GetApplicableBudgetsUseCaseTest {
             walk(id)
             return flowOf(ids)
         }
+
+        override suspend fun upsert(category: Category): Long = category.id
+
+        override suspend fun delete(category: Category) = Unit
     }
 
     private class FakeBudgetRepository(
         private val budgets: List<Budget>,
     ) : BudgetRepository {
+        override fun observeBudgets(): Flow<List<Budget>> = flowOf(budgets)
+
         override fun observeBudgetsForCategory(categoryId: Long): Flow<List<Budget>> =
             flowOf(budgets.filter { it.categoryId == categoryId })
+
+        override suspend fun upsert(budget: Budget): Long = budget.id
+
+        override suspend fun delete(budget: Budget) = Unit
     }
 
     private class FakeTransactionRepository(

@@ -15,6 +15,9 @@ class CategoryRepositoryImpl @Inject constructor(
     private val categoryDao: CategoryDao,
 ) : CategoryRepository {
 
+    override fun observeCategories(): Flow<List<Category>> =
+        categoryDao.observeCategories().map { entities -> entities.map { it.toDomain() } }
+
     override fun observeCategory(id: Long): Flow<Category?> =
         categoryDao.observeCategory(id).map { it?.toDomain() }
 
@@ -24,13 +27,10 @@ class CategoryRepositoryImpl @Inject constructor(
     override fun observeSubtreeCategoryIds(id: Long): Flow<Set<Long>> =
         categoryDao.observeSubtreeCategoryIds(id).map { it.toSet() }
 
-    fun observeCategories(): Flow<List<Category>> =
-        categoryDao.observeCategories().map { entities -> entities.map { it.toDomain() } }
-
-    suspend fun upsert(category: Category): Long =
+    override suspend fun upsert(category: Category): Long =
         categoryDao.insert(category.toEntity())
 
-    suspend fun delete(category: Category) {
+    override suspend fun delete(category: Category) {
         categoryDao.delete(category.toEntity())
     }
 }
