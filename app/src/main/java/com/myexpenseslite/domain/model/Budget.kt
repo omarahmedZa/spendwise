@@ -25,4 +25,13 @@ data class Budget(
     val startDate: LocalDate,
     val endDate: LocalDate? = null,
     val rolloverMode: RolloverMode = RolloverMode.NONE,
-)
+) {
+    init {
+        if (periodType == BudgetPeriodType.CUSTOM_RANGE) {
+            val end = requireNotNull(endDate) { "Custom range budget requires endDate" }
+            require(!end.isBefore(startDate)) {
+                "Custom range budget endDate must be on or after startDate"
+            }
+        }
+    }
+}
