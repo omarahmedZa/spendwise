@@ -1,0 +1,99 @@
+package com.myexpenseslite.presentation.onboarding
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
+import com.myexpenseslite.domain.model.Account
+import com.myexpenseslite.domain.model.Category
+import com.myexpenseslite.domain.repository.AccountRepository
+import com.myexpenseslite.domain.repository.CategoryRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class OnboardingViewModel @Inject constructor(
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val accountRepository: AccountRepository,
+    private val categoryRepository: CategoryRepository,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(
+        OnboardingUiState(
+            currencyCode = userPreferencesRepository.getCurrencyCode(),
+            availableCurrencies = UserPreferencesRepository.SUPPORTED_CURRENCIES,
+        )
+    )
+    val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
+
+    fun onCurrencySelect(currencyCode: String) {
+        _uiState.update { it.copy(currencyCode = currencyCode) }
+    }
+
+    fun onAccountNameChange(name: String) {
+        _uiState.update { it.copy(accountName = name, error = null) }
+    }
+
+    fun onStarterCategoryChange(index: Int, name: String) {
+        _uiState.update { state ->
+            val updated = state.starterCategories.toMutableList()
+            if (index in updated.indices) updated[index] = name
+            state.copy(starterCategories = updated, error = null)
+        }
+    }
+
+    fun onRemoveStarterCategory(index: Int) {
+        _uiState.update { state ->
+            val updated = state.starterCategories.toMutableList()
+            if (index in updated.indices) updated.removeAt(index)
+            state.copy(starterCategories = updated)
+        }
+    }
+
+    fun onNewCategoryNameChange(name: String) {
+        _uiState.update { it.copy(newCategoryName = name) }
+    }
+
+    fun onAddStarterCategory() {
+        val name = _uiState.value.newCategoryName.trim()
+        if (name.isEmpty()) return
+        _uiState.update { state ->
+            state.copy(
+                starterCategories = state.starterCategories + name,
+                newCategoryName = "",
+                error = null,
+            )
+        }
+    }
+
+    fun completeOnboarding() {
+        val state = _uiState.value
+        if (!state.canComplete) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, error = null) }
+            try {
+                accountRepository.upsert(Account(name = state.accountName.trim()))
+                state.starterCategories
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinctBy { it.lowercase() }
+                    .forEach { name ->
+                        categoryRepository.upsert(Category(name = name))
+                    }
+                userPreferencesRepository.setOnboardingCompleted(state.currencyCode)
+                _uiState.update { it.copy(isSaving = false, completed = true) }
+            } catch (t: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        error = t.message?.takeIf { m -> m.isNotBlank() } ?: "Failed to complete onboarding.",
+                    )
+                }
+            }
+        }
+    }
+}

@@ -22,15 +22,20 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.data.backup.RestoreRestartState
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.presentation.recurring.RecurringGenerationViewModel
 import com.myexpenseslite.ui.navigation.AppNavGraph
 import com.myexpenseslite.ui.theme.MyExpensesLiteTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private val recurringGenerationViewModel: RecurringGenerationViewModel by viewModels()
+
+    @Inject
+    lateinit var userPreferencesRepository: UserPreferencesRepository
 
     private fun restartApp() {
         val intent = packageManager.getLaunchIntentForPackage(packageName)
@@ -47,6 +52,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             MyExpensesLiteTheme {
                 val restartRequired by RestoreRestartState.restartRequired.collectAsStateWithLifecycle()
+                val onboardingCompleted by userPreferencesRepository.observeOnboardingCompleted()
+                    .collectAsStateWithLifecycle(initialValue = userPreferencesRepository.isOnboardingCompleted())
                 if (restartRequired) {
                     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                         Column(
@@ -77,7 +84,10 @@ class MainActivity : ComponentActivity() {
                         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                     }
                     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                        AppNavGraph(modifier = Modifier.padding(innerPadding))
+                        AppNavGraph(
+                            modifier = Modifier.padding(innerPadding),
+                            onboardingCompleted = onboardingCompleted,
+                        )
                     }
                 }
             }

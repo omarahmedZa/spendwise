@@ -1,0 +1,45 @@
+package com.myexpenseslite.data.preferences
+
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+@Singleton
+class UserPreferencesRepository @Inject constructor(
+    @ApplicationContext context: Context,
+) {
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun observeOnboardingCompleted(): Flow<Boolean> = callbackFlow {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY_ONBOARDING_COMPLETED) trySend(isOnboardingCompleted())
+        }
+        trySend(isOnboardingCompleted())
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.distinctUntilChanged()
+
+    fun isOnboardingCompleted(): Boolean = prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false)
+
+    fun getCurrencyCode(): String = prefs.getString(KEY_CURRENCY_CODE, DEFAULT_CURRENCY) ?: DEFAULT_CURRENCY
+
+    fun setOnboardingCompleted(currencyCode: String) {
+        prefs.edit()
+            .putBoolean(KEY_ONBOARDING_COMPLETED, true)
+            .putString(KEY_CURRENCY_CODE, currencyCode)
+            .apply()
+    }
+
+    companion object {
+        private const val PREFS_NAME = "myexpenses_lite_prefs"
+        private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+        private const val KEY_CURRENCY_CODE = "currency_code"
+        const val DEFAULT_CURRENCY = "USD"
+        val SUPPORTED_CURRENCIES: List<String> = listOf("USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "INR")
+    }
+}

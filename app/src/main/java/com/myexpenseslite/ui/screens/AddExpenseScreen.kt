@@ -28,6 +28,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -82,7 +84,7 @@ fun AddExpenseContent(
             onValueChange = onAmountChange,
             label = { Text("Amount") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Amount" },
             singleLine = true,
         )
 
@@ -116,7 +118,7 @@ fun AddExpenseContent(
             enabled = state.canSave && !state.isSaving,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(if (state.isSaving) "Saving..." else "Save expense")
+            Text(if (state.isSaving) "Saving..." else "Save")
         }
     }
 }
@@ -144,7 +146,8 @@ private fun SelectorField(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .semantics { contentDescription = label },
         )
         ExposedDropdownMenu(
             expanded = expanded,
@@ -206,6 +209,7 @@ private fun BudgetFeedbackBlock(
                     text = warning,
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { contentDescription = "Budget warning: $warning" },
                 )
             }
         }
@@ -219,11 +223,19 @@ private fun BudgetImpactRow(label: String, impact: BudgetImpact?) {
         if (impact != null) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(text = "Remaining now", style = MaterialTheme.typography.bodySmall)
-                Text(text = impact.remainingNow.formatPlain(), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    text = impact.remainingNow.formatPlain(),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { contentDescription = "Remaining now ${impact.remainingNow.formatPlain()}" },
+                )
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(text = "After this expense", style = MaterialTheme.typography.bodySmall)
-                Text(text = impact.remainingAfter.formatPlain(), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    text = impact.remainingAfter.formatPlain(),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { contentDescription = "After this expense ${impact.remainingAfter.formatPlain()}" },
+                )
             }
         }
     }
