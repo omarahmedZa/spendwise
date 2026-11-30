@@ -23,6 +23,7 @@ import com.myexpenseslite.ui.screens.BudgetEditorScreen
 import com.myexpenseslite.ui.screens.BudgetOverviewScreen
 import com.myexpenseslite.ui.screens.CategoriesScreen
 import com.myexpenseslite.ui.screens.RecurringRulesScreen
+import com.myexpenseslite.ui.screens.SettingsScreen
 import com.myexpenseslite.ui.screens.TransactionsScreen
 
 object Routes {
@@ -35,6 +36,7 @@ object Routes {
     const val BUDGET_OVERVIEW = "budget_overview"
     const val BUDGET_EDITOR = "budget_editor"
     const val BUDGET_EDITOR_EDIT = "budget_editor/{budgetId}"
+    const val SETTINGS = "settings"
 }
 
 @Composable
@@ -56,6 +58,7 @@ fun AppNavGraph(
                 onTransactions = { navController.navigate(Routes.TRANSACTIONS) },
                 onRecurringRules = { navController.navigate(Routes.RECURRING_RULES) },
                 onBudgets = { navController.navigate(Routes.BUDGET_OVERVIEW) },
+                onSettings = { navController.navigate(Routes.SETTINGS) },
             )
         }
         composable(Routes.ADD_EXPENSE) {
@@ -65,6 +68,7 @@ fun AppNavGraph(
         composable(Routes.CATEGORIES) { CategoriesScreen() }
         composable(Routes.TRANSACTIONS) { TransactionsScreen() }
         composable(Routes.RECURRING_RULES) { RecurringRulesScreen() }
+        composable(Routes.SETTINGS) { SettingsScreen() }
         composable(Routes.BUDGET_OVERVIEW) {
             BudgetOverviewScreen(
                 onAddBudget = { navController.navigate(Routes.BUDGET_EDITOR) },
@@ -92,6 +96,7 @@ private fun HomeScreen(
     onTransactions: () -> Unit,
     onRecurringRules: () -> Unit,
     onBudgets: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -104,5 +109,6 @@ private fun HomeScreen(
         Button(onClick = onCategories, modifier = Modifier.fillMaxWidth()) { Text("Categories") }
         Button(onClick = onBudgets, modifier = Modifier.fillMaxWidth()) { Text("Budgets") }
         Button(onClick = onRecurringRules, modifier = Modifier.fillMaxWidth()) { Text("Recurring rules") }
+        Button(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Settings") }
     }
 }
