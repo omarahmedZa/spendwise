@@ -1,0 +1,10 @@
+package com.myexpenseslite.domain.repository
+
+import com.myexpenseslite.domain.model.Category
+import kotlinx.coroutines.flow.Flow
+
+interface CategoryRepository {
+    fun observeCategory(id: Long): Flow<Category?>
+    fun observeAncestorChain(id: Long): Flow<List<Category>>
+    fun observeSubtreeCategoryIds(id: Long): Flow<Set<Long>>
+}

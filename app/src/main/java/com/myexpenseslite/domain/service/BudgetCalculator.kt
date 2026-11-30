@@ -37,11 +37,12 @@ class BudgetCalculator {
         period: BudgetPeriod,
         transactions: List<Transaction>,
         previousClosing: MoneyMinor = MoneyMinor.ZERO,
+        categoryIds: Set<Long> = setOf(budget.categoryId),
     ): BudgetPeriodSummary {
         val spentMinor = transactions
             .asSequence()
             .filter { it.type == TransactionType.EXPENSE }
-            .filter { it.categoryId == budget.categoryId }
+            .filter { it.categoryId in categoryIds }
             .filter { !it.date.isBefore(period.start) && !it.date.isAfter(period.end) }
             .fold(MoneyMinor.ZERO) { acc, tx -> acc + tx.amountMinor }
 
