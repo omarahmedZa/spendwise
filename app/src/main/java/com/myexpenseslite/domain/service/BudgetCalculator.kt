@@ -13,8 +13,9 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import javax.inject.Inject
 
-class BudgetCalculator {
+class BudgetCalculator @Inject constructor() {
 
     fun periodFor(budget: Budget, date: LocalDate): BudgetPeriod? {
         if (date.isBefore(budget.startDate)) return null

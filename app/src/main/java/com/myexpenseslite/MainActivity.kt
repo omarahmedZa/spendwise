@@ -7,10 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import com.myexpenseslite.ui.navigation.AppNavGraph
 import com.myexpenseslite.ui.theme.MyExpensesLiteTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -22,28 +20,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             MyExpensesLiteTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "MyExpenses Lite",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    AppNavGraph(modifier = Modifier.padding(innerPadding))
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Welcome to $name",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    MyExpensesLiteTheme {
-        Greeting("MyExpenses Lite")
     }
 }

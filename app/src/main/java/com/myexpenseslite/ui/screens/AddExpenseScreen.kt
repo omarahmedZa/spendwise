@@ -1,0 +1,235 @@
+package com.myexpenseslite.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.myexpenseslite.domain.model.ApplicableBudget
+import com.myexpenseslite.domain.model.BudgetImpact
+import com.myexpenseslite.domain.model.BudgetScope
+import com.myexpenseslite.presentation.expense.AddExpenseUiState
+import com.myexpenseslite.presentation.expense.AddExpenseViewModel
+
+@Composable
+fun AddExpenseScreen(
+    onSaved: () -> Unit = {},
+    viewModel: AddExpenseViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.saveCompleted) {
+        if (state.saveCompleted) onSaved()
+    }
+
+    AddExpenseContent(
+        state = state,
+        onAmountChange = viewModel::onAmountChange,
+        onCategorySelect = viewModel::onCategorySelect,
+        onAccountSelect = viewModel::onAccountSelect,
+        onSave = viewModel::onSave,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddExpenseContent(
+    state: AddExpenseUiState,
+    onAmountChange: (String) -> Unit,
+    onCategorySelect: (Long) -> Unit,
+    onAccountSelect: (Long) -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(text = "Add expense", style = MaterialTheme.typography.headlineSmall)
+
+        OutlinedTextField(
+            value = state.amountInput,
+            onValueChange = onAmountChange,
+            label = { Text("Amount") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
+
+        SelectorField(
+            label = "Account",
+            options = state.accounts.map { it.id to it.name },
+            selectedId = state.selectedAccountId,
+            onSelect = onAccountSelect,
+        )
+
+        SelectorField(
+            label = "Category",
+            options = state.categories.map { it.id to it.name },
+            selectedId = state.selectedCategoryId,
+            onSelect = onCategorySelect,
+        )
+
+        if (state.applicableBudgets.isNotEmpty()) {
+            BudgetFeedbackBlock(
+                applicableBudgets = state.applicableBudgets,
+                primaryImpact = state.primaryImpact,
+                secondaryParentImpact = state.secondaryParentImpact,
+                overBudgetWarning = state.overBudgetWarning,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = onSave,
+            enabled = state.canSave && !state.isSaving,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(if (state.isSaving) "Saving..." else "Save expense")
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SelectorField(
+    label: String,
+    options: List<Pair<Long, String>>,
+    selectedId: Long?,
+    onSelect: (Long) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedName = options.firstOrNull { it.first == selectedId }?.second ?: ""
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded },
+    ) {
+        OutlinedTextField(
+            value = selectedName,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                .fillMaxWidth(),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            options.forEach { (id, name) ->
+                DropdownMenuItem(
+                    text = { Text(name) },
+                    onClick = {
+                        onSelect(id)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BudgetFeedbackBlock(
+    applicableBudgets: List<ApplicableBudget>,
+    primaryImpact: BudgetImpact?,
+    secondaryParentImpact: BudgetImpact?,
+    overBudgetWarning: String?,
+) {
+    val primaryBudget = applicableBudgets.firstOrNull { it.scope == BudgetScope.DIRECT }
+        ?: applicableBudgets.firstOrNull()
+    val secondaryBudget = applicableBudgets.firstOrNull { it.scope == BudgetScope.ANCESTOR_ROLLUP }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(text = "Budget impact", style = MaterialTheme.typography.titleSmall)
+
+            primaryBudget?.let { budget ->
+                BudgetImpactRow(
+                    label = budget.category.name,
+                    impact = primaryImpact,
+                )
+            }
+
+            secondaryBudget?.let { budget ->
+                secondaryParentImpact?.let { impact ->
+                    CompactSecondaryImpactLine(
+                        label = "Parent: ${budget.category.name}",
+                        impact = impact,
+                    )
+                }
+            }
+
+            overBudgetWarning?.let { warning ->
+                Text(
+                    text = warning,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BudgetImpactRow(label: String, impact: BudgetImpact?) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+        if (impact != null) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(text = "Remaining now", style = MaterialTheme.typography.bodySmall)
+                Text(text = impact.remainingNow.formatPlain(), style = MaterialTheme.typography.bodySmall)
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(text = "After this expense", style = MaterialTheme.typography.bodySmall)
+                Text(text = impact.remainingAfter.formatPlain(), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactSecondaryImpactLine(label: String, impact: BudgetImpact) {
+    Text(
+        text = "$label: ${impact.remainingNow.formatPlain()} now, ${impact.remainingAfter.formatPlain()} after",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
