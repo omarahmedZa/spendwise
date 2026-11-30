@@ -28,6 +28,7 @@ class BackupManagerTest {
 
     @Before
     fun setUp() {
+        RestoreRestartState.resetForTests()
         context = ApplicationProvider.getApplicationContext()
         db = Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
             .allowMainThreadQueries()
@@ -49,6 +50,7 @@ class BackupManagerTest {
         File(dbFile.path + ".restore-new").delete()
         File(dbFile.path + "-wal.restore-new").delete()
         File(dbFile.path + "-shm.restore-new").delete()
+        RestoreRestartState.resetForTests()
     }
 
     @Test
@@ -67,6 +69,7 @@ class BackupManagerTest {
         val message = (result as BackupResult.Error).message
         assertTrue(message.contains("Unsupported backup schema version 999"))
         assertTrue(db.isOpen)
+        assertEquals(false, RestoreRestartState.isRestartRequired())
     }
 
     @Test
@@ -104,6 +107,8 @@ class BackupManagerTest {
         val message = (result as BackupResult.Error).message
         assertTrue(message.contains("Failed to restore backup"))
         assertTrue(message.contains("Previous database files were restored"))
+        assertTrue(message.contains("Restart the app before using any data"))
+        assertTrue(RestoreRestartState.isRestartRequired())
 
         // Original DB and WAL content should be restored.
         assertTrue(dbFile.exists())

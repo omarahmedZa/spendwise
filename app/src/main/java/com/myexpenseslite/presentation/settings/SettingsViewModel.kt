@@ -130,11 +130,15 @@ class SettingsViewModel @Inject constructor(
                             restartRequired = true,
                         )
                     }
-                    is BackupResult.Error -> it.copy(
-                        isRestoring = false,
-                        message = result.message,
-                        isError = true,
-                    )
+                    is BackupResult.Error -> {
+                        val restartRequired = RestoreRestartState.isRestartRequired()
+                        it.copy(
+                            isRestoring = false,
+                            message = result.message,
+                            isError = !restartRequired,
+                            restartRequired = restartRequired,
+                        )
+                    }
                 }
             }
         }

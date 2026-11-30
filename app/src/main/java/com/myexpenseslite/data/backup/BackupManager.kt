@@ -75,7 +75,11 @@ class BackupManager(
 
             checkpoint()
             currentBackups = backupCurrentFiles(dbFile, walFile, shmFile)
-            database.close()
+            try {
+                database.close()
+            } finally {
+                RestoreRestartState.markRestartRequired()
+            }
 
             try {
                 writeRestoreFiles(dbFile, walFile, shmFile, extracted)
@@ -89,7 +93,8 @@ class BackupManager(
                     "Rollback also failed: ${rollbackError.message ?: "unexpected error"}."
                 }
                 BackupResult.Error(
-                    userMessage("Failed to restore backup", t) + " " + rollbackMsg
+                    userMessage("Failed to restore backup", t) + " " + rollbackMsg +
+                        " Restart the app before using any data."
                 )
             }
         } catch (t: Throwable) {
@@ -99,7 +104,12 @@ class BackupManager(
                     rollbackRestore(dbFile, File(dbFile.path + "-wal"), File(dbFile.path + "-shm"), currentBackups)
                 }
             }
-            BackupResult.Error(userMessage("Failed to restore backup", t))
+            val restartMsg = if (RestoreRestartState.isRestartRequired()) {
+                " Restart the app before using any data."
+            } else {
+                ""
+            }
+            BackupResult.Error(userMessage("Failed to restore backup", t) + restartMsg)
         }
     }
 

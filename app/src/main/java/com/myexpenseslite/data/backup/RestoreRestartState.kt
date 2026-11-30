@@ -13,4 +13,8 @@ object RestoreRestartState {
     }
 
     fun isRestartRequired(): Boolean = _restartRequired.value
+
+    internal fun resetForTests() {
+        _restartRequired.value = false
+    }
 }
