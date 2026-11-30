@@ -12,6 +12,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -76,14 +77,31 @@ class OnboardingViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
             try {
-                accountRepository.upsert(Account(name = state.accountName.trim()))
-                state.starterCategories
+                if (userPreferencesRepository.isOnboardingCompleted()) {
+                    _uiState.update { it.copy(isSaving = false, completed = true) }
+                    return@launch
+                }
+
+                val accountName = state.accountName.trim()
+                val existingAccounts = accountRepository.observeAccounts().first()
+                if (existingAccounts.none { it.name.equals(accountName, ignoreCase = true) }) {
+                    accountRepository.upsert(Account(name = accountName))
+                }
+
+                val desiredCategories = state.starterCategories
                     .map { it.trim() }
                     .filter { it.isNotEmpty() }
                     .distinctBy { it.lowercase() }
-                    .forEach { name ->
+                val existingCategoryNames = categoryRepository.observeCategories()
+                    .first()
+                    .map { it.name.trim().lowercase() }
+                    .toSet()
+                desiredCategories.forEach { name ->
+                    if (name.lowercase() !in existingCategoryNames) {
                         categoryRepository.upsert(Category(name = name))
                     }
+                }
+
                 userPreferencesRepository.setOnboardingCompleted(state.currencyCode)
                 _uiState.update { it.copy(isSaving = false, completed = true) }
             } catch (t: Throwable) {
