@@ -43,6 +43,8 @@ fun CategoriesScreen(
         onSave = viewModel::onSave,
         onStartCreate = { viewModel.startCreate() },
         onEdit = viewModel::startEdit,
+        onArchive = viewModel::onArchive,
+        onUnarchive = viewModel::onUnarchive,
         onDelete = viewModel::onDelete,
     )
 }
@@ -56,6 +58,8 @@ fun CategoriesContent(
     onSave: () -> Unit,
     onStartCreate: () -> Unit,
     onEdit: (Category) -> Unit,
+    onArchive: (Category) -> Unit,
+    onUnarchive: (Category) -> Unit,
     onDelete: (Category) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -83,9 +87,12 @@ fun CategoriesContent(
             )
             ExposedDropdownMenu(expanded = parentExpanded, onDismissRequest = { parentExpanded = false }) {
                 DropdownMenuItem(text = { Text("No parent (top-level)") }, onClick = { onParentChange(null); parentExpanded = false })
-                state.categories.filter { it.id != state.editingCategoryId }.forEach { cat ->
-                    DropdownMenuItem(text = { Text(cat.name) }, onClick = { onParentChange(cat.id); parentExpanded = false })
-                }
+                state.categories
+                    .filter { it.id != state.editingCategoryId && (!it.isArchived || it.id == state.parentId) }
+                    .forEach { cat ->
+                        val label = if (cat.isArchived) "${cat.name} (Archived)" else cat.name
+                        DropdownMenuItem(text = { Text(label) }, onClick = { onParentChange(cat.id); parentExpanded = false })
+                    }
             }
         }
 
@@ -97,10 +104,21 @@ fun CategoriesContent(
             val parentName = category.parentId?.let { byId[it]?.name }
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(category.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = if (category.isArchived) "${category.name} (Archived)" else category.name,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                     Text(if (parentName != null) "Subcategory of $parentName" else "Top-level category")
+                    if (category.isArchived) {
+                        Text("Archived — hidden from new-entry pickers", style = MaterialTheme.typography.bodySmall)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { onEdit(category) }) { Text("Edit") }
+                        if (category.isArchived) {
+                            OutlinedButton(onClick = { onUnarchive(category) }) { Text("Unarchive") }
+                        } else {
+                            OutlinedButton(onClick = { onArchive(category) }) { Text("Archive") }
+                        }
                         OutlinedButton(onClick = { onDelete(category) }) { Text("Delete") }
                     }
                 }

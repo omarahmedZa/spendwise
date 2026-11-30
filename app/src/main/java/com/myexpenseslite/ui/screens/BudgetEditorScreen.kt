@@ -108,7 +108,9 @@ fun BudgetEditorContent(
 
         EnumSelector(
             label = "Category (parent or subcategory)",
-            options = state.categories.map { it.id to it.name },
+            options = state.categories
+                .filter { !it.isArchived || it.id == state.selectedCategoryId }
+                .map { it.id to if (it.isArchived) "${it.name} (Archived)" else it.name },
             selectedId = state.selectedCategoryId,
             onSelect = onCategorySelect,
             isError = state.categoryError != null,

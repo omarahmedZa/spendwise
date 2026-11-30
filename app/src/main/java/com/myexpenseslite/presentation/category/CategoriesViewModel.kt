@@ -59,6 +59,7 @@ class CategoriesViewModel @Inject constructor(
         _uiState.value = validated
         if (!validated.canSave || validated.isSaving) return
         val parentId = validated.parentId?.takeIf { it != validated.editingCategoryId }
+        val existing = validated.categories.firstOrNull { it.id == validated.editingCategoryId }
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
             try {
@@ -67,6 +68,7 @@ class CategoriesViewModel @Inject constructor(
                         id = validated.editingCategoryId ?: 0L,
                         name = validated.nameInput.trim(),
                         parentId = parentId,
+                        isArchived = existing?.isArchived ?: false,
                     ),
                 )
                 _uiState.update {
@@ -77,6 +79,14 @@ class CategoriesViewModel @Inject constructor(
                 _uiState.update { it.copy(isSaving = false) }
             }
         }
+    }
+
+    fun onArchive(category: Category) {
+        viewModelScope.launch { categoryRepository.upsert(category.copy(isArchived = true)) }
+    }
+
+    fun onUnarchive(category: Category) {
+        viewModelScope.launch { categoryRepository.upsert(category.copy(isArchived = false)) }
     }
 
     fun onDelete(category: Category) {

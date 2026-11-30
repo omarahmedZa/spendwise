@@ -36,6 +36,8 @@ fun AccountsScreen(
         onSave = viewModel::onSave,
         onStartCreate = viewModel::startCreate,
         onEdit = viewModel::startEdit,
+        onArchive = viewModel::onArchive,
+        onUnarchive = viewModel::onUnarchive,
         onDelete = viewModel::onDelete,
     )
 }
@@ -48,6 +50,8 @@ fun AccountsContent(
     onSave: () -> Unit,
     onStartCreate: () -> Unit,
     onEdit: (Account) -> Unit,
+    onArchive: (Account) -> Unit,
+    onUnarchive: (Account) -> Unit,
     onDelete: (Account) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -67,10 +71,21 @@ fun AccountsContent(
         state.accounts.forEach { account ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(account.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = if (account.isArchived) "${account.name} (Archived)" else account.name,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                     Text("Initial: ${account.initialBalanceMinor.formatPlain()}")
+                    if (account.isArchived) {
+                        Text("Archived — hidden from new-entry pickers", style = MaterialTheme.typography.bodySmall)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { onEdit(account) }) { Text("Edit") }
+                        if (account.isArchived) {
+                            OutlinedButton(onClick = { onUnarchive(account) }) { Text("Unarchive") }
+                        } else {
+                            OutlinedButton(onClick = { onArchive(account) }) { Text("Archive") }
+                        }
                         OutlinedButton(onClick = { onDelete(account) }) { Text("Delete") }
                     }
                 }

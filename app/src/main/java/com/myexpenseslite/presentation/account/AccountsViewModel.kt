@@ -67,6 +67,7 @@ class AccountsViewModel @Inject constructor(
         _uiState.value = validated
         if (!validated.canSave || validated.isSaving) return
         val balance = parseAmount(validated.initialBalanceInput) ?: return
+        val existing = validated.accounts.firstOrNull { it.id == validated.editingAccountId }
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
             try {
@@ -75,6 +76,7 @@ class AccountsViewModel @Inject constructor(
                         id = validated.editingAccountId ?: 0L,
                         name = validated.nameInput.trim(),
                         initialBalanceMinor = balance,
+                        isArchived = existing?.isArchived ?: false,
                     ),
                 )
                 _uiState.update {
@@ -91,6 +93,14 @@ class AccountsViewModel @Inject constructor(
                 _uiState.update { it.copy(isSaving = false) }
             }
         }
+    }
+
+    fun onArchive(account: Account) {
+        viewModelScope.launch { accountRepository.upsert(account.copy(isArchived = true)) }
+    }
+
+    fun onUnarchive(account: Account) {
+        viewModelScope.launch { accountRepository.upsert(account.copy(isArchived = false)) }
     }
 
     fun onDelete(account: Account) {

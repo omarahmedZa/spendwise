@@ -54,6 +54,8 @@ fun AddExpenseScreen(
     AddExpenseContent(
         state = state,
         onAmountChange = viewModel::onAmountChange,
+        onDateChange = viewModel::onDateChange,
+        onNoteChange = viewModel::onNoteChange,
         onCategorySelect = viewModel::onCategorySelect,
         onAccountSelect = viewModel::onAccountSelect,
         onSave = viewModel::onSave,
@@ -65,6 +67,8 @@ fun AddExpenseScreen(
 fun AddExpenseContent(
     state: AddExpenseUiState,
     onAmountChange: (String) -> Unit,
+    onDateChange: (String) -> Unit,
+    onNoteChange: (String) -> Unit,
     onCategorySelect: (Long) -> Unit,
     onAccountSelect: (Long) -> Unit,
     onSave: () -> Unit,
@@ -88,18 +92,39 @@ fun AddExpenseContent(
             singleLine = true,
         )
 
+        OutlinedTextField(
+            value = state.dateInput,
+            onValueChange = onDateChange,
+            label = { Text("Date (YYYY-MM-DD)") },
+            isError = state.dateError != null,
+            supportingText = state.dateError?.let { { Text(it) } },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Date" },
+            singleLine = true,
+        )
+
         SelectorField(
             label = "Account",
-            options = state.accounts.map { it.id to it.name },
+            options = state.accounts
+                .filter { !it.isArchived || it.id == state.selectedAccountId }
+                .map { it.id to if (it.isArchived) "${it.name} (Archived)" else it.name },
             selectedId = state.selectedAccountId,
             onSelect = onAccountSelect,
         )
 
         SelectorField(
             label = "Category",
-            options = state.categories.map { it.id to it.name },
+            options = state.categories
+                .filter { !it.isArchived || it.id == state.selectedCategoryId }
+                .map { it.id to if (it.isArchived) "${it.name} (Archived)" else it.name },
             selectedId = state.selectedCategoryId,
             onSelect = onCategorySelect,
+        )
+
+        OutlinedTextField(
+            value = state.noteInput,
+            onValueChange = onNoteChange,
+            label = { Text("Note (optional)") },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Note" },
         )
 
         if (state.applicableBudgets.isNotEmpty()) {

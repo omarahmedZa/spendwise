@@ -45,7 +45,9 @@ class AddExpenseViewModel(
         { LocalDate.now() },
     )
 
-    private val _uiState = MutableStateFlow(AddExpenseUiState(date = today()))
+    private val _uiState = MutableStateFlow(
+        AddExpenseUiState(date = today(), dateInput = today().toString()),
+    )
     val uiState: StateFlow<AddExpenseUiState> = _uiState.asStateFlow()
 
     private var budgetsJob: Job? = null
@@ -62,18 +64,35 @@ class AddExpenseViewModel(
         }
     }
 
-    fun onCategorySelect(categoryId: Long) {
-        val date = _uiState.value.date
-        _uiState.update { it.copy(selectedCategoryId = categoryId) }
-        budgetsJob?.cancel()
-        budgetsJob = viewModelScope.launch {
-            getApplicableBudgetsUseCase.execute(categoryId, date).collectLatest { budgets ->
-                _uiState.update { state ->
-                    val draft = parseAmount(state.amountInput)
-                    state.copy(applicableBudgets = budgets).withImpacts(draft)
-                }
+    fun onDateChange(value: String) {
+        val parsed = runCatching { LocalDate.parse(value.trim()) }.getOrNull()
+        if (parsed == null) {
+            _uiState.update {
+                it.copy(
+                    dateInput = value,
+                    dateError = "Invalid date (YYYY-MM-DD)",
+                    applicableBudgets = emptyList(),
+                    primaryImpact = null,
+                    secondaryParentImpact = null,
+                    overBudgetWarning = null,
+                ).withImpacts(parseAmount(it.amountInput))
             }
+            budgetsJob?.cancel()
+            return
         }
+        _uiState.update { it.copy(dateInput = value, date = parsed, dateError = null) }
+        val categoryId = _uiState.value.selectedCategoryId
+        if (categoryId != null) subscribeBudgets(categoryId, parsed)
+    }
+
+    fun onNoteChange(value: String) {
+        _uiState.update { it.copy(noteInput = value) }
+    }
+
+    fun onCategorySelect(categoryId: Long) {
+        _uiState.update { it.copy(selectedCategoryId = categoryId) }
+        val date = _uiState.value.date
+        subscribeBudgets(categoryId, date)
     }
 
     fun onAccountSelect(accountId: Long) {
@@ -85,7 +104,7 @@ class AddExpenseViewModel(
         val amount = parseAmount(state.amountInput) ?: return
         val categoryId = state.selectedCategoryId ?: return
         val accountId = state.selectedAccountId ?: return
-        if (state.isSaving) return
+        if (state.dateError != null || state.isSaving) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
@@ -96,9 +115,22 @@ class AddExpenseViewModel(
                     date = state.date,
                     accountId = accountId,
                     categoryId = categoryId,
+                    note = state.noteInput.trim().ifEmpty { null },
                 ),
             )
             _uiState.update { it.copy(isSaving = false, saveCompleted = true) }
+        }
+    }
+
+    private fun subscribeBudgets(categoryId: Long, date: LocalDate) {
+        budgetsJob?.cancel()
+        budgetsJob = viewModelScope.launch {
+            getApplicableBudgetsUseCase.execute(categoryId, date).collectLatest { budgets ->
+                _uiState.update { state ->
+                    val draft = parseAmount(state.amountInput)
+                    state.copy(applicableBudgets = budgets).withImpacts(draft)
+                }
+            }
         }
     }
 
@@ -107,7 +139,7 @@ class AddExpenseViewModel(
             accountRepository.observeAccounts().collectLatest { accounts ->
                 _uiState.update { state ->
                     val selected = state.selectedAccountId?.takeIf { id -> accounts.any { it.id == id } }
-                        ?: accounts.firstOrNull()?.id
+                        ?: accounts.firstOrNull { !it.isArchived }?.id
                     state.copy(accounts = accounts, selectedAccountId = selected)
                 }
             }
@@ -142,7 +174,7 @@ class AddExpenseViewModel(
             primaryImpact = primaryImpact,
             secondaryParentImpact = secondaryImpact,
             overBudgetWarning = warning,
-            canSave = draft != null && draft.cents > 0 && selectedCategoryId != null && selectedAccountId != null,
+            canSave = draft != null && draft.cents > 0 && selectedCategoryId != null && selectedAccountId != null && dateError == null,
         )
     }
 

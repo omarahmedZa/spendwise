@@ -108,7 +108,10 @@ fun RecurringRulesContent(
         ExposedDropdownMenuBox(expanded = accountExpanded, onExpandedChange = { accountExpanded = it }) {
             OutlinedTextField(value = state.accountId?.let { accountsById[it]?.name } ?: "Select account", onValueChange = {}, readOnly = true, label = { Text("Account") }, isError = state.accountError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(accountExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
             ExposedDropdownMenu(expanded = accountExpanded, onDismissRequest = { accountExpanded = false }) {
-                state.accounts.forEach { a -> DropdownMenuItem(text = { Text(a.name) }, onClick = { onAccountChange(a.id); accountExpanded = false }) }
+                state.accounts.filter { !it.isArchived || it.id == state.accountId }.forEach { a ->
+                    val label = if (a.isArchived) "${a.name} (Archived)" else a.name
+                    DropdownMenuItem(text = { Text(label) }, onClick = { onAccountChange(a.id); accountExpanded = false })
+                }
             }
         }
         state.accountError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -117,7 +120,10 @@ fun RecurringRulesContent(
             ExposedDropdownMenuBox(expanded = categoryExpanded, onExpandedChange = { categoryExpanded = it }) {
                 OutlinedTextField(value = state.categoryId?.let { categoriesById[it]?.name } ?: "Select category", onValueChange = {}, readOnly = true, label = { Text("Category") }, isError = state.categoryError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoryExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
                 ExposedDropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
-                    state.categories.forEach { c -> DropdownMenuItem(text = { Text(c.name) }, onClick = { onCategoryChange(c.id); categoryExpanded = false }) }
+                    state.categories.filter { !it.isArchived || it.id == state.categoryId }.forEach { c ->
+                        val label = if (c.isArchived) "${c.name} (Archived)" else c.name
+                        DropdownMenuItem(text = { Text(label) }, onClick = { onCategoryChange(c.id); categoryExpanded = false })
+                    }
                 }
             }
             state.categoryError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -125,7 +131,12 @@ fun RecurringRulesContent(
             ExposedDropdownMenuBox(expanded = transferExpanded, onExpandedChange = { transferExpanded = it }) {
                 OutlinedTextField(value = state.transferToAccountId?.let { accountsById[it]?.name } ?: "Select destination", onValueChange = {}, readOnly = true, label = { Text("Transfer to") }, isError = state.transferError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(transferExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
                 ExposedDropdownMenu(expanded = transferExpanded, onDismissRequest = { transferExpanded = false }) {
-                    state.accounts.filter { it.id != state.accountId }.forEach { a -> DropdownMenuItem(text = { Text(a.name) }, onClick = { onTransferToAccountChange(a.id); transferExpanded = false }) }
+                    state.accounts
+                        .filter { it.id != state.accountId && (!it.isArchived || it.id == state.transferToAccountId) }
+                        .forEach { a ->
+                            val label = if (a.isArchived) "${a.name} (Archived)" else a.name
+                            DropdownMenuItem(text = { Text(label) }, onClick = { onTransferToAccountChange(a.id); transferExpanded = false })
+                        }
                 }
             }
             state.transferError?.let { Text(it, color = MaterialTheme.colorScheme.error) }

@@ -111,8 +111,9 @@ fun TransactionsContent(
         ExposedDropdownMenuBox(expanded = accountExpanded, onExpandedChange = { accountExpanded = it }) {
             OutlinedTextField(value = state.accountId?.let { accountsById[it]?.name } ?: "Select account", onValueChange = {}, readOnly = true, label = { Text("Account") }, isError = state.accountError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(accountExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
             ExposedDropdownMenu(expanded = accountExpanded, onDismissRequest = { accountExpanded = false }) {
-                state.accounts.forEach { account ->
-                    DropdownMenuItem(text = { Text(account.name) }, onClick = { onAccountChange(account.id); accountExpanded = false })
+                state.accounts.filter { !it.isArchived || it.id == state.accountId }.forEach { account ->
+                    val label = if (account.isArchived) "${account.name} (Archived)" else account.name
+                    DropdownMenuItem(text = { Text(label) }, onClick = { onAccountChange(account.id); accountExpanded = false })
                 }
             }
         }
@@ -122,8 +123,9 @@ fun TransactionsContent(
             ExposedDropdownMenuBox(expanded = categoryExpanded, onExpandedChange = { categoryExpanded = it }) {
                 OutlinedTextField(value = state.categoryId?.let { categoriesById[it]?.name } ?: "Select category", onValueChange = {}, readOnly = true, label = { Text("Category") }, isError = state.categoryError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoryExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
                 ExposedDropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
-                    state.categories.forEach { category ->
-                        DropdownMenuItem(text = { Text(category.name) }, onClick = { onCategoryChange(category.id); categoryExpanded = false })
+                    state.categories.filter { !it.isArchived || it.id == state.categoryId }.forEach { category ->
+                        val label = if (category.isArchived) "${category.name} (Archived)" else category.name
+                        DropdownMenuItem(text = { Text(label) }, onClick = { onCategoryChange(category.id); categoryExpanded = false })
                     }
                 }
             }
@@ -132,9 +134,12 @@ fun TransactionsContent(
             ExposedDropdownMenuBox(expanded = transferExpanded, onExpandedChange = { transferExpanded = it }) {
                 OutlinedTextField(value = state.transferToAccountId?.let { accountsById[it]?.name } ?: "Select destination", onValueChange = {}, readOnly = true, label = { Text("Transfer to") }, isError = state.transferError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(transferExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
                 ExposedDropdownMenu(expanded = transferExpanded, onDismissRequest = { transferExpanded = false }) {
-                    state.accounts.filter { it.id != state.accountId }.forEach { account ->
-                        DropdownMenuItem(text = { Text(account.name) }, onClick = { onTransferToAccountChange(account.id); transferExpanded = false })
-                    }
+                    state.accounts
+                        .filter { it.id != state.accountId && (!it.isArchived || it.id == state.transferToAccountId) }
+                        .forEach { account ->
+                            val label = if (account.isArchived) "${account.name} (Archived)" else account.name
+                            DropdownMenuItem(text = { Text(label) }, onClick = { onTransferToAccountChange(account.id); transferExpanded = false })
+                        }
                 }
             }
             state.transferError?.let { Text(it, color = MaterialTheme.colorScheme.error) }

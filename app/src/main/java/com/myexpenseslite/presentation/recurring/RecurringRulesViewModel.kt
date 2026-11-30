@@ -119,7 +119,8 @@ class RecurringRulesViewModel @Inject constructor(
         viewModelScope.launch {
             accountRepository.observeAccounts().collectLatest { accounts ->
                 _uiState.update { state ->
-                    val selected = state.accountId?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.firstOrNull()?.id
+                    val selected = state.accountId?.takeIf { id -> accounts.any { it.id == id } }
+                        ?: accounts.firstOrNull { !it.isArchived }?.id
                     state.copy(accounts = accounts, accountId = selected).validated()
                 }
             }

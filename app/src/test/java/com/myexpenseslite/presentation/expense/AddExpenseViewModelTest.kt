@@ -127,6 +127,68 @@ class AddExpenseViewModelTest {
         assertNull(state.secondaryParentImpact)
     }
 
+    @Test
+    fun `save persists note and selected date`() = runTest(dispatcher) {
+        val txRepo = FakeTransactionRepository()
+        val localVm = buildViewModel(transactionRepository = txRepo)
+        advanceUntilIdle()
+
+        localVm.onCategorySelect(groceriesId)
+        advanceUntilIdle()
+        localVm.onAmountChange("12.34")
+        localVm.onDateChange("2026-11-15")
+        localVm.onNoteChange("  Lunch  ")
+        advanceUntilIdle()
+
+        localVm.onSave()
+        advanceUntilIdle()
+
+        assertEquals(1, txRepo.saved.size)
+        val saved = txRepo.saved.single()
+        assertEquals(LocalDate.of(2026, 11, 15), saved.date)
+        assertEquals("Lunch", saved.note)
+    }
+
+    @Test
+    fun `invalid date shows error and blocks save`() = runTest(dispatcher) {
+        val txRepo = FakeTransactionRepository()
+        val localVm = buildViewModel(transactionRepository = txRepo)
+        advanceUntilIdle()
+
+        localVm.onCategorySelect(groceriesId)
+        advanceUntilIdle()
+        localVm.onAmountChange("10.00")
+        localVm.onDateChange("2026-02-30")
+        advanceUntilIdle()
+
+        val state = localVm.uiState.value
+        assertEquals("Invalid date (YYYY-MM-DD)", state.dateError)
+        assertFalse(state.canSave)
+
+        localVm.onSave()
+        advanceUntilIdle()
+        assertTrue(txRepo.saved.isEmpty())
+    }
+
+    @Test
+    fun `changing date recalculates applicable budgets`() = runTest(dispatcher) {
+        vm.onCategorySelect(groceriesId)
+        advanceUntilIdle()
+        vm.onAmountChange("10.00")
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.applicableBudgets.isNotEmpty())
+        assertNotNull(vm.uiState.value.primaryImpact)
+
+        vm.onDateChange("2026-10-15")
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(LocalDate.of(2026, 10, 15), state.date)
+        assertNull(state.dateError)
+        assertTrue(state.applicableBudgets.isEmpty())
+        assertNull(state.primaryImpact)
+    }
+
     private fun buildViewModel(
         accounts: List<Account> = listOf(Account(id = accountId, name = "Cash")),
         budgets: List<Budget> = listOf(
