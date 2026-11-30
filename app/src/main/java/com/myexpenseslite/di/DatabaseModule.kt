@@ -1,0 +1,42 @@
+package com.myexpenseslite.di
+
+import android.content.Context
+import androidx.room.Room
+import com.myexpenseslite.data.local.dao.AccountDao
+import com.myexpenseslite.data.local.dao.BudgetDao
+import com.myexpenseslite.data.local.dao.CategoryDao
+import com.myexpenseslite.data.local.dao.RecurringRuleDao
+import com.myexpenseslite.data.local.dao.TransactionDao
+import com.myexpenseslite.data.local.db.AppDatabase
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DatabaseModule {
+
+    @Provides
+    @Singleton
+    fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
+        Room.databaseBuilder(context, AppDatabase::class.java, "myexpenses-lite.db")
+            .build()
+
+    @Provides
+    fun provideAccountDao(db: AppDatabase): AccountDao = db.accountDao()
+
+    @Provides
+    fun provideCategoryDao(db: AppDatabase): CategoryDao = db.categoryDao()
+
+    @Provides
+    fun provideTransactionDao(db: AppDatabase): TransactionDao = db.transactionDao()
+
+    @Provides
+    fun provideRecurringRuleDao(db: AppDatabase): RecurringRuleDao = db.recurringRuleDao()
+
+    @Provides
+    fun provideBudgetDao(db: AppDatabase): BudgetDao = db.budgetDao()
+}

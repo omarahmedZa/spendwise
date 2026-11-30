@@ -1,0 +1,57 @@
+package com.myexpenseslite.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import com.myexpenseslite.data.local.entity.CategoryEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface CategoryDao {
+    @Query("SELECT * FROM categories ORDER BY name ASC")
+    fun observeCategories(): Flow<List<CategoryEntity>>
+
+    @Query("SELECT * FROM categories WHERE id = :id")
+    fun observeCategory(id: Long): Flow<CategoryEntity?>
+
+    @Query(
+        """
+        WITH RECURSIVE ancestors(id, name, parentId, isArchived, depth) AS (
+            SELECT id, name, parentId, isArchived, 0
+            FROM categories
+            WHERE id = (SELECT parentId FROM categories WHERE id = :id)
+            UNION ALL
+            SELECT c.id, c.name, c.parentId, c.isArchived, a.depth + 1
+            FROM categories c
+            INNER JOIN ancestors a ON c.id = a.parentId
+        )
+        SELECT id, name, parentId, isArchived FROM ancestors ORDER BY depth ASC
+        """
+    )
+    fun observeAncestorChain(id: Long): Flow<List<CategoryEntity>>
+
+    @Query(
+        """
+        WITH RECURSIVE subtree(id) AS (
+            SELECT id FROM categories WHERE id = :id
+            UNION ALL
+            SELECT c.id FROM subtree s
+            INNER JOIN categories c ON c.parentId = s.id
+        )
+        SELECT id FROM subtree
+        """
+    )
+    fun observeSubtreeCategoryIds(id: Long): Flow<List<Long>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(category: CategoryEntity): Long
+
+    @Update
+    suspend fun update(category: CategoryEntity)
+
+    @Delete
+    suspend fun delete(category: CategoryEntity)
+}
