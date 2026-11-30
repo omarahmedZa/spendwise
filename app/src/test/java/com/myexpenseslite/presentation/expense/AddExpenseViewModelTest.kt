@@ -1,5 +1,6 @@
 package com.myexpenseslite.presentation.expense
 
+import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.Budget
 import com.myexpenseslite.domain.model.BudgetPeriodType
 import com.myexpenseslite.domain.model.Category
@@ -25,7 +26,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -74,25 +77,79 @@ class AddExpenseViewModelTest {
         assertNotNull(state.overBudgetWarning)
     }
 
-    private fun buildViewModel(): AddExpenseViewModel {
+    @Test
+    fun `valid amount and category without account selected cannot save`() = runTest(dispatcher) {
+        val txRepo = FakeTransactionRepository()
+        val noAccountVm = buildViewModel(accounts = emptyList(), transactionRepository = txRepo)
+        advanceUntilIdle()
+
+        noAccountVm.onCategorySelect(groceriesId)
+        advanceUntilIdle()
+        noAccountVm.onAmountChange("10.00")
+        advanceUntilIdle()
+
+        val state = noAccountVm.uiState.value
+        assertEquals(MoneyMinor(70_00), state.primaryImpact?.remainingAfter)
+        assertNull(state.selectedAccountId)
+        assertFalse(state.canSave)
+
+        noAccountVm.onSave()
+        advanceUntilIdle()
+        assertTrue(txRepo.saved.isEmpty())
+        assertFalse(noAccountVm.uiState.value.saveCompleted)
+    }
+
+    @Test
+    fun `ancestor only applicable budget is shown as primary impact`() = runTest(dispatcher) {
+        val ancestorOnlyVm = buildViewModel(
+            budgets = listOf(
+                Budget(
+                    id = 10L,
+                    categoryId = foodId,
+                    amountMinor = MoneyMinor(100_00),
+                    periodType = BudgetPeriodType.MONTHLY,
+                    startDate = LocalDate.of(2026, 11, 1),
+                    rolloverMode = RolloverMode.NONE,
+                ),
+            ),
+        )
+        advanceUntilIdle()
+
+        ancestorOnlyVm.onCategorySelect(groceriesId)
+        advanceUntilIdle()
+        ancestorOnlyVm.onAmountChange("30.00")
+        advanceUntilIdle()
+
+        val state = ancestorOnlyVm.uiState.value
+        assertEquals(1, state.applicableBudgets.size)
+        assertEquals(MoneyMinor(100_00), state.primaryImpact?.remainingNow)
+        assertEquals(MoneyMinor(70_00), state.primaryImpact?.remainingAfter)
+        assertNull(state.secondaryParentImpact)
+    }
+
+    private fun buildViewModel(
+        accounts: List<Account> = listOf(Account(id = accountId, name = "Cash")),
+        budgets: List<Budget> = listOf(
+            Budget(
+                id = 11L,
+                categoryId = groceriesId,
+                amountMinor = MoneyMinor(80_00),
+                periodType = BudgetPeriodType.MONTHLY,
+                startDate = LocalDate.of(2026, 11, 1),
+                rolloverMode = RolloverMode.NONE,
+            ),
+        ),
+        transactionRepository: FakeTransactionRepository = FakeTransactionRepository(),
+    ): AddExpenseViewModel {
         val food = Category(id = foodId, name = "Food", parentId = null)
         val groceries = Category(id = groceriesId, name = "Groceries", parentId = foodId)
-        val groceriesBudget = Budget(
-            id = 11L,
-            categoryId = groceriesId,
-            amountMinor = MoneyMinor(80_00),
-            periodType = BudgetPeriodType.MONTHLY,
-            startDate = LocalDate.of(2026, 11, 1),
-            rolloverMode = RolloverMode.NONE,
-        )
 
         val categoryRepository = FakeCategoryRepository(
             categories = listOf(food, groceries),
             childrenByParent = mapOf(foodId to listOf(groceriesId)),
         )
-        val budgetRepository = FakeBudgetRepository(budgets = listOf(groceriesBudget))
-        val transactionRepository = FakeTransactionRepository()
-        val accountRepository = FakeAccountRepository()
+        val budgetRepository = FakeBudgetRepository(budgets = budgets)
+        val accountRepository = FakeAccountRepository(accounts = accounts)
 
         val getApplicableBudgetsUseCase = GetApplicableBudgetsUseCase(
             categoryRepository = categoryRepository,
@@ -194,10 +251,12 @@ class AddExpenseViewModelTest {
         override suspend fun delete(transaction: Transaction) = Unit
     }
 
-    private class FakeAccountRepository : AccountRepository {
-        override fun observeAccounts() = flowOf(emptyList<com.myexpenseslite.domain.model.Account>())
-        override fun observeAccount(id: Long) = flowOf<com.myexpenseslite.domain.model.Account?>(null)
-        override suspend fun upsert(account: com.myexpenseslite.domain.model.Account): Long = account.id
-        override suspend fun delete(account: com.myexpenseslite.domain.model.Account) = Unit
+    private class FakeAccountRepository(
+        private val accounts: List<Account> = emptyList(),
+    ) : AccountRepository {
+        override fun observeAccounts(): Flow<List<Account>> = flowOf(accounts)
+        override fun observeAccount(id: Long): Flow<Account?> = flowOf(accounts.firstOrNull { it.id == id })
+        override suspend fun upsert(account: Account): Long = account.id
+        override suspend fun delete(account: Account) = Unit
     }
 }

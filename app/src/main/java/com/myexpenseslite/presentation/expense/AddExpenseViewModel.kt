@@ -124,7 +124,12 @@ class AddExpenseViewModel(
 
     private fun AddExpenseUiState.withImpacts(draft: MoneyMinor?): AddExpenseUiState {
         val primary = applicableBudgets.firstOrNull { it.scope == BudgetScope.DIRECT }
-        val secondary = applicableBudgets.firstOrNull { it.scope == BudgetScope.ANCESTOR_ROLLUP }
+            ?: applicableBudgets.firstOrNull { it.scope == BudgetScope.ANCESTOR_ROLLUP }
+        val secondary = if (primary?.scope == BudgetScope.DIRECT) {
+            applicableBudgets.firstOrNull { it.scope == BudgetScope.ANCESTOR_ROLLUP }
+        } else {
+            null
+        }
         val primaryImpact = draft?.let { primary?.impactFor(it) }
         val secondaryImpact = draft?.let { secondary?.impactFor(it) }
         val warning = primaryImpact?.takeIf { it.isOverBudget }?.let { impact ->
@@ -137,7 +142,7 @@ class AddExpenseViewModel(
             primaryImpact = primaryImpact,
             secondaryParentImpact = secondaryImpact,
             overBudgetWarning = warning,
-            canSave = draft != null && draft.cents > 0 && selectedCategoryId != null,
+            canSave = draft != null && draft.cents > 0 && selectedCategoryId != null && selectedAccountId != null,
         )
     }
 

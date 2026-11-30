@@ -171,8 +171,12 @@ private fun BudgetFeedbackBlock(
     overBudgetWarning: String?,
 ) {
     val primaryBudget = applicableBudgets.firstOrNull { it.scope == BudgetScope.DIRECT }
-        ?: applicableBudgets.firstOrNull()
-    val secondaryBudget = applicableBudgets.firstOrNull { it.scope == BudgetScope.ANCESTOR_ROLLUP }
+        ?: applicableBudgets.firstOrNull { it.scope == BudgetScope.ANCESTOR_ROLLUP }
+    val secondaryBudget = if (primaryBudget?.scope == BudgetScope.DIRECT) {
+        applicableBudgets.firstOrNull { it.scope == BudgetScope.ANCESTOR_ROLLUP }
+    } else {
+        null
+    }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -188,7 +192,7 @@ private fun BudgetFeedbackBlock(
                 )
             }
 
-            secondaryBudget?.let { budget ->
+            secondaryBudget?.takeIf { it != primaryBudget }?.let { budget ->
                 secondaryParentImpact?.let { impact ->
                     CompactSecondaryImpactLine(
                         label = "Parent: ${budget.category.name}",
