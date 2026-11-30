@@ -152,6 +152,78 @@ class GetApplicableBudgetsUseCaseTest {
         assertEquals(emptyList<ApplicableBudget>(), result)
     }
 
+    @Test
+    fun `carry unused rollover is applied across periods for direct budget`() = runTest {
+        val food = Category(id = foodId, name = "Food", parentId = null)
+        val budget = Budget(
+            id = 10L,
+            categoryId = foodId,
+            amountMinor = MoneyMinor(300_00),
+            periodType = BudgetPeriodType.MONTHLY,
+            startDate = LocalDate.of(2026, 11, 1),
+            rolloverMode = RolloverMode.CARRY_UNUSED,
+        )
+        val transactions = listOf(
+            Transaction(id = 1L, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(100_00), date = LocalDate.of(2026, 11, 10), accountId = accountId, categoryId = foodId),
+            Transaction(id = 2L, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(50_00), date = LocalDate.of(2026, 12, 10), accountId = accountId, categoryId = foodId),
+        )
+        val useCase = GetApplicableBudgetsUseCase(
+            categoryRepository = FakeCategoryRepository(categories = listOf(food)),
+            budgetRepository = FakeBudgetRepository(budgets = listOf(budget)),
+            transactionRepository = FakeTransactionRepository(transactions = transactions),
+            budgetCalculator = BudgetCalculator(),
+        )
+
+        val result = useCase.execute(categoryId = foodId, date = LocalDate.of(2026, 12, 15)).first()
+
+        assertEquals(1, result.size)
+        val summary = result.single().summary
+        assertEquals(MoneyMinor(300_00), summary.baseMinor)
+        assertEquals(MoneyMinor(200_00), summary.rolloverMinor)
+        assertEquals(MoneyMinor(500_00), summary.availableMinor)
+        assertEquals(MoneyMinor(50_00), summary.spentMinor)
+        assertEquals(MoneyMinor(450_00), summary.remainingMinor)
+    }
+
+    @Test
+    fun `carry overspend rollover is applied across periods for ancestor rollup budget`() = runTest {
+        val food = Category(id = foodId, name = "Food", parentId = null)
+        val groceries = Category(id = groceriesId, name = "Groceries", parentId = foodId)
+        val foodBudget = Budget(
+            id = 10L,
+            categoryId = foodId,
+            amountMinor = MoneyMinor(300_00),
+            periodType = BudgetPeriodType.MONTHLY,
+            startDate = LocalDate.of(2026, 11, 1),
+            rolloverMode = RolloverMode.CARRY_OVERSPEND,
+        )
+        val transactions = listOf(
+            Transaction(id = 1L, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(350_00), date = LocalDate.of(2026, 11, 10), accountId = accountId, categoryId = groceriesId),
+            Transaction(id = 2L, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(20_00), date = LocalDate.of(2026, 12, 10), accountId = accountId, categoryId = groceriesId),
+        )
+        val useCase = GetApplicableBudgetsUseCase(
+            categoryRepository = FakeCategoryRepository(
+                categories = listOf(food, groceries),
+                childrenByParent = mapOf(foodId to listOf(groceriesId)),
+            ),
+            budgetRepository = FakeBudgetRepository(budgets = listOf(foodBudget)),
+            transactionRepository = FakeTransactionRepository(transactions = transactions),
+            budgetCalculator = BudgetCalculator(),
+        )
+
+        val result = useCase.execute(categoryId = groceriesId, date = LocalDate.of(2026, 12, 15)).first()
+
+        assertEquals(1, result.size)
+        val applicable = result.single()
+        assertEquals(BudgetScope.ANCESTOR_ROLLUP, applicable.scope)
+        val summary = applicable.summary
+        assertEquals(MoneyMinor(300_00), summary.baseMinor)
+        assertEquals(MoneyMinor(-50_00), summary.rolloverMinor)
+        assertEquals(MoneyMinor(250_00), summary.availableMinor)
+        assertEquals(MoneyMinor(20_00), summary.spentMinor)
+        assertEquals(MoneyMinor(230_00), summary.remainingMinor)
+    }
+
     private fun nov(day: Int): LocalDate = LocalDate.of(2026, 11, day)
 
     private class FakeCategoryRepository(
