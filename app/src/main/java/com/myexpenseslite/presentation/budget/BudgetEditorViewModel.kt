@@ -132,6 +132,8 @@ class BudgetEditorViewModel(
                     ),
                 )
                 _uiState.update { it.copy(isSaving = false, saveCompleted = true) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (t: Throwable) {
                 _uiState.update {
                     it.copy(
