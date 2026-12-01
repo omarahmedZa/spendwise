@@ -151,6 +151,41 @@ class TransactionsViewModelTest {
     }
 
     @Test
+    fun `month summary uses opening balance pre-month deltas and expenses through today`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", initialBalanceMinor = MoneyMinor(100_00))
+        val a2 = Account(id = 2L, name = "Bank", initialBalanceMinor = MoneyMinor(200_00))
+        val txs = listOf(
+            // before month start: affect monthStartBalance
+            Transaction(id = 1, type = TransactionType.INCOME, amountMinor = MoneyMinor(50_00), date = LocalDate.of(2026, 11, 20), accountId = 1L, categoryId = 1L),
+            Transaction(id = 2, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(20_00), date = LocalDate.of(2026, 11, 21), accountId = 1L, categoryId = 1L),
+            Transaction(id = 3, type = TransactionType.TRANSFER, amountMinor = MoneyMinor(10_00), date = LocalDate.of(2026, 11, 22), accountId = 1L, transferToAccountId = 2L),
+            Transaction(id = 4, type = TransactionType.TRANSFER, amountMinor = MoneyMinor(5_00), date = LocalDate.of(2026, 11, 23), accountId = 2L, transferToAccountId = 1L),
+            // in month, before/after today
+            Transaction(id = 5, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(30_00), date = LocalDate.of(2026, 12, 10), accountId = 1L, categoryId = 1L),
+            Transaction(id = 6, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(40_00), date = LocalDate.of(2026, 12, 20), accountId = 1L, categoryId = 1L),
+            // noise in other account should not affect a1 scope
+            Transaction(id = 7, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(999_00), date = LocalDate.of(2026, 12, 5), accountId = 2L, categoryId = 1L),
+        )
+        val vm = buildViewModel(
+            accounts = listOf(a1, a2),
+            transactions = txs,
+            today = LocalDate.of(2026, 12, 15),
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        val state = vm.uiState.value
+
+        // monthStart = initial(100) + income(50) - expense(20) - transferOut(10) + transferIn(5) = 125
+        assertEquals(MoneyMinor(125_00), state.monthStartBalance)
+        // expenses so far this month (through today=15): 30 only, 40 is after today, 999 is other account
+        assertEquals(MoneyMinor(30_00), state.monthExpensesToDate)
+        // left today = monthStartBalance - monthExpensesToDate
+        assertEquals(MoneyMinor(95_00), state.leftToday)
+    }
+
+    @Test
     fun `account tabs include grand total when multiple accounts and fab uses active account`() = runTest(dispatcher) {
         val a1 = Account(id = 1L, name = "Cash")
         val a2 = Account(id = 2L, name = "Bank")
