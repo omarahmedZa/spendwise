@@ -1,5 +1,6 @@
 package com.myexpenseslite.domain.model
 
+import java.math.BigInteger
 import kotlin.math.abs
 
 object MoneyFormatter {
@@ -9,6 +10,7 @@ object MoneyFormatter {
     }
 
     fun formatPlain(amountMinor: Long, fractionDigits: Int): String {
+        if (amountMinor == Long.MIN_VALUE) return formatLongMinValue(fractionDigits)
         val negative = amountMinor < 0
         val absolute = abs(amountMinor)
         val sign = if (negative) "-" else ""
@@ -19,6 +21,15 @@ object MoneyFormatter {
         val whole = absolute / factor
         val fraction = (absolute % factor).toString().padStart(fractionDigits, '0')
         return "$sign$whole.$fraction"
+    }
+
+    private fun formatLongMinValue(fractionDigits: Int): String {
+        val absolute = BigInteger.valueOf(Long.MIN_VALUE).abs()
+        if (fractionDigits == 0) return "-$absolute"
+        val factor = BigInteger.TEN.pow(fractionDigits)
+        val whole = absolute.divide(factor)
+        val fraction = absolute.remainder(factor).toString().padStart(fractionDigits, '0')
+        return "-$whole.$fraction"
     }
 
     fun formatWithSymbol(amount: MoneyMinor, currency: CurrencyInfo): String {
