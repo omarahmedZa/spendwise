@@ -3,7 +3,11 @@ package com.myexpenseslite.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -15,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -31,18 +36,34 @@ fun ExpandableAddFab(
 
     Column(
         modifier = modifier,
-        horizontalAlignment = Alignment.Start,
+        horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (expanded) {
             Column(
-                horizontalAlignment = Alignment.Start,
+                horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FabAction(label = "Add expense", onClick = { expanded = false; onAddExpense() })
-                FabAction(label = "Add income", onClick = { expanded = false; onAddIncome() })
-                FabAction(label = "Add transfer", onClick = { expanded = false; onAddTransfer() })
-                FabAction(label = "Add transaction", onClick = { expanded = false; onAddTransaction() })
+                FabAction(
+                    label = "Add expense",
+                    icon = Icons.Filled.ShoppingCart,
+                    onClick = { expanded = false; onAddExpense() },
+                )
+                FabAction(
+                    label = "Add income",
+                    icon = Icons.AutoMirrored.Filled.TrendingUp,
+                    onClick = { expanded = false; onAddIncome() },
+                )
+                FabAction(
+                    label = "Add transfer",
+                    icon = Icons.Filled.SwapHoriz,
+                    onClick = { expanded = false; onAddTransfer() },
+                )
+                FabAction(
+                    label = "Add transaction",
+                    icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                    onClick = { expanded = false; onAddTransaction() },
+                )
             }
         }
 
@@ -61,12 +82,13 @@ fun ExpandableAddFab(
 @Composable
 private fun FabAction(
     label: String,
+    icon: ImageVector,
     onClick: () -> Unit,
 ) {
     ExtendedFloatingActionButton(
         onClick = onClick,
         text = { Text(label) },
-        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+        icon = { Icon(icon, contentDescription = null) },
         modifier = Modifier.semantics { contentDescription = label },
     )
 }

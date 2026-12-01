@@ -3,6 +3,7 @@ package com.myexpenseslite.presentation.onboarding
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.Category
+import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
 import io.mockk.every
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -110,6 +112,63 @@ class OnboardingViewModelTest {
         val filtered = vm.uiState.value.availableCurrencies
         assertTrue(filtered.any { it.code == "KWD" })
         assertTrue(filtered.none { it.code == "USD" })
+    }
+
+    @Test
+    fun `completeOnboarding seeds main account with opening balance`() = runTest(dispatcher) {
+        val prefs = mockk<UserPreferencesRepository>()
+        every { prefs.getCurrencyCode() } returns "USD"
+        every { prefs.isOnboardingCompleted() } returns false
+        every { prefs.setOnboardingCompleted(any()) } just runs
+
+        val accountRepo = FakeAccountRepository()
+        val categoryRepo = FakeCategoryRepository()
+        val vm = OnboardingViewModel(prefs, accountRepo, categoryRepo)
+
+        vm.onInitialBalanceChange("123.45")
+        vm.completeOnboarding()
+        advanceUntilIdle()
+
+        assertEquals(1, accountRepo.accounts.size)
+        assertEquals(MoneyMinor(12345), accountRepo.accounts.single().initialBalanceMinor)
+    }
+
+    @Test
+    fun `completeOnboarding rejects invalid opening balance`() = runTest(dispatcher) {
+        val prefs = mockk<UserPreferencesRepository>()
+        every { prefs.getCurrencyCode() } returns "USD"
+        every { prefs.isOnboardingCompleted() } returns false
+
+        val accountRepo = FakeAccountRepository()
+        val categoryRepo = FakeCategoryRepository()
+        val vm = OnboardingViewModel(prefs, accountRepo, categoryRepo)
+
+        vm.onInitialBalanceChange("not-a-number")
+        vm.completeOnboarding()
+        advanceUntilIdle()
+
+        assertTrue(accountRepo.accounts.isEmpty())
+        assertFalse(vm.uiState.value.canComplete)
+        assertEquals("Invalid amount", vm.uiState.value.balanceError)
+    }
+
+    @Test
+    fun `completeOnboarding parses opening balance with selected currency fraction digits`() = runTest(dispatcher) {
+        val prefs = mockk<UserPreferencesRepository>()
+        every { prefs.getCurrencyCode() } returns "JPY"
+        every { prefs.isOnboardingCompleted() } returns false
+        every { prefs.setOnboardingCompleted(any()) } just runs
+
+        val accountRepo = FakeAccountRepository()
+        val categoryRepo = FakeCategoryRepository()
+        val vm = OnboardingViewModel(prefs, accountRepo, categoryRepo)
+
+        vm.onCurrencySelect("JPY")
+        vm.onInitialBalanceChange("500")
+        vm.completeOnboarding()
+        advanceUntilIdle()
+
+        assertEquals(MoneyMinor(500), accountRepo.accounts.single().initialBalanceMinor)
     }
 
     private class FakeAccountRepository(

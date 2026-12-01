@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
@@ -89,7 +89,7 @@ private data class BottomTab(
 
 private val bottomTabs = listOf(
     BottomTab(SpendwiseBottomTabs.ACCOUNTS, Icons.Filled.AccountBalance),
-    BottomTab(SpendwiseBottomTabs.TRANSACTIONS, Icons.Filled.ReceiptLong),
+    BottomTab(SpendwiseBottomTabs.TRANSACTIONS, Icons.AutoMirrored.Filled.ReceiptLong),
     BottomTab(SpendwiseBottomTabs.TEMPLATES, Icons.Filled.Description),
     BottomTab(SpendwiseBottomTabs.SETTINGS, Icons.Filled.Settings),
 )
@@ -261,7 +261,7 @@ private fun MainShell(
                 )
             }
         },
-        floatingActionButtonPosition = FabPosition.Start,
+        floatingActionButtonPosition = FabPosition.End,
     ) { innerPadding ->
         NavHost(
             navController = tabNavController,

@@ -50,6 +50,7 @@ fun OnboardingScreen(
         onCurrencySelect = viewModel::onCurrencySelect,
         onCurrencySearchQueryChange = viewModel::onCurrencySearchQueryChange,
         onAccountNameChange = viewModel::onAccountNameChange,
+        onInitialBalanceChange = viewModel::onInitialBalanceChange,
         onStarterCategoryChange = viewModel::onStarterCategoryChange,
         onRemoveStarterCategory = viewModel::onRemoveStarterCategory,
         onNewCategoryNameChange = viewModel::onNewCategoryNameChange,
@@ -65,6 +66,7 @@ fun OnboardingContent(
     onCurrencySelect: (String) -> Unit,
     onCurrencySearchQueryChange: (String) -> Unit,
     onAccountNameChange: (String) -> Unit,
+    onInitialBalanceChange: (String) -> Unit,
     onStarterCategoryChange: (Int, String) -> Unit,
     onRemoveStarterCategory: (Int) -> Unit,
     onNewCategoryNameChange: (String) -> Unit,
@@ -139,6 +141,17 @@ fun OnboardingContent(
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Default account name" },
             singleLine = true,
         )
+        OutlinedTextField(
+            value = state.initialBalanceInput,
+            onValueChange = onInitialBalanceChange,
+            label = { Text("Opening balance (${state.currencyCode})") },
+            isError = state.balanceError != null,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Opening balance" },
+            singleLine = true,
+        )
+        state.balanceError?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
 
         Text("Starter categories", style = MaterialTheme.typography.titleMedium)
         state.starterCategories.forEachIndexed { index, name ->
