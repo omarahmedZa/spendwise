@@ -4,17 +4,18 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 
 ## Features
 
-- **Accounts**: Create and manage accounts, view balances, and work from an account-aware Transactions view.
-- **Transactions**: Record expenses, income, and transfers. The Transactions tab has an account header (avatar, balance, search, totals and actions), a centred Total block showing opening balance, income and expenses for the current scope, and a dense transaction list with category icons, `Parent > Child` paths, notes, coloured amounts and dates. Each row has an actions menu to edit or delete the transaction.
-- **Expandable add actions**: A bottom-right expandable FAB provides Add expense, Add income, Add transfer, and Add transaction actions in the current account context.
-- **Budgets**: Category budgets apply across all accounts. Transfers are excluded from expense budgets; expenses count; refunds/negative expenses reduce spent; income is excluded from expense budgets. Parent/subcategory roll-up is preserved. Over-budget conditions warn but never block saving.
-- **Accounts**: Each account row expands to a balance breakdown (opening balance, income, expenses, transfers, current balance) with copy-to-clipboard.
-- **Category tree**: Category management shows an expandable parent/child tree with per-row actions (edit, add subcategory, archive, delete), a "New category" dialog, and a full-screen symbol picker with search and category tabs.
-- **Templates**: Templates replace recurring rules. A template can be applied directly with a default action (`SAVE` or `EDIT`) and can optionally include a periodic repeat plan. Template generation is idempotent to avoid duplicate generated transactions.
-- **Category icons**: Categories and subcategories support icons, with icon selection available in category management flows.
-- **Full ISO 4217 currency support**: Currency selection uses a full ISO 4217 catalog with currency code, display name, symbol, and fraction digits. Money is formatted and parsed according to the selected currency's fraction digits.
-- **Currency lock**: The app currency can be selected during onboarding. After accounts, transactions, budgets, or templates exist, currency changes are blocked in Settings and the current currency is shown read-only with an explanation. There is no silent conversion or reinterpretation of existing amounts.
-- **Local backup/export**: Settings includes CSV export and local backup/restore workflows. Backup restore requires an app restart before using data.
+- **Accounts**: Create and manage accounts, view balances, and expandable balance breakdowns (opening, income, expenses, transfers, current) with copy-to-clipboard.
+- **Transactions**: Record expenses, income, and transfers. The Transactions tab has an account header, a centred Total block, and a dense transaction list with category icons, `Parent > Child` paths, notes, coloured amounts and dates. Each row has an actions menu to edit or delete.
+- **Filters**: The Transactions filter dialog filters by category, amount min/max, notes, and date range.
+- **Charts**: Pie chart (expenses by category) and account history graph, each with Day/Week/Month/Year/Custom period selection.
+- **Expandable add actions**: A bottom-right FAB provides Add expense, Add income, Add transfer, and Add transaction in the current account context.
+- **Transaction form tools**: Amount field includes a simple calculator; category dropdown includes an Add category shortcut.
+- **Budgets**: Budgets are available as a bottom tab. Category budgets apply across all accounts; transfers excluded, expenses count, refunds reduce spent. Over-budget warns but never blocks saving. Each budget card shows a coloured usage progress bar.
+- **Savings goals**: Savings screen (from Settings) supports simple goals with name, target, current saved, optional deadline/note, progress bar, and add/edit/delete.
+- **Category tree**: Expandable parent/child tree with per-row actions, search, New category dialog, and full-screen symbol picker.
+- **Templates**: Reusable templates with default action (`SAVE`/`EDIT`) and optional periodic repeat plan; generation is idempotent.
+- **Currency**: Full ISO 4217 catalog; money stored/calculated as integer minor units (`Long`). Currency is locked after any data exists.
+- **Local backup/export**: CSV export and local backup/restore. Backup restore requires an app restart before using data.
 
 ## Privacy
 
@@ -37,7 +38,7 @@ Spendwise is local-only. Financial data is stored in the app's on-device Room da
 - **Min SDK**: 26
 - **Target / Compile SDK**: 35
 - **Java**: 17
-- **Room schema**: version 4, exported schemas in `app/schemas/com.myexpenseslite.data.local.db.AppDatabase/`
+- **Room schema**: version 5, exported schemas in `app/schemas/com.myexpenseslite.data.local.db.AppDatabase/`
 - **Migrations**: Room migrations are included for schema evolution; existing local data is preserved through migrations where present.
 
 ## Setup

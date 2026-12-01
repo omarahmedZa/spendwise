@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
@@ -43,6 +44,7 @@ import com.myexpenseslite.ui.screens.BudgetEditorScreen
 import com.myexpenseslite.ui.screens.BudgetOverviewScreen
 import com.myexpenseslite.ui.screens.CategoriesScreen
 import com.myexpenseslite.ui.screens.OnboardingScreen
+import com.myexpenseslite.ui.screens.SavingsScreen
 import com.myexpenseslite.ui.screens.SettingsScreen
 import com.myexpenseslite.ui.screens.TemplatesScreen
 import com.myexpenseslite.ui.screens.TransactionFormScreen
@@ -62,6 +64,7 @@ object Routes {
     const val BUDGET_OVERVIEW = "budget_overview"
     const val BUDGET_EDITOR = "budget_editor"
     const val BUDGET_EDITOR_EDIT = "budget_editor/{budgetId}"
+    const val SAVINGS = "savings"
     const val SETTINGS = "settings"
 
     fun addExpense(accountId: Long? = null): String {
@@ -98,6 +101,7 @@ private val bottomTabs = listOf(
     BottomTab(SpendwiseBottomTabs.ACCOUNTS, Icons.Filled.AccountBalance),
     BottomTab(SpendwiseBottomTabs.TRANSACTIONS, Icons.AutoMirrored.Filled.ReceiptLong),
     BottomTab(SpendwiseBottomTabs.TEMPLATES, Icons.Filled.Description),
+    BottomTab(SpendwiseBottomTabs.BUDGETS, Icons.Filled.AccountBalanceWallet),
     BottomTab(SpendwiseBottomTabs.SETTINGS, Icons.Filled.Settings),
 )
 
@@ -160,6 +164,9 @@ fun AppNavGraph(
                 },
                 onCategories = { navController.navigate(Routes.CATEGORIES) },
                 onBudgets = { navController.navigate(Routes.BUDGET_OVERVIEW) },
+                onAddBudget = { navController.navigate(Routes.BUDGET_EDITOR) },
+                onEditBudget = { id -> navController.navigate("budget_editor/$id") },
+                onSavings = { navController.navigate(Routes.SAVINGS) },
             )
         }
         composable(
@@ -212,6 +219,7 @@ fun AppNavGraph(
                     navController.previousBackStackEntry?.savedStateHandle?.set("expense_saved", true)
                     navController.popBackStack()
                 },
+                onAddCategory = { navController.navigate(Routes.CATEGORIES) },
             )
         }
         composable(Routes.CATEGORIES) {
@@ -233,6 +241,7 @@ fun AppNavGraph(
             val budgetId = backStackEntry.arguments?.getLong("budgetId")
             BudgetEditorScreen(budgetId = budgetId, onSaved = { navController.popBackStack() })
         }
+        composable(Routes.SAVINGS) { SavingsScreen() }
     }
 }
 
@@ -246,6 +255,9 @@ private fun MainShell(
     onEditTemplateApply: (TemplateEditApplyRequest) -> Unit,
     onCategories: () -> Unit,
     onBudgets: () -> Unit,
+    onAddBudget: () -> Unit,
+    onEditBudget: (Long) -> Unit,
+    onSavings: () -> Unit,
 ) {
     val tabNavController = rememberNavController()
     val navBackStackEntry by tabNavController.currentBackStackEntryAsState()
@@ -305,10 +317,17 @@ private fun MainShell(
                 )
             }
             composable(Routes.TEMPLATES) { TemplatesScreen(onEditApply = onEditTemplateApply) }
+            composable(Routes.BUDGET_OVERVIEW) {
+                BudgetOverviewScreen(
+                    onAddBudget = onAddBudget,
+                    onEditBudget = onEditBudget,
+                )
+            }
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     onCategories = onCategories,
                     onBudgets = onBudgets,
+                    onSavings = onSavings,
                 )
             }
         }

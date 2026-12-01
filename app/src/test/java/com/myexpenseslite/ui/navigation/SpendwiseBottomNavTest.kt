@@ -6,10 +6,10 @@ import org.junit.Test
 class SpendwiseBottomNavTest {
 
     @Test
-    fun bottomNav_exposesFourTabsInOrder() {
+    fun bottomNav_exposesFiveTabsInOrder() {
         val labels = SpendwiseBottomTabs.items.map { it.label }
         assertEquals(
-            listOf("Accounts", "Transactions", "Templates", "Settings"),
+            listOf("Accounts", "Transactions", "Templates", "Budgets", "Settings"),
             labels,
         )
     }
@@ -19,6 +19,7 @@ class SpendwiseBottomNavTest {
         assertEquals(Routes.ACCOUNTS, SpendwiseBottomTabs.ACCOUNTS.route)
         assertEquals(Routes.TRANSACTIONS, SpendwiseBottomTabs.TRANSACTIONS.route)
         assertEquals(Routes.TEMPLATES, SpendwiseBottomTabs.TEMPLATES.route)
+        assertEquals(Routes.BUDGET_OVERVIEW, SpendwiseBottomTabs.BUDGETS.route)
         assertEquals(Routes.SETTINGS, SpendwiseBottomTabs.SETTINGS.route)
     }
 

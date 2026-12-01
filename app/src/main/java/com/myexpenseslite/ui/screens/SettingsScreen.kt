@@ -38,6 +38,7 @@ import com.myexpenseslite.presentation.settings.SettingsViewModel
 fun SettingsScreen(
     onCategories: () -> Unit = {},
     onBudgets: () -> Unit = {},
+    onSavings: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -88,6 +89,7 @@ fun SettingsScreen(
         onRestartApp = viewModel::restartApp,
         onCategories = onCategories,
         onBudgets = onBudgets,
+        onSavings = onSavings,
     )
 }
 
@@ -104,6 +106,7 @@ fun SettingsContent(
     onRestartApp: () -> Unit,
     onCategories: () -> Unit = {},
     onBudgets: () -> Unit = {},
+    onSavings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var currencyExpanded by remember { mutableStateOf(false) }
@@ -189,6 +192,7 @@ fun SettingsContent(
         Text("Manage", style = MaterialTheme.typography.titleMedium)
         OutlinedButton(onClick = onCategories, modifier = Modifier.fillMaxWidth()) { Text("Categories") }
         OutlinedButton(onClick = onBudgets, modifier = Modifier.fillMaxWidth()) { Text("Budgets") }
+        OutlinedButton(onClick = onSavings, modifier = Modifier.fillMaxWidth()) { Text("Savings goals") }
 
         Text("Export & backup", style = MaterialTheme.typography.titleMedium)
         Button(

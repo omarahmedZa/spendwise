@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -146,6 +147,20 @@ private fun BudgetOverviewCard(
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 },
+            )
+
+            val available = item.availableMinor.cents.coerceAtLeast(0L)
+            val spent = item.spentMinor.cents.coerceAtLeast(0L)
+            val progress = if (available == 0L) {
+                if (spent > 0L) 1f else 0f
+            } else {
+                (spent.toFloat() / available.toFloat()).coerceIn(0f, 1f)
+            }
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().height(6.dp),
+                color = item.status.color(),
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
             )
 
             Spacer(modifier = Modifier.height(4.dp))

@@ -11,6 +11,7 @@ import com.myexpenseslite.data.local.db.AppDatabase
 import com.myexpenseslite.data.local.db.MIGRATION_1_2
 import com.myexpenseslite.data.local.db.MIGRATION_2_3
 import com.myexpenseslite.data.local.db.MIGRATION_3_4
+import com.myexpenseslite.data.local.db.MIGRATION_4_5
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -26,7 +27,7 @@ object DatabaseModule {
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "myexpenses-lite.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .build()
 
     @Provides
@@ -43,4 +44,7 @@ object DatabaseModule {
 
     @Provides
     fun provideBudgetDao(db: AppDatabase): BudgetDao = db.budgetDao()
+
+    @Provides
+    fun provideSavingsGoalDao(db: AppDatabase): com.myexpenseslite.data.local.dao.SavingsGoalDao = db.savingsGoalDao()
 }

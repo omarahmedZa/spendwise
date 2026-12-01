@@ -87,3 +87,17 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         db.execSQL("DROP TABLE IF EXISTS `recurring_rules`")
     }
 }
+
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `savings_goals` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, " +
+                "`targetAmountMinor` INTEGER NOT NULL, " +
+                "`savedAmountMinor` INTEGER NOT NULL, " +
+                "`deadline` INTEGER, " +
+                "`note` TEXT)"
+        )
+    }
+}

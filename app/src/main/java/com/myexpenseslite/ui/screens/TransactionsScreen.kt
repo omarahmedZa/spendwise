@@ -16,6 +16,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Search
@@ -28,6 +30,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,8 +67,14 @@ import com.myexpenseslite.presentation.transaction.TransactionsUiState
 import com.myexpenseslite.presentation.transaction.TransactionsViewModel
 import com.myexpenseslite.ui.components.AccountAvatar
 import com.myexpenseslite.ui.components.AccountSummaryDropdown
+import com.myexpenseslite.ui.components.BalancePoint
+import com.myexpenseslite.ui.components.ChartPeriod
+import com.myexpenseslite.ui.components.HistoryGraphDialog
+import com.myexpenseslite.ui.components.PieChartDialog
+import com.myexpenseslite.ui.components.PieSlice
 import com.myexpenseslite.ui.components.RowSwatch
 import com.myexpenseslite.ui.components.amountColor
+import com.myexpenseslite.ui.components.chartPeriodRange
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -123,8 +132,16 @@ fun TransactionsSummaryContent(
     var showArchiveConfirm by remember { mutableStateOf(false) }
     var reconcileInput by remember { mutableStateOf("") }
     var sortNewestFirst by remember { mutableStateOf(true) }
-    var filterQuery by remember { mutableStateOf("") }
-    var showFilter by remember { mutableStateOf(false) }
+    var showFilterDialog by remember { mutableStateOf(false) }
+    var filterCategoryId by remember { mutableStateOf<Long?>(null) }
+    var filterAmountMin by remember { mutableStateOf("") }
+    var filterAmountMax by remember { mutableStateOf("") }
+    var filterNote by remember { mutableStateOf("") }
+    var filterDateFrom by remember { mutableStateOf("") }
+    var filterDateTo by remember { mutableStateOf("") }
+    var chartPeriod by remember { mutableStateOf(ChartPeriod.MONTH) }
+    var chartCustomFrom by remember { mutableStateOf("") }
+    var chartCustomTo by remember { mutableStateOf("") }
     var pendingDelete by remember { mutableStateOf<Transaction?>(null) }
 
     LaunchedEffect(state.actionMessage) {
@@ -146,16 +163,26 @@ fun TransactionsSummaryContent(
 
     val format: (MoneyMinor) -> String = { MoneyFormatter.formatPlain(it, CurrencyCatalog.get(state.currencyCode)) }
 
+    val currency = CurrencyCatalog.get(state.currencyCode)
+    val minAmountCents = filterAmountMin.trim().takeIf { it.isNotEmpty() }
+        ?.let { MoneyFormatter.parseToMinor(it, currency.fractionDigits)?.cents }
+    val maxAmountCents = filterAmountMax.trim().takeIf { it.isNotEmpty() }
+        ?.let { MoneyFormatter.parseToMinor(it, currency.fractionDigits)?.cents }
+    val dateFrom = filterDateFrom.trim().takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val dateTo = filterDateTo.trim().takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val hasActiveFilters = filterCategoryId != null || filterNote.isNotBlank() || filterAmountMin.isNotBlank() ||
+        filterAmountMax.isNotBlank() || filterDateFrom.isNotBlank() || filterDateTo.isNotBlank()
+
     val displayedTransactions = state.scopedTransactions
         .let { list -> if (sortNewestFirst) list else list.sortedWith(compareBy<Transaction> { it.date }.thenBy { it.id }) }
         .filter { tx ->
-            if (filterQuery.isBlank()) true
-            else {
-                val cat = tx.categoryId?.let { categoriesById[it]?.displayName() }.orEmpty()
-                val acct = accountsById[tx.accountId]?.name.orEmpty()
-                val note = tx.note.orEmpty()
-                listOf(cat, acct, note, tx.type.name).any { it.contains(filterQuery, ignoreCase = true) }
-            }
+            val categoryOk = filterCategoryId == null || tx.categoryId == filterCategoryId
+            val noteOk = filterNote.isBlank() || tx.note.orEmpty().contains(filterNote, ignoreCase = true)
+            val amountOk = (minAmountCents == null || tx.amountMinor.cents >= minAmountCents) &&
+                (maxAmountCents == null || tx.amountMinor.cents <= maxAmountCents)
+            val dateOk = (dateFrom == null || !tx.date.isBefore(dateFrom)) &&
+                (dateTo == null || !tx.date.isAfter(dateTo))
+            categoryOk && noteOk && amountOk && dateOk
         }
 
     Column(
@@ -197,8 +224,12 @@ fun TransactionsSummaryContent(
                 IconButton(onClick = { showSummaryDropdown = true }) {
                     Icon(Icons.Filled.ArrowDropDown, contentDescription = "Account summary")
                 }
-                IconButton(onClick = { showFilter = !showFilter }) {
-                    Icon(Icons.Filled.Search, contentDescription = "Filter or search")
+                IconButton(onClick = { showFilterDialog = true }) {
+                    Icon(
+                        Icons.Filled.FilterList,
+                        contentDescription = "Filter transactions",
+                        tint = if (hasActiveFilters) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 IconButton(onClick = { showInfoDialog = "pie" }) {
                     Icon(Icons.Filled.PieChart, contentDescription = "Pie chart")
@@ -248,13 +279,27 @@ fun TransactionsSummaryContent(
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-        if (showFilter) {
-            OutlinedTextField(
-                value = filterQuery,
-                onValueChange = { filterQuery = it },
-                label = { Text("Search transactions") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+        if (hasActiveFilters) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "Filters active",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = {
+                    filterCategoryId = null
+                    filterAmountMin = ""
+                    filterAmountMax = ""
+                    filterNote = ""
+                    filterDateFrom = ""
+                    filterDateTo = ""
+                }) { Text("Clear") }
+            }
         }
 
         if (state.showGrandTotal) {
@@ -326,19 +371,104 @@ fun TransactionsSummaryContent(
         }
     }
 
-    showInfoDialog?.let { kind ->
-        val (title, message) = when (kind) {
-            "pie" -> "Pie chart" to "Pie chart view is planned. Use the totals above for the current scope breakdown."
-            "filter" -> "Filter" to "Use the search field to filter by account, category, note, or type. More filters can be added in a follow-up."
-            "graph" -> "Account history graph" to "Account history graph is planned as a follow-up. Current balance and all-time totals are shown above."
-            else -> "Info" to ""
+    if (showInfoDialog == "pie" || showInfoDialog == "graph") {
+        val today = LocalDate.now()
+        val customFromDate = chartCustomFrom.trim().takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val customToDate = chartCustomTo.trim().takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val (rangeStart, rangeEnd) = chartPeriodRange(chartPeriod, today, customFromDate, customToDate)
+        val scopeIds: Set<Long>? = if (state.isGrandTotalSelected) null else state.selectedScopeAccountId?.let { setOf(it) }
+        fun inScope(accountId: Long): Boolean = scopeIds == null || accountId in scopeIds
+        fun Transaction.deltaForScope(): MoneyMinor = when (type) {
+            TransactionType.INCOME -> if (inScope(accountId)) amountMinor else MoneyMinor.ZERO
+            TransactionType.EXPENSE -> if (inScope(accountId)) -amountMinor else MoneyMinor.ZERO
+            TransactionType.TRANSFER -> {
+                var delta = MoneyMinor.ZERO
+                if (inScope(accountId)) delta -= amountMinor
+                val to = transferToAccountId
+                if (to != null && inScope(to)) delta += amountMinor
+                delta
+            }
         }
-        AlertDialog(
-            onDismissRequest = { showInfoDialog = null },
-            confirmButton = { TextButton(onClick = { showInfoDialog = null }) { Text("OK") } },
-            title = { Text(title) },
-            text = { Text(message) },
-        )
+
+        if (showInfoDialog == "pie") {
+            val palette = listOf(
+                Color(0xFF4E79A7), Color(0xFFF28E2B), Color(0xFFE15759), Color(0xFF76B7B2),
+                Color(0xFF59A14F), Color(0xFFEDC948), Color(0xFFB07AA1), Color(0xFFFF9DA7),
+                Color(0xFF9C755F), Color(0xFFBAB0AC),
+            )
+            val byCategory = state.transactions
+                .filter { it.type == TransactionType.EXPENSE && inScope(it.accountId) && !it.date.isBefore(rangeStart) && !it.date.isAfter(rangeEnd) }
+                .groupBy { it.categoryId }
+            val slices = byCategory.entries
+                .map { (catId, txs) ->
+                    val label = catId?.let { categoriesById[it]?.name } ?: "Uncategorized"
+                    val total = txs.fold(MoneyMinor.ZERO) { acc, tx -> acc + tx.amountMinor }
+                    label to total
+                }
+                .filter { it.second.cents > 0L }
+                .sortedByDescending { it.second.cents }
+                .mapIndexed { index, (label, value) ->
+                    PieSlice(label = label, value = value, color = palette[index % palette.size])
+                }
+            PieChartDialog(
+                slices = slices,
+                period = chartPeriod,
+                onPeriodChange = { chartPeriod = it },
+                customFrom = chartCustomFrom,
+                customTo = chartCustomTo,
+                onCustomFromChange = { chartCustomFrom = it },
+                onCustomToChange = { chartCustomTo = it },
+                format = format,
+                onDismiss = { showInfoDialog = null },
+            )
+        } else {
+            // History graph: daily closing balance over range
+            val opening = state.openingBalance
+            val balanceAtStart = opening + state.transactions
+                .filter { it.date.isBefore(rangeStart) }
+                .fold(MoneyMinor.ZERO) { acc, tx -> acc + tx.deltaForScope() }
+            val inRange = state.transactions
+                .filter { !it.date.isBefore(rangeStart) && !it.date.isAfter(rangeEnd) }
+                .sortedBy { it.date }
+            val points = mutableListOf<BalancePoint>()
+            run {
+                var running = balanceAtStart
+                var day = rangeStart
+                var idx = 0
+                points.add(BalancePoint(day.toString(), running))
+                val maxDays = 366L
+                var steps = 0L
+                while (!day.isAfter(rangeEnd) && steps < maxDays) {
+                    while (idx < inRange.size && inRange[idx].date == day) {
+                        running += inRange[idx].deltaForScope()
+                        idx++
+                    }
+                    val step = when {
+                        chartPeriod == ChartPeriod.YEAR || java.time.temporal.ChronoUnit.DAYS.between(rangeStart, rangeEnd) > 120 -> 7L
+                        java.time.temporal.ChronoUnit.DAYS.between(rangeStart, rangeEnd) > 45 -> 2L
+                        else -> 1L
+                    }
+                    if (steps % step == 0L || day == rangeEnd) {
+                        if (points.lastOrNull()?.label != day.toString()) points.add(BalancePoint(day.toString(), running))
+                    }
+                    day = day.plusDays(1)
+                    steps++
+                }
+                while (idx < inRange.size) { running += inRange[idx].deltaForScope(); idx++ }
+                if (points.lastOrNull()?.label != rangeEnd.toString()) points.add(BalancePoint(rangeEnd.toString(), running))
+            }
+            HistoryGraphDialog(
+                points = points,
+                period = chartPeriod,
+                onPeriodChange = { chartPeriod = it },
+                customFrom = chartCustomFrom,
+                customTo = chartCustomTo,
+                onCustomFromChange = { chartCustomFrom = it },
+                onCustomToChange = { chartCustomTo = it },
+                format = format,
+                onDismiss = { showInfoDialog = null },
+            )
+        }
     }
 
     if (showReconcileDialog) {
@@ -436,6 +566,103 @@ fun TransactionsSummaryContent(
             confirmButton = { TextButton(onClick = onConsumeActionError) { Text("OK") } },
             title = { Text("Action failed") },
             text = { Text(message) },
+        )
+    }
+
+    if (showFilterDialog) {
+        var categoryExpanded by remember { mutableStateOf(false) }
+        val selectedCategoryLabel = filterCategoryId?.let { id ->
+            categoriesById[id]?.let { c ->
+                val parent = c.parentId?.let { categoriesById[it]?.name }
+                if (parent != null) "$parent > ${c.name}" else c.name
+            }
+        } ?: "All categories"
+        AlertDialog(
+            onDismissRequest = { showFilterDialog = false },
+            confirmButton = {
+                TextButton(onClick = { showFilterDialog = false }) { Text("Done") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    filterCategoryId = null
+                    filterAmountMin = ""
+                    filterAmountMax = ""
+                    filterNote = ""
+                    filterDateFrom = ""
+                    filterDateTo = ""
+                    showFilterDialog = false
+                }) { Text("Clear all") }
+            },
+            title = { Text("Filter transactions") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ExposedDropdownMenuBox(
+                        expanded = categoryExpanded,
+                        onExpandedChange = { categoryExpanded = it },
+                    ) {
+                        OutlinedTextField(
+                            value = selectedCategoryLabel,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Category") },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
+                            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                        )
+                        ExposedDropdownMenu(
+                            expanded = categoryExpanded,
+                            onDismissRequest = { categoryExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("All categories") },
+                                onClick = { filterCategoryId = null; categoryExpanded = false },
+                            )
+                            state.categories.filter { !it.isArchived }.forEach { category ->
+                                val parent = category.parentId?.let { categoriesById[it]?.name }
+                                val label = if (parent != null) "$parent > ${category.name}" else category.name
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    onClick = { filterCategoryId = category.id; categoryExpanded = false },
+                                )
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = filterAmountMin,
+                        onValueChange = { filterAmountMin = it },
+                        label = { Text("Amount min") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = filterAmountMax,
+                        onValueChange = { filterAmountMax = it },
+                        label = { Text("Amount max") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = filterNote,
+                        onValueChange = { filterNote = it },
+                        label = { Text("Notes contain") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = filterDateFrom,
+                        onValueChange = { filterDateFrom = it },
+                        label = { Text("Date from (YYYY-MM-DD)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = filterDateTo,
+                        onValueChange = { filterDateTo = it },
+                        label = { Text("Date to (YYYY-MM-DD)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                }
+            },
         )
     }
 
@@ -681,6 +908,7 @@ fun TransactionFormScreen(
     initialNote: String = "",
     editTransactionId: Long? = null,
     onSaved: (() -> Unit)? = null,
+    onAddCategory: () -> Unit = {},
     viewModel: TransactionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -716,8 +944,7 @@ fun TransactionFormScreen(
         onNoteChange = viewModel::onNoteChange,
         onSave = viewModel::onSave,
         onStartCreate = { viewModel.startCreate() },
-        onEdit = viewModel::startEdit,
-        onDelete = viewModel::onDelete,
+        onAddCategory = onAddCategory,
     )
 }
 
@@ -734,8 +961,7 @@ fun TransactionFormContent(
     onNoteChange: (String) -> Unit,
     onSave: () -> Unit,
     onStartCreate: () -> Unit,
-    onEdit: (Transaction) -> Unit,
-    onDelete: (Transaction) -> Unit,
+    onAddCategory: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val accountsById = state.accounts.associateBy { it.id }
@@ -745,6 +971,7 @@ fun TransactionFormContent(
     var categoryExpanded by remember { mutableStateOf(false) }
     var transferExpanded by remember { mutableStateOf(false) }
     var dateInput by remember(state.editingTransactionId, state.date) { mutableStateOf(state.date.toString()) }
+    var showCalculator by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -762,7 +989,18 @@ fun TransactionFormContent(
             }
         }
 
-        OutlinedTextField(value = state.amountInput, onValueChange = onAmountChange, label = { Text("Amount") }, isError = state.amountError != null, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            value = state.amountInput,
+            onValueChange = onAmountChange,
+            label = { Text("Amount") },
+            isError = state.amountError != null,
+            modifier = Modifier.fillMaxWidth(),
+            trailingIcon = {
+                IconButton(onClick = { showCalculator = true }) {
+                    Icon(Icons.Filled.Calculate, contentDescription = "Calculator")
+                }
+            },
+        )
         state.amountError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
         OutlinedTextField(
@@ -801,6 +1039,9 @@ fun TransactionFormContent(
                 }
             }
             state.categoryError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            OutlinedButton(onClick = onAddCategory, modifier = Modifier.fillMaxWidth()) {
+                Text("Add category")
+            }
         } else {
             ExposedDropdownMenuBox(expanded = transferExpanded, onExpandedChange = { transferExpanded = it }) {
                 OutlinedTextField(value = state.transferToAccountId?.let { accountsById[it]?.name } ?: "Select destination", onValueChange = {}, readOnly = true, label = { Text("Transfer to") }, isError = state.transferError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(transferExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
@@ -821,37 +1062,185 @@ fun TransactionFormContent(
         Button(onClick = onSave, enabled = state.canSave && !state.isSaving, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.editingTransactionId == null) "Add transaction" else "Save transaction")
         }
+    }
 
-        val format: (MoneyMinor) -> String = { MoneyFormatter.formatPlain(it, CurrencyCatalog.get(state.currencyCode)) }
-        state.transactions.forEach { tx ->
-            TransactionCard(tx = tx, accountName = accountsById[tx.accountId]?.name, categoryName = tx.categoryId?.let { categoriesById[it]?.displayName() }, transferToName = tx.transferToAccountId?.let { accountsById[it]?.name }, format = format, onEdit = { onEdit(tx); dateInput = tx.date.toString() }, onDelete = { onDelete(tx) })
-        }
+    if (showCalculator) {
+        AmountCalculatorDialog(
+            initialValue = state.amountInput,
+            onDismiss = { showCalculator = false },
+            onApply = { value ->
+                onAmountChange(value)
+                showCalculator = false
+            },
+        )
     }
 }
 
 @Composable
-private fun TransactionCard(
-    tx: Transaction,
-    accountName: String?,
-    categoryName: String?,
-    transferToName: String?,
-    format: (MoneyMinor) -> String,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
+private fun AmountCalculatorDialog(
+    initialValue: String,
+    onDismiss: () -> Unit,
+    onApply: (String) -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("${tx.type} ${format(tx.amountMinor)}", style = MaterialTheme.typography.titleMedium)
-            Text("${tx.date} • ${accountName ?: "Account ${tx.accountId}"}")
-            when (tx.type) {
-                TransactionType.TRANSFER -> Text("To: ${transferToName ?: tx.transferToAccountId}")
-                else -> Text("Category: ${categoryName ?: tx.categoryId}")
+    var expression by remember { mutableStateOf(initialValue.ifBlank { "" }) }
+
+    fun evaluateExpression(raw: String): String? {
+        val s = raw.trim().replace(',', '.')
+        if (s.isEmpty()) return null
+        // Simple left-to-right? No, better standard precedence. Tiny evaluator.
+        return try {
+            val tokens = tokenizeCalc(s) ?: return null
+            val value = evalCalc(tokens) ?: return null
+            if (value.isNaN() || value.isInfinite() || value < 0) return null
+            // format without trailing .0 where possible, keep up to 6 decimals
+            val asLong = value.toLong()
+            if (value == asLong.toDouble()) asLong.toString()
+            else {
+                val scaled = kotlin.math.round(value * 1_000_000.0) / 1_000_000.0
+                if (scaled == scaled.toLong().toDouble()) scaled.toLong().toString()
+                else scaled.toString().trimEnd('0').trimEnd('.')
             }
-            tx.note?.let { Text(it) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onEdit) { Text("Edit") }
-                OutlinedButton(onClick = onDelete) { Text("Delete") }
-            }
+        } catch (_: Throwable) {
+            null
         }
     }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Calculator") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = expression,
+                    onValueChange = { expression = it },
+                    label = { Text("Expression") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                val keys = listOf(
+                    listOf("7", "8", "9", "/"),
+                    listOf("4", "5", "6", "*"),
+                    listOf("1", "2", "3", "-"),
+                    listOf("0", ".", "C", "+"),
+                )
+                keys.forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { key ->
+                            OutlinedButton(
+                                onClick = {
+                                    expression = when (key) {
+                                        "C" -> ""
+                                        else -> expression + key
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                            ) { Text(key) }
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = {
+                            if (expression.isNotEmpty()) expression = expression.dropLast(1)
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("⌫") }
+                    OutlinedButton(
+                        onClick = {
+                            evaluateExpression(expression)?.let { expression = it }
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("=") }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val result = evaluateExpression(expression) ?: expression.trim()
+                if (result.isNotEmpty()) onApply(result)
+                else onDismiss()
+            }) { Text("Apply") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
+}
+
+private fun tokenizeCalc(input: String): List<String>? {
+    val tokens = mutableListOf<String>()
+    var i = 0
+    while (i < input.length) {
+        val c = input[i]
+        when {
+            c.isWhitespace() -> i++
+            c.isDigit() || c == '.' -> {
+                val start = i
+                var dots = 0
+                while (i < input.length && (input[i].isDigit() || input[i] == '.')) {
+                    if (input[i] == '.') dots++
+                    i++
+                }
+                if (dots > 1) return null
+                tokens.add(input.substring(start, i))
+            }
+            c == '+' || c == '*' || c == '/' -> {
+                tokens.add(c.toString()); i++
+            }
+            c == '-' -> {
+                // unary minus if at start or after operator
+                val prev = tokens.lastOrNull()
+                if (prev == null || prev in setOf("+", "-", "*", "/", "(")) {
+                    // read negative number
+                    val start = i
+                    i++
+                    var dots = 0
+                    var hasDigit = false
+                    while (i < input.length && (input[i].isDigit() || input[i] == '.')) {
+                        if (input[i] == '.') dots++ else hasDigit = true
+                        i++
+                    }
+                    if (!hasDigit) { tokens.add("-") } // binary minus
+                    else if (dots > 1) return null
+                    else tokens.add(input.substring(start, i))
+                } else {
+                    tokens.add("-"); i++
+                }
+            }
+            else -> return null
+        }
+    }
+    return tokens
+}
+
+private fun evalCalc(tokens: List<String>): Double? {
+    // Shunting-yard to RPN, then eval
+    val output = mutableListOf<String>()
+    val ops = ArrayDeque<String>()
+    fun prec(op: String) = when (op) { "+", "-" -> 1; "*", "/" -> 2; else -> 0 }
+    for (t in tokens) {
+        if (t.toDoubleOrNull() != null) output.add(t)
+        else if (t in setOf("+", "-", "*", "/")) {
+            while (ops.isNotEmpty() && prec(ops.last()) >= prec(t)) output.add(ops.removeLast())
+            ops.addLast(t)
+        } else return null
+    }
+    while (ops.isNotEmpty()) output.add(ops.removeLast())
+    val stack = ArrayDeque<Double>()
+    for (t in output) {
+        val n = t.toDoubleOrNull()
+        if (n != null) { stack.addLast(n); continue }
+        if (stack.size < 2) return null
+        val b = stack.removeLast()
+        val a = stack.removeLast()
+        val r = when (t) {
+            "+" -> a + b
+            "-" -> a - b
+            "*" -> a * b
+            "/" -> if (b == 0.0) return null else a / b
+            else -> return null
+        }
+        stack.addLast(r)
+    }
+    return if (stack.size == 1) stack.last() else null
 }
