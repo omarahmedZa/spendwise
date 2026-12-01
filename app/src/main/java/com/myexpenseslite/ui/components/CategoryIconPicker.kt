@@ -1,17 +1,24 @@
 package com.myexpenseslite.ui.components
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,8 +26,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 data class CategoryIconOption(
     val icon: String,
@@ -64,64 +77,137 @@ object CategoryIcons {
         CategoryIconOption("📦", "Other", "Other"),
     ).sortedWith(compareBy({ it.group }, { it.label }))
 
+    val groups: List<String> = options.map { it.group }.distinct().sorted()
+
     fun defaultFor(name: String): String? = com.myexpenseslite.domain.model.Category.defaultIconFor(name)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Full-screen symbol picker: search, group tabs and a three-column grid.
+ * Replaces the old inline chip picker so categories get a dedicated surface.
+ */
 @Composable
-fun CategoryIconPicker(
+fun CategoryIconPickerDialog(
     selectedIcon: String?,
     onIconSelected: (String?) -> Unit,
-    modifier: Modifier = Modifier,
+    onDismiss: () -> Unit,
 ) {
-    var search by remember { mutableStateOf("") }
-    val query = search.trim().lowercase()
-    val filtered = remember(query) {
-        if (query.isEmpty()) CategoryIcons.options
-        else CategoryIcons.options.filter {
-            it.label.lowercase().contains(query) ||
-                it.group.lowercase().contains(query) ||
-                it.icon.contains(query)
+    var query by remember { mutableStateOf("") }
+    var selectedGroup by remember { mutableStateOf<String?>(null) }
+
+    val filtered = remember(query, selectedGroup) {
+        val normalized = query.trim().lowercase()
+        CategoryIcons.options.filter { option ->
+            (selectedGroup == null || option.group == selectedGroup) &&
+                (normalized.isEmpty() ||
+                    option.label.lowercase().contains(normalized) ||
+                    option.group.lowercase().contains(normalized) ||
+                    option.icon.contains(normalized))
         }
     }
-    val grouped = remember(filtered) { filtered.groupBy { it.group }.toSortedMap() }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Icon", style = MaterialTheme.typography.titleSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = search,
-                onValueChange = { search = it },
-                label = { Text("Search icons") },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-            )
-            if (selectedIcon != null) {
-                TextButton(onClick = { onIconSelected(null) }) { Text("Clear") }
-            }
-        }
-        if (selectedIcon != null) {
-            Text("Selected: $selectedIcon", style = MaterialTheme.typography.bodySmall)
-        }
-        grouped.forEach { (group, icons) ->
-            Text(group, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                icons.forEach { option ->
-                    FilterChip(
-                        selected = selectedIcon == option.icon,
-                        onClick = {
-                            onIconSelected(if (selectedIcon == option.icon) null else option.icon)
-                        },
-                        label = { Text("${option.icon} ${option.label}") },
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Select symbol",
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.weight(1f).padding(start = 8.dp),
                     )
+                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                }
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text("Search symbols") },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    singleLine = true,
+                )
+                ScrollableTabRow(
+                    selectedTabIndex = CategoryIcons.groups.indexOf(selectedGroup).let { if (it < 0) 0 else it + 1 },
+                    edgePadding = 8.dp,
+                ) {
+                    Tab(
+                        selected = selectedGroup == null,
+                        onClick = { selectedGroup = null },
+                        text = { Text("All") },
+                    )
+                    CategoryIcons.groups.forEach { group ->
+                        Tab(
+                            selected = selectedGroup == group,
+                            onClick = { selectedGroup = group },
+                            text = { Text(group) },
+                        )
+                    }
+                }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    modifier = Modifier.fillMaxSize().padding(8.dp),
+                ) {
+                    if (query.isBlank()) {
+                        item(key = "none") {
+                            IconTile(icon = "—", label = "None", selected = selectedIcon == null) {
+                                onIconSelected(null)
+                                onDismiss()
+                            }
+                        }
+                    }
+                    items(filtered, key = { it.icon }) { option ->
+                        IconTile(
+                            icon = option.icon,
+                            label = option.label,
+                            selected = selectedIcon == option.icon,
+                        ) {
+                            onIconSelected(option.icon)
+                            onDismiss()
+                        }
+                    }
                 }
             }
         }
-        if (filtered.isEmpty()) {
-            Text("No icons match \"$search\"", style = MaterialTheme.typography.bodySmall)
-        }
+    }
+}
+
+@Composable
+private fun IconTile(
+    icon: String,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .padding(6.dp)
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = icon,
+            fontSize = 28.sp,
+            modifier = Modifier.padding(4.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }

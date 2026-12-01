@@ -4,6 +4,7 @@ import com.myexpenseslite.domain.model.Category
 
 data class CategoriesUiState(
     val categories: List<Category> = emptyList(),
+    val isEditorOpen: Boolean = false,
     val editingCategoryId: Long? = null,
     val nameInput: String = "",
     val parentId: Long? = null,

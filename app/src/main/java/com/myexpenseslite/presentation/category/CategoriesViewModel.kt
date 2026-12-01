@@ -32,6 +32,7 @@ class CategoriesViewModel @Inject constructor(
     fun startCreate(parentId: Long? = null) {
         _uiState.update {
             it.copy(
+                isEditorOpen = true,
                 editingCategoryId = null,
                 nameInput = "",
                 parentId = parentId,
@@ -44,10 +45,24 @@ class CategoriesViewModel @Inject constructor(
     fun startEdit(category: Category) {
         _uiState.update {
             it.copy(
+                isEditorOpen = true,
                 editingCategoryId = category.id,
                 nameInput = category.name,
                 parentId = category.parentId,
                 iconInput = category.icon,
+                nameError = null,
+            ).validated()
+        }
+    }
+
+    fun onCancel() {
+        _uiState.update {
+            it.copy(
+                isEditorOpen = false,
+                editingCategoryId = null,
+                nameInput = "",
+                parentId = null,
+                iconInput = null,
                 nameError = null,
             ).validated()
         }
@@ -85,6 +100,7 @@ class CategoriesViewModel @Inject constructor(
                 )
                 _uiState.update {
                     it.copy(
+                        isEditorOpen = false,
                         editingCategoryId = null,
                         nameInput = "",
                         parentId = null,

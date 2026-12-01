@@ -5,9 +5,11 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 ## Features
 
 - **Accounts**: Create and manage accounts, view balances, and work from an account-aware Transactions view.
-- **Transactions**: Record expenses, income, and transfers. The Transactions tab includes a summary header, account tabs (including Grand Total when multiple accounts exist), and quick actions for filtering/sorting and account-related workflows.
-- **Expandable add actions**: A bottom-left expandable FAB provides Add expense, Add income, Add transfer, and Add transaction actions in the current account context.
+- **Transactions**: Record expenses, income, and transfers. The Transactions tab has an account header (avatar, balance, search, totals and actions), a centred Total block showing opening balance, income and expenses for the current scope, and a dense transaction list with category icons, `Parent > Child` paths, notes, coloured amounts and dates.
+- **Expandable add actions**: A bottom-right expandable FAB provides Add expense, Add income, Add transfer, and Add transaction actions in the current account context.
 - **Budgets**: Category budgets apply across all accounts. Transfers are excluded from expense budgets; expenses count; refunds/negative expenses reduce spent; income is excluded from expense budgets. Parent/subcategory roll-up is preserved. Over-budget conditions warn but never block saving.
+- **Accounts**: Each account row expands to a balance breakdown (opening balance, income, expenses, transfers, current balance) with copy-to-clipboard.
+- **Category tree**: Category management shows an expandable parent/child tree with per-row actions (edit, add subcategory, archive, delete), a "New category" dialog, and a full-screen symbol picker with search and category tabs.
 - **Templates**: Templates replace recurring rules. A template can be applied directly with a default action (`SAVE` or `EDIT`) and can optionally include a periodic repeat plan. Template generation is idempotent to avoid duplicate generated transactions.
 - **Category icons**: Categories and subcategories support icons, with icon selection available in category management flows.
 - **Full ISO 4217 currency support**: Currency selection uses a full ISO 4217 catalog with currency code, display name, symbol, and fraction digits. Money is formatted and parsed according to the selected currency's fraction digits.

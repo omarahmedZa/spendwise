@@ -5,17 +5,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -24,6 +28,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +46,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.domain.model.CurrencyCatalog
@@ -51,11 +62,12 @@ import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.presentation.transaction.TransactionsUiState
 import com.myexpenseslite.presentation.transaction.TransactionsViewModel
+import com.myexpenseslite.ui.components.AccountAvatar
 import com.myexpenseslite.ui.components.AccountSummaryDropdown
-import com.myexpenseslite.ui.components.AllTimeTotalsCard
-import com.myexpenseslite.ui.components.MonthNetCard
-import com.myexpenseslite.ui.components.MonthSummaryCard
+import com.myexpenseslite.ui.components.RowSwatch
+import com.myexpenseslite.ui.components.amountColor
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun TransactionsScreen(
@@ -141,11 +153,10 @@ fun TransactionsSummaryContent(
         }
 
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
     ) {
         if (saved) {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -156,38 +167,35 @@ fun TransactionsSummaryContent(
                 }
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box {
-                Row(
-                    modifier = Modifier.clickable { showSummaryDropdown = true }.padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(selectedAccountName, style = MaterialTheme.typography.titleLarge)
-                    Icon(Icons.Filled.ArrowDropDown, contentDescription = "Account summary")
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AccountAvatar(name = selectedAccountName)
+                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
+                    Text(
+                        text = selectedAccountName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "= ${format(state.currentBalance)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
-                AccountSummaryDropdown(
-                    expanded = showSummaryDropdown,
-                    onDismissRequest = { showSummaryDropdown = false },
-                    openingBalance = state.openingBalance,
-                    income = state.allTimeIncome,
-                    expenses = state.allTimeExpense,
-                    currentBalance = state.currentBalance,
-                    format = format,
-                )
-            }
-            Row {
-                IconButton(onClick = { showInfoDialog = "pie" }) {
-                    Icon(Icons.Filled.PieChart, contentDescription = "Pie chart")
+                IconButton(onClick = { showSummaryDropdown = true }) {
+                    Icon(Icons.Filled.ArrowDropDown, contentDescription = "Account summary")
                 }
                 IconButton(onClick = { showFilter = !showFilter }) {
                     Icon(Icons.Filled.Search, contentDescription = "Filter or search")
                 }
-                IconButton(onClick = { showInfoDialog = "filter" }) {
-                    Icon(Icons.Filled.FilterList, contentDescription = "Filter")
+                IconButton(onClick = { showInfoDialog = "pie" }) {
+                    Icon(Icons.Filled.PieChart, contentDescription = "Pie chart")
                 }
                 Box {
                     IconButton(onClick = { showOverflow = true }) {
@@ -222,14 +230,24 @@ fun TransactionsSummaryContent(
                     }
                 }
             }
+            AccountSummaryDropdown(
+                expanded = showSummaryDropdown,
+                onDismissRequest = { showSummaryDropdown = false },
+                openingBalance = state.openingBalance,
+                income = state.allTimeIncome,
+                expenses = state.allTimeExpense,
+                currentBalance = state.currentBalance,
+                format = format,
+            )
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
         if (showFilter) {
             OutlinedTextField(
                 value = filterQuery,
                 onValueChange = { filterQuery = it },
                 label = { Text("Search transactions") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
 
@@ -252,39 +270,50 @@ fun TransactionsSummaryContent(
             }
         }
 
-        MonthNetCard(
+        TotalHeader(
+            openingBalance = state.openingBalance,
+            income = state.allTimeIncome,
+            expense = state.allTimeExpense,
+            transferred = state.allTimeTransferred,
+            currentBalance = state.currentBalance,
             monthIncome = state.monthIncome,
             monthExpense = state.monthExpense,
             monthNet = state.monthNet,
-            format = format,
-        )
-
-        MonthSummaryCard(
-            monthStartBalance = state.monthStartBalance,
-            monthExpensesToDate = state.monthExpensesToDate,
             leftToday = state.leftToday,
             format = format,
         )
 
-        AllTimeTotalsCard(
-            income = state.allTimeIncome,
-            expense = state.allTimeExpense,
-            transferred = state.allTimeTransferred,
-            format = format,
+        Text(
+            "Transactions",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-
-        Text("Transactions", style = MaterialTheme.typography.titleMedium)
         if (displayedTransactions.isEmpty()) {
-            Text("No transactions for this scope.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "No transactions for this scope.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
         } else {
-            displayedTransactions.forEach { tx ->
-                TransactionSummaryCard(
-                    tx = tx,
-                    accountName = accountsById[tx.accountId]?.name,
-                    categoryName = tx.categoryId?.let { categoriesById[it]?.displayName() },
-                    transferToName = tx.transferToAccountId?.let { accountsById[it]?.name },
-                    format = format,
-                )
+            Column {
+                displayedTransactions.forEach { tx ->
+                    val category = tx.categoryId?.let { categoriesById[it] }
+                    val categoryPath = category?.let { cat ->
+                        val parent = cat.parentId?.let { categoriesById[it]?.name }
+                        if (parent != null) "$parent > ${cat.name}" else cat.name
+                    }
+                    TransactionRow(
+                        tx = tx,
+                        categoryPath = categoryPath,
+                        categoryIcon = category?.icon,
+                        accountName = accountsById[tx.accountId]?.name,
+                        transferToName = tx.transferToAccountId?.let { accountsById[it]?.name },
+                        format = format,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                }
             }
         }
     }
@@ -404,38 +433,194 @@ fun TransactionsSummaryContent(
 }
 
 @Composable
-private fun TransactionSummaryCard(
+private fun TotalHeader(
+    openingBalance: MoneyMinor,
+    income: MoneyMinor,
+    expense: MoneyMinor,
+    transferred: MoneyMinor,
+    currentBalance: MoneyMinor,
+    monthIncome: MoneyMinor,
+    monthExpense: MoneyMinor,
+    monthNet: MoneyMinor,
+    leftToday: MoneyMinor,
+    format: (MoneyMinor) -> String,
+) {
+    val transferNet = currentBalance - openingBalance - income + expense
+    val equation = buildString {
+        append(format(openingBalance))
+        append(" + ")
+        append(format(income))
+        append(" − ")
+        append(format(expense))
+        if (!transferNet.isZero()) {
+            append(if (transferNet.cents > 0) " + " else " − ")
+            append(format(if (transferNet.cents > 0) transferNet else -transferNet))
+        }
+        append(" = ")
+        append(format(currentBalance))
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("Total", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            text = equation,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        Row(
+            modifier = Modifier.padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            TotalFigure("⊕", income, MaterialTheme.colorScheme.primary, format)
+            TotalFigure("⊖", expense, MaterialTheme.colorScheme.error, format)
+            TotalFigure("⇄", transferred, MaterialTheme.colorScheme.secondary, format)
+        }
+        // Compact month roll-up: keeps the previous "This month" / "Left today"
+        // figures without three full-width cards.
+        Row(
+            modifier = Modifier.padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = "This month",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "+${format(monthIncome)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = "−${format(monthExpense)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Text(
+                text = "= ${format(monthNet)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (monthNet.isNegative()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        Text(
+            text = "Left today · ${format(leftToday)}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun TotalFigure(
+    symbol: String,
+    amount: MoneyMinor,
+    color: Color,
+    format: (MoneyMinor) -> String,
+) {
+    Text(
+        text = "$symbol ${format(amount)}",
+        style = MaterialTheme.typography.bodySmall,
+        color = color,
+        fontWeight = FontWeight.Medium,
+    )
+}
+
+@Composable
+private fun TransactionRow(
     tx: Transaction,
+    categoryPath: String?,
+    categoryIcon: String?,
     accountName: String?,
-    categoryName: String?,
     transferToName: String?,
     format: (MoneyMinor) -> String,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    text = when (tx.type) {
-                        TransactionType.TRANSFER -> "Transfer"
-                        else -> categoryName ?: tx.type.name
+    val color = amountColor(tx.type)
+    val sign = when (tx.type) {
+        TransactionType.EXPENSE -> "-"
+        TransactionType.INCOME -> "+"
+        TransactionType.TRANSFER -> ""
+    }
+    val arrow = when (tx.type) {
+        TransactionType.EXPENSE -> "↑"
+        TransactionType.INCOME -> "↓"
+        TransactionType.TRANSFER -> "⇄"
+    }
+    val title = when {
+        tx.type == TransactionType.TRANSFER -> "Transfer to ${transferToName ?: "account"}"
+        categoryPath != null -> categoryPath
+        else -> tx.type.name.lowercase().replaceFirstChar { it.uppercase() }
+    }
+    val note = tx.note?.takeIf { it.isNotBlank() }
+    val subtitle = note ?: accountName
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+            if (categoryIcon != null) {
+                Text(categoryIcon, fontSize = 20.sp)
+            } else {
+                Icon(
+                    imageVector = if (tx.type == TransactionType.TRANSFER) {
+                        Icons.Filled.SwapHoriz
+                    } else {
+                        Icons.AutoMirrored.Filled.ReceiptLong
                     },
-                    style = MaterialTheme.typography.bodyMedium,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
                 )
-                val sign = when (tx.type) {
-                    TransactionType.EXPENSE -> "-"
-                    TransactionType.INCOME -> "+"
-                    TransactionType.TRANSFER -> ""
+            }
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        RowSwatch()
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(arrow, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontStyle = if (note != null) FontStyle.Italic else FontStyle.Normal,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Text("$sign${format(tx.amountMinor)}", style = MaterialTheme.typography.bodyMedium)
             }
-            Text("${tx.date} • ${accountName ?: "Account ${tx.accountId}"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (tx.type == TransactionType.TRANSFER) {
-                Text("To: ${transferToName ?: tx.transferToAccountId}", style = MaterialTheme.typography.bodySmall)
-            }
-            tx.note?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = "$sign${format(tx.amountMinor)}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = color,
+            )
+            Text(
+                text = tx.date.format(RowDateFormatter),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
+
+private val RowDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy")
 
 // --- Form screen kept for TRANSACTION_FORM route ---
 

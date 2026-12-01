@@ -7,19 +7,23 @@ import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.CurrencyCatalog
 import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.model.MoneyMinor
+import com.myexpenseslite.domain.model.Transaction
+import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.domain.repository.AccountRepository
+import com.myexpenseslite.domain.repository.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class AccountsViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
+    private val transactionRepository: TransactionRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
@@ -36,15 +40,27 @@ class AccountsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            accountRepository.observeAccounts().collectLatest { accounts ->
-                _uiState.update { it.copy(accounts = accounts).validated() }
-            }
+            combine(
+                accountRepository.observeAccounts(),
+                transactionRepository.observeTransactions(),
+            ) { accounts, transactions -> accounts to transactions }
+                .collect { (accounts, transactions) ->
+                    _uiState.update {
+                        it.copy(
+                            accounts = accounts,
+                            accountBalances = accounts.map { account ->
+                                account.balanceFrom(transactions)
+                            },
+                        ).validated()
+                    }
+                }
         }
     }
 
     fun startCreate() {
         _uiState.update {
             it.copy(
+                isEditorOpen = true,
                 editingAccountId = null,
                 nameInput = "",
                 initialBalanceInput = MoneyFormatter.formatPlain(MoneyMinor.ZERO, CurrencyCatalog.get(currencyCode)),
@@ -57,9 +73,23 @@ class AccountsViewModel @Inject constructor(
     fun startEdit(account: Account) {
         _uiState.update {
             it.copy(
+                isEditorOpen = true,
                 editingAccountId = account.id,
                 nameInput = account.name,
                 initialBalanceInput = MoneyFormatter.formatPlain(account.initialBalanceMinor, CurrencyCatalog.get(currencyCode)),
+                nameError = null,
+                balanceError = null,
+            ).validated()
+        }
+    }
+
+    fun onCancel() {
+        _uiState.update {
+            it.copy(
+                isEditorOpen = false,
+                editingAccountId = null,
+                nameInput = "",
+                initialBalanceInput = MoneyFormatter.formatPlain(MoneyMinor.ZERO, CurrencyCatalog.get(currencyCode)),
                 nameError = null,
                 balanceError = null,
             ).validated()
@@ -94,6 +124,7 @@ class AccountsViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
+                        isEditorOpen = false,
                         editingAccountId = null,
                         nameInput = "",
                         initialBalanceInput = MoneyFormatter.formatPlain(MoneyMinor.ZERO, CurrencyCatalog.get(currencyCode)),
@@ -117,6 +148,28 @@ class AccountsViewModel @Inject constructor(
 
     fun onDelete(account: Account) {
         viewModelScope.launch { accountRepository.delete(account) }
+    }
+
+    private fun Account.balanceFrom(transactions: List<Transaction>): AccountBalance {
+        fun List<Transaction>.sumOfType(type: TransactionType): MoneyMinor =
+            filter { it.type == type && it.accountId == id }
+                .fold(MoneyMinor.ZERO) { acc, tx -> acc + tx.amountMinor }
+
+        val transfersIn = transactions
+            .filter { it.type == TransactionType.TRANSFER && it.transferToAccountId == id }
+            .fold(MoneyMinor.ZERO) { acc, tx -> acc + tx.amountMinor }
+        val transfersOut = transactions.sumOfType(TransactionType.TRANSFER)
+        val income = transactions.sumOfType(TransactionType.INCOME)
+        val expense = transactions.sumOfType(TransactionType.EXPENSE)
+        val transfersNet = transfersIn - transfersOut
+        return AccountBalance(
+            accountId = id,
+            opening = initialBalanceMinor,
+            income = income,
+            expense = expense,
+            transferredNet = transfersNet,
+            current = initialBalanceMinor + income - expense + transfersNet,
+        )
     }
 
     private fun AccountsUiState.validated(): AccountsUiState {

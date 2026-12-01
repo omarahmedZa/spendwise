@@ -3,142 +3,410 @@ package com.myexpenseslite.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.domain.model.Category
 import com.myexpenseslite.presentation.category.CategoriesUiState
 import com.myexpenseslite.presentation.category.CategoriesViewModel
-import com.myexpenseslite.ui.components.CategoryIconPicker
+import com.myexpenseslite.ui.components.CategoryIconPickerDialog
 
 @Composable
 fun CategoriesScreen(
+    onBack: () -> Unit = {},
     viewModel: CategoriesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     CategoriesContent(
         state = state,
+        onBack = onBack,
+        onStartCreate = viewModel::startCreate,
+        onEdit = viewModel::startEdit,
         onNameChange = viewModel::onNameChange,
         onParentChange = viewModel::onParentChange,
         onIconChange = viewModel::onIconChange,
         onSave = viewModel::onSave,
-        onStartCreate = { viewModel.startCreate() },
-        onEdit = viewModel::startEdit,
+        onCancel = viewModel::onCancel,
         onArchive = viewModel::onArchive,
         onUnarchive = viewModel::onUnarchive,
         onDelete = viewModel::onDelete,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoriesContent(
     state: CategoriesUiState,
+    onBack: () -> Unit,
+    onStartCreate: (Long?) -> Unit,
+    onEdit: (Category) -> Unit,
     onNameChange: (String) -> Unit,
     onParentChange: (Long?) -> Unit,
     onIconChange: (String?) -> Unit,
     onSave: () -> Unit,
-    onStartCreate: () -> Unit,
-    onEdit: (Category) -> Unit,
+    onCancel: () -> Unit,
     onArchive: (Category) -> Unit,
     onUnarchive: (Category) -> Unit,
     onDelete: (Category) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showSearch by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val expanded = remember { mutableStateMapOf<Long, Boolean>() }
+
     val byId = state.categories.associateBy { it.id }
-    var parentExpanded by remember { mutableStateOf(false) }
-    val parentLabel = state.parentId?.let { byId[it]?.displayName() } ?: "No parent (top-level)"
+    val topLevel = state.categories
+        .filter { it.parentId == null || it.parentId !in byId }
+        .sortedBy { it.name.lowercase() }
+    val childrenByParent = state.categories
+        .filter { it.parentId != null }
+        .groupBy { it.parentId }
+    val searchResults = if (query.isBlank()) {
+        emptyList()
+    } else {
+        state.categories
+            .filter { cat ->
+                val parent = cat.parentId?.let { byId[it]?.name }
+                listOfNotNull(cat.name, parent, cat.icon).any { it.contains(query, ignoreCase = true) }
+            }
+            .sortedBy { it.name.lowercase() }
+    }
 
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("Categories", style = MaterialTheme.typography.headlineSmall)
-        OutlinedButton(onClick = onStartCreate) { Text("New category") }
-        OutlinedTextField(value = state.nameInput, onValueChange = onNameChange, label = { Text("Name") }, isError = state.nameError != null, modifier = Modifier.fillMaxWidth())
-        state.nameError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
-        ExposedDropdownMenuBox(expanded = parentExpanded, onExpandedChange = { parentExpanded = it }) {
-            OutlinedTextField(
-                value = parentLabel,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Parent category") },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = parentExpanded) },
-                modifier = Modifier.menuAnchor().fillMaxWidth(),
+    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+            Text(
+                text = "Categories",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
             )
-            ExposedDropdownMenu(expanded = parentExpanded, onDismissRequest = { parentExpanded = false }) {
-                DropdownMenuItem(text = { Text("No parent (top-level)") }, onClick = { onParentChange(null); parentExpanded = false })
-                state.categories
-                    .filter { it.id != state.editingCategoryId && (!it.isArchived || it.id == state.parentId) }
-                    .forEach { cat ->
-                        val label = buildString {
-                            cat.icon?.let { append(it).append(' ') }
-                            append(cat.name)
-                            if (cat.isArchived) append(" (Archived)")
-                        }
-                        DropdownMenuItem(text = { Text(label) }, onClick = { onParentChange(cat.id); parentExpanded = false })
-                    }
+            IconButton(onClick = { showSearch = !showSearch }) {
+                Icon(Icons.Filled.Search, contentDescription = "Search categories")
+            }
+            IconButton(onClick = { onStartCreate(null) }) {
+                Icon(Icons.Filled.Add, contentDescription = "New category")
             }
         }
 
-        CategoryIconPicker(
-            selectedIcon = state.iconInput,
-            onIconSelected = onIconChange,
-        )
-
-        Button(onClick = onSave, enabled = state.canSave && !state.isSaving, modifier = Modifier.fillMaxWidth()) {
-            Text(if (state.editingCategoryId == null) "Add category" else "Save category")
+        if (showSearch) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Search categories") },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                singleLine = true,
+            )
         }
 
-        state.categories.forEach { category ->
-            val parentName = category.parentId?.let { byId[it]?.displayName() }
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = buildString {
-                            category.icon?.let { append(it).append(' ') }
-                            append(category.name)
-                            if (category.isArchived) append(" (Archived)")
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(if (parentName != null) "Subcategory of $parentName" else "Top-level category")
-                    if (category.isArchived) {
-                        Text("Archived — hidden from new-entry pickers", style = MaterialTheme.typography.bodySmall)
+        if (state.categories.isEmpty()) {
+            Text(
+                "No categories yet.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+        } else if (query.isNotBlank()) {
+            searchResults.forEach { category ->
+                CategoryTreeRow(
+                    category = category,
+                    depth = 0,
+                    hasChildren = false,
+                    expanded = false,
+                    onToggle = {},
+                    onEdit = onEdit,
+                    onAddSubcategory = { onStartCreate(category.id) },
+                    onArchive = onArchive,
+                    onUnarchive = onUnarchive,
+                    onDelete = onDelete,
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            }
+            if (searchResults.isEmpty()) {
+                Text(
+                    "No categories match \"$query\".",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+        } else {
+            topLevel.forEach { category ->
+                val children = childrenByParent[category.id].orEmpty().sortedBy { it.name.lowercase() }
+                val isExpanded = expanded[category.id] == true
+                CategoryTreeRow(
+                    category = category,
+                    depth = 0,
+                    hasChildren = children.isNotEmpty(),
+                    expanded = isExpanded,
+                    onToggle = { expanded[category.id] = !isExpanded },
+                    onEdit = onEdit,
+                    onAddSubcategory = { onStartCreate(category.id) },
+                    onArchive = onArchive,
+                    onUnarchive = onUnarchive,
+                    onDelete = onDelete,
+                )
+                if (isExpanded) {
+                    children.forEach { child ->
+                        CategoryTreeRow(
+                            category = child,
+                            depth = 1,
+                            hasChildren = false,
+                            expanded = false,
+                            onToggle = {},
+                            onEdit = onEdit,
+                            onAddSubcategory = { onStartCreate(child.id) },
+                            onArchive = onArchive,
+                            onUnarchive = onUnarchive,
+                            onDelete = onDelete,
+                        )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { onEdit(category) }) { Text("Edit") }
-                        if (category.isArchived) {
-                            OutlinedButton(onClick = { onUnarchive(category) }) { Text("Unarchive") }
-                        } else {
-                            OutlinedButton(onClick = { onArchive(category) }) { Text("Archive") }
-                        }
-                        OutlinedButton(onClick = { onDelete(category) }) { Text("Delete") }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            }
+        }
+    }
+
+    if (state.isEditorOpen) {
+        CategoryEditorDialog(
+            state = state,
+            onNameChange = onNameChange,
+            onParentChange = onParentChange,
+            onIconChange = onIconChange,
+            onSave = onSave,
+            onCancel = onCancel,
+        )
+    }
+}
+
+@Composable
+private fun CategoryTreeRow(
+    category: Category,
+    depth: Int,
+    hasChildren: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onEdit: (Category) -> Unit,
+    onAddSubcategory: () -> Unit,
+    onArchive: (Category) -> Unit,
+    onUnarchive: (Category) -> Unit,
+    onDelete: (Category) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = if (depth == 0) 4.dp else 44.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (hasChildren) {
+            IconButton(onClick = onToggle) {
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = if (expanded) "Collapse ${category.name}" else "Expand ${category.name}",
+                )
+            }
+        } else {
+            Spacer(modifier = Modifier.width(48.dp))
+        }
+        Text(
+            text = category.icon ?: "•",
+            fontSize = 20.sp,
+            modifier = Modifier.width(32.dp),
+        )
+        Text(
+            text = category.name,
+            style = if (depth == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.tertiary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (category.isArchived) {
+            Text(
+                "Archived",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 4.dp),
+            )
+        }
+        Column {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "Actions for ${category.name}")
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("Edit") },
+                    leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                    onClick = { menuOpen = false; onEdit(category) },
+                )
+                DropdownMenuItem(
+                    text = { Text("Subcategory") },
+                    leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    onClick = { menuOpen = false; onAddSubcategory() },
+                )
+                if (category.isArchived) {
+                    DropdownMenuItem(
+                        text = { Text("Unarchive") },
+                        onClick = { menuOpen = false; onUnarchive(category) },
+                    )
+                } else {
+                    DropdownMenuItem(
+                        text = { Text("Archive") },
+                        onClick = { menuOpen = false; onArchive(category) },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text("Delete") },
+                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                    onClick = { menuOpen = false; onDelete(category) },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CategoryEditorDialog(
+    state: CategoriesUiState,
+    onNameChange: (String) -> Unit,
+    onParentChange: (Long?) -> Unit,
+    onIconChange: (String?) -> Unit,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    var showIconPicker by remember { mutableStateOf(false) }
+    var parentExpanded by remember { mutableStateOf(false) }
+    val byId = state.categories.associateBy { it.id }
+    val parentLabel = state.parentId?.let { byId[it]?.name } ?: "No parent (top-level)"
+    val isEditing = state.editingCategoryId != null
+
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(if (isEditing) "Edit category" else "New category") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = state.nameInput,
+                    onValueChange = onNameChange,
+                    label = { Text("Label") },
+                    isError = state.nameError != null,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                state.nameError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                ExposedDropdownMenuBox(
+                    expanded = parentExpanded,
+                    onExpandedChange = { parentExpanded = it },
+                ) {
+                    OutlinedTextField(
+                        value = parentLabel,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Parent category") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = parentExpanded) },
+                        modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                    )
+                    ExposedDropdownMenu(expanded = parentExpanded, onDismissRequest = { parentExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text("No parent (top-level)") },
+                            onClick = { onParentChange(null); parentExpanded = false },
+                        )
+                        state.categories
+                            .filter { it.id != state.editingCategoryId }
+                            .forEach { category ->
+                                DropdownMenuItem(
+                                    text = { Text(category.name) },
+                                    onClick = { onParentChange(category.id); parentExpanded = false },
+                                )
+                            }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = state.iconInput ?: "—",
+                        fontSize = 24.sp,
+                        modifier = Modifier.width(40.dp),
+                    )
+                    OutlinedButton(onClick = { showIconPicker = true }) { Text("Symbol") }
+                    if (state.iconInput != null) {
+                        TextButton(onClick = { onIconChange(null) }) { Text("Clear") }
                     }
                 }
             }
-        }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onSave,
+                enabled = state.canSave && !state.isSaving,
+            ) {
+                Text(if (state.isSaving) "Saving..." else if (isEditing) "Save" else "Add")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancel, enabled = !state.isSaving) { Text("Cancel") }
+        },
+    )
+
+    if (showIconPicker) {
+        CategoryIconPickerDialog(
+            selectedIcon = state.iconInput,
+            onIconSelected = onIconChange,
+            onDismiss = { showIconPicker = false },
+        )
     }
 }

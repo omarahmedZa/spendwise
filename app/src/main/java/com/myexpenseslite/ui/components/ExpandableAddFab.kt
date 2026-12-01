@@ -2,15 +2,18 @@ package com.myexpenseslite.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +26,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+
+private val FabShape = RoundedCornerShape(18.dp)
 
 @Composable
 fun ExpandableAddFab(
@@ -37,7 +42,7 @@ fun ExpandableAddFab(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (expanded) {
             Column(
@@ -70,9 +75,12 @@ fun ExpandableAddFab(
         FloatingActionButton(
             onClick = { expanded = !expanded },
             modifier = Modifier.semantics { contentDescription = "Add actions" },
+            shape = FabShape,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
         ) {
             Icon(
-                imageVector = Icons.Filled.Add,
+                imageVector = if (expanded) Icons.Filled.Close else Icons.Filled.Add,
                 contentDescription = null,
             )
         }
@@ -89,6 +97,9 @@ private fun FabAction(
         onClick = onClick,
         text = { Text(label) },
         icon = { Icon(icon, contentDescription = null) },
+        shape = FabShape,
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
         modifier = Modifier.semantics { contentDescription = label },
     )
 }

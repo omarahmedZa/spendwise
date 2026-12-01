@@ -12,3 +12,6 @@ app/build/
 
 # Local worktrees
 .worktrees/
+
+# Local tooling
+.serena/

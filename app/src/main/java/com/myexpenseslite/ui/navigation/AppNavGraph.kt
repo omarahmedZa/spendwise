@@ -202,7 +202,9 @@ fun AppNavGraph(
                 initialNote = noteArg,
             )
         }
-        composable(Routes.CATEGORIES) { CategoriesScreen() }
+        composable(Routes.CATEGORIES) {
+            CategoriesScreen(onBack = { navController.popBackStack() })
+        }
         composable(Routes.BUDGET_OVERVIEW) {
             BudgetOverviewScreen(
                 onAddBudget = { navController.navigate(Routes.BUDGET_EDITOR) },
