@@ -19,16 +19,16 @@ interface CategoryDao {
 
     @Query(
         """
-        WITH RECURSIVE ancestors(id, name, parentId, isArchived, depth) AS (
-            SELECT id, name, parentId, isArchived, 0
+        WITH RECURSIVE ancestors(id, name, parentId, isArchived, icon, depth) AS (
+            SELECT id, name, parentId, isArchived, icon, 0
             FROM categories
             WHERE id = (SELECT parentId FROM categories WHERE id = :id)
             UNION ALL
-            SELECT c.id, c.name, c.parentId, c.isArchived, a.depth + 1
+            SELECT c.id, c.name, c.parentId, c.isArchived, c.icon, a.depth + 1
             FROM categories c
             INNER JOIN ancestors a ON c.id = a.parentId
         )
-        SELECT id, name, parentId, isArchived FROM ancestors ORDER BY depth ASC
+        SELECT id, name, parentId, isArchived, icon FROM ancestors ORDER BY depth ASC
         """
     )
     fun observeAncestorChain(id: Long): Flow<List<CategoryEntity>>

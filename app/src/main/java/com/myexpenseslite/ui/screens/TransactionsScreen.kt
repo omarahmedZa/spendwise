@@ -121,10 +121,14 @@ fun TransactionsContent(
 
         if (state.type != TransactionType.TRANSFER) {
             ExposedDropdownMenuBox(expanded = categoryExpanded, onExpandedChange = { categoryExpanded = it }) {
-                OutlinedTextField(value = state.categoryId?.let { categoriesById[it]?.name } ?: "Select category", onValueChange = {}, readOnly = true, label = { Text("Category") }, isError = state.categoryError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoryExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
+                OutlinedTextField(value = state.categoryId?.let { categoriesById[it]?.displayName() } ?: "Select category", onValueChange = {}, readOnly = true, label = { Text("Category") }, isError = state.categoryError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoryExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
                 ExposedDropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
                     state.categories.filter { !it.isArchived || it.id == state.categoryId }.forEach { category ->
-                        val label = if (category.isArchived) "${category.name} (Archived)" else category.name
+                        val label = buildString {
+                            category.icon?.let { append(it).append(' ') }
+                            append(category.name)
+                            if (category.isArchived) append(" (Archived)")
+                        }
                         DropdownMenuItem(text = { Text(label) }, onClick = { onCategoryChange(category.id); categoryExpanded = false })
                     }
                 }
@@ -152,7 +156,7 @@ fun TransactionsContent(
         }
 
         state.transactions.forEach { tx ->
-            TransactionCard(tx = tx, accountName = accountsById[tx.accountId]?.name, categoryName = tx.categoryId?.let { categoriesById[it]?.name }, transferToName = tx.transferToAccountId?.let { accountsById[it]?.name }, onEdit = { onEdit(tx); dateInput = tx.date.toString() }, onDelete = { onDelete(tx) })
+            TransactionCard(tx = tx, accountName = accountsById[tx.accountId]?.name, categoryName = tx.categoryId?.let { categoriesById[it]?.displayName() }, transferToName = tx.transferToAccountId?.let { accountsById[it]?.name }, onEdit = { onEdit(tx); dateInput = tx.date.toString() }, onDelete = { onDelete(tx) })
         }
     }
 }

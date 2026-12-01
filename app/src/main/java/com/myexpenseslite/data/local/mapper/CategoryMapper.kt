@@ -8,6 +8,7 @@ fun CategoryEntity.toDomain(): Category = Category(
     name = name,
     parentId = parentId,
     isArchived = isArchived,
+    icon = icon,
 )
 
 fun Category.toEntity(): CategoryEntity = CategoryEntity(
@@ -15,4 +16,5 @@ fun Category.toEntity(): CategoryEntity = CategoryEntity(
     name = name,
     parentId = parentId,
     isArchived = isArchived,
+    icon = icon,
 )

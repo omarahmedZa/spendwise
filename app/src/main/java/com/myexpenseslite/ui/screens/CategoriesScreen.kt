@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.domain.model.Category
 import com.myexpenseslite.presentation.category.CategoriesUiState
 import com.myexpenseslite.presentation.category.CategoriesViewModel
+import com.myexpenseslite.ui.components.CategoryIconPicker
 
 @Composable
 fun CategoriesScreen(
@@ -40,6 +41,7 @@ fun CategoriesScreen(
         state = state,
         onNameChange = viewModel::onNameChange,
         onParentChange = viewModel::onParentChange,
+        onIconChange = viewModel::onIconChange,
         onSave = viewModel::onSave,
         onStartCreate = { viewModel.startCreate() },
         onEdit = viewModel::startEdit,
@@ -55,6 +57,7 @@ fun CategoriesContent(
     state: CategoriesUiState,
     onNameChange: (String) -> Unit,
     onParentChange: (Long?) -> Unit,
+    onIconChange: (String?) -> Unit,
     onSave: () -> Unit,
     onStartCreate: () -> Unit,
     onEdit: (Category) -> Unit,
@@ -65,7 +68,7 @@ fun CategoriesContent(
 ) {
     val byId = state.categories.associateBy { it.id }
     var parentExpanded by remember { mutableStateOf(false) }
-    val parentLabel = state.parentId?.let { byId[it]?.name } ?: "No parent (top-level)"
+    val parentLabel = state.parentId?.let { byId[it]?.displayName() } ?: "No parent (top-level)"
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -90,22 +93,35 @@ fun CategoriesContent(
                 state.categories
                     .filter { it.id != state.editingCategoryId && (!it.isArchived || it.id == state.parentId) }
                     .forEach { cat ->
-                        val label = if (cat.isArchived) "${cat.name} (Archived)" else cat.name
+                        val label = buildString {
+                            cat.icon?.let { append(it).append(' ') }
+                            append(cat.name)
+                            if (cat.isArchived) append(" (Archived)")
+                        }
                         DropdownMenuItem(text = { Text(label) }, onClick = { onParentChange(cat.id); parentExpanded = false })
                     }
             }
         }
+
+        CategoryIconPicker(
+            selectedIcon = state.iconInput,
+            onIconSelected = onIconChange,
+        )
 
         Button(onClick = onSave, enabled = state.canSave && !state.isSaving, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.editingCategoryId == null) "Add category" else "Save category")
         }
 
         state.categories.forEach { category ->
-            val parentName = category.parentId?.let { byId[it]?.name }
+            val parentName = category.parentId?.let { byId[it]?.displayName() }
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = if (category.isArchived) "${category.name} (Archived)" else category.name,
+                        text = buildString {
+                            category.icon?.let { append(it).append(' ') }
+                            append(category.name)
+                            if (category.isArchived) append(" (Archived)")
+                        },
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(if (parentName != null) "Subcategory of $parentName" else "Top-level category")

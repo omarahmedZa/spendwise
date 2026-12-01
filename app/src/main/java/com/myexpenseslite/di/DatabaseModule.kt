@@ -9,6 +9,7 @@ import com.myexpenseslite.data.local.dao.RecurringRuleDao
 import com.myexpenseslite.data.local.dao.TransactionDao
 import com.myexpenseslite.data.local.db.AppDatabase
 import com.myexpenseslite.data.local.db.MIGRATION_1_2
+import com.myexpenseslite.data.local.db.MIGRATION_2_3
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -24,7 +25,7 @@ object DatabaseModule {
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "myexpenses-lite.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     @Provides

@@ -14,4 +14,5 @@ data class CategoryEntity(
     val name: String,
     val parentId: Long? = null,
     val isArchived: Boolean = false,
+    val icon: String? = null,
 )

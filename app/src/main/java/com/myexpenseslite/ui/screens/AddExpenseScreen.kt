@@ -215,7 +215,7 @@ private fun BudgetFeedbackBlock(
 
             primaryBudget?.let { budget ->
                 BudgetImpactRow(
-                    label = budget.category.name,
+                    label = budget.category.displayName(),
                     impact = primaryImpact,
                 )
             }
@@ -223,7 +223,7 @@ private fun BudgetFeedbackBlock(
             secondaryBudget?.takeIf { it != primaryBudget }?.let { budget ->
                 secondaryParentImpact?.let { impact ->
                     CompactSecondaryImpactLine(
-                        label = "Parent: ${budget.category.name}",
+                        label = "Parent: ${budget.category.displayName()}",
                         impact = impact,
                     )
                 }

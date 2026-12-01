@@ -31,7 +31,13 @@ class CategoriesViewModel @Inject constructor(
 
     fun startCreate(parentId: Long? = null) {
         _uiState.update {
-            it.copy(editingCategoryId = null, nameInput = "", parentId = parentId, nameError = null).validated()
+            it.copy(
+                editingCategoryId = null,
+                nameInput = "",
+                parentId = parentId,
+                iconInput = null,
+                nameError = null,
+            ).validated()
         }
     }
 
@@ -41,6 +47,7 @@ class CategoriesViewModel @Inject constructor(
                 editingCategoryId = category.id,
                 nameInput = category.name,
                 parentId = category.parentId,
+                iconInput = category.icon,
                 nameError = null,
             ).validated()
         }
@@ -52,6 +59,10 @@ class CategoriesViewModel @Inject constructor(
 
     fun onParentChange(parentId: Long?) {
         _uiState.update { it.copy(parentId = parentId).validated() }
+    }
+
+    fun onIconChange(icon: String?) {
+        _uiState.update { it.copy(iconInput = icon).validated() }
     }
 
     fun onSave() {
@@ -69,11 +80,18 @@ class CategoriesViewModel @Inject constructor(
                         name = validated.nameInput.trim(),
                         parentId = parentId,
                         isArchived = existing?.isArchived ?: false,
+                        icon = validated.iconInput,
                     ),
                 )
                 _uiState.update {
-                    it.copy(editingCategoryId = null, nameInput = "", parentId = null, nameError = null, isSaving = false)
-                        .validated()
+                    it.copy(
+                        editingCategoryId = null,
+                        nameInput = "",
+                        parentId = null,
+                        iconInput = null,
+                        nameError = null,
+                        isSaving = false,
+                    ).validated()
                 }
             } catch (_: Throwable) {
                 _uiState.update { it.copy(isSaving = false) }

@@ -112,7 +112,7 @@ private fun BudgetOverviewCard(
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = item.category.name, style = MaterialTheme.typography.titleSmall)
+                    Text(text = item.category.displayName(), style = MaterialTheme.typography.titleSmall)
                     Text(
                         text = item.period.label,
                         style = MaterialTheme.typography.bodySmall,

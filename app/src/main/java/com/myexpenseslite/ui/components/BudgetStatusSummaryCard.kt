@@ -37,12 +37,12 @@ fun BudgetStatusSummaryCard(
         modifier = modifier
             .fillMaxWidth()
             .semantics {
-                contentDescription = "${item.category.name} budget, $statusLabel, remaining ${item.remainingMinor.formatPlain()}"
+                contentDescription = "${item.category.displayName()} budget, $statusLabel, remaining ${item.remainingMinor.formatPlain()}"
             },
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(item.category.name, style = MaterialTheme.typography.titleSmall)
+                Text(item.category.displayName(), style = MaterialTheme.typography.titleSmall)
                 Text(statusLabel, style = MaterialTheme.typography.labelMedium, color = statusColor)
             }
             Text(

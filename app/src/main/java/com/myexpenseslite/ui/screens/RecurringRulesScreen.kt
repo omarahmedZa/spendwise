@@ -118,10 +118,14 @@ fun RecurringRulesContent(
 
         if (state.type != TransactionType.TRANSFER) {
             ExposedDropdownMenuBox(expanded = categoryExpanded, onExpandedChange = { categoryExpanded = it }) {
-                OutlinedTextField(value = state.categoryId?.let { categoriesById[it]?.name } ?: "Select category", onValueChange = {}, readOnly = true, label = { Text("Category") }, isError = state.categoryError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoryExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
+                OutlinedTextField(value = state.categoryId?.let { categoriesById[it]?.displayName() } ?: "Select category", onValueChange = {}, readOnly = true, label = { Text("Category") }, isError = state.categoryError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoryExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
                 ExposedDropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
                     state.categories.filter { !it.isArchived || it.id == state.categoryId }.forEach { c ->
-                        val label = if (c.isArchived) "${c.name} (Archived)" else c.name
+                        val label = buildString {
+                            c.icon?.let { append(it).append(' ') }
+                            append(c.name)
+                            if (c.isArchived) append(" (Archived)")
+                        }
                         DropdownMenuItem(text = { Text(label) }, onClick = { onCategoryChange(c.id); categoryExpanded = false })
                     }
                 }

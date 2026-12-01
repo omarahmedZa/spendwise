@@ -108,7 +108,7 @@ class OnboardingViewModel @Inject constructor(
                     .toSet()
                 desiredCategories.forEach { name ->
                     if (name.lowercase() !in existingCategoryNames) {
-                        categoryRepository.upsert(Category(name = name))
+                        categoryRepository.upsert(Category(name = name, icon = Category.defaultIconFor(name)))
                     }
                 }
 

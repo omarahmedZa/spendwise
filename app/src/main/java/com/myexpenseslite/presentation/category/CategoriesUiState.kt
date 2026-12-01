@@ -7,6 +7,7 @@ data class CategoriesUiState(
     val editingCategoryId: Long? = null,
     val nameInput: String = "",
     val parentId: Long? = null,
+    val iconInput: String? = null,
     val nameError: String? = null,
     val canSave: Boolean = false,
     val isSaving: Boolean = false,
