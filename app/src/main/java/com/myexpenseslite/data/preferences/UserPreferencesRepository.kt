@@ -40,6 +40,5 @@ class UserPreferencesRepository @Inject constructor(
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         private const val KEY_CURRENCY_CODE = "currency_code"
         const val DEFAULT_CURRENCY = "USD"
-        val SUPPORTED_CURRENCIES: List<String> = listOf("USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "INR")
     }
 }

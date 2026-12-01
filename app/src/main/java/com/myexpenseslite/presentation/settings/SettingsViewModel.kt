@@ -10,8 +10,11 @@ import com.myexpenseslite.data.backup.RestoreRestartState
 import com.myexpenseslite.data.export.CsvExportRow
 import com.myexpenseslite.data.export.CsvExporter
 import com.myexpenseslite.data.local.db.AppDatabase
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.repository.AccountRepository
+import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
+import com.myexpenseslite.domain.repository.RecurringRuleRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -20,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,6 +34,9 @@ class SettingsViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
+    private val budgetRepository: BudgetRepository,
+    private val recurringRuleRepository: RecurringRuleRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
     private val database: AppDatabase,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
@@ -37,8 +44,47 @@ class SettingsViewModel @Inject constructor(
     private val csvExporter = CsvExporter()
     private val backupManager = BackupManager(context, database)
 
-    private val _uiState = MutableStateFlow(SettingsUiState(restartRequired = RestoreRestartState.isRestartRequired()))
+    private val _uiState = MutableStateFlow(
+        SettingsUiState(
+            restartRequired = RestoreRestartState.isRestartRequired(),
+            currencyCode = userPreferencesRepository.getCurrencyCode(),
+        )
+    )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    init {
+        observeCurrencyLock()
+    }
+
+    private fun observeCurrencyLock() {
+        viewModelScope.launch {
+            // Currency is locked once any user data exists. Current data sources:
+            // accounts, transactions, budgets, recurring rules. When Templates land (T5),
+            // include TemplateRepository.observeTemplates() in this check as well.
+            combine(
+                accountRepository.observeAccounts(),
+                transactionRepository.observeTransactions(),
+                budgetRepository.observeBudgets(),
+                recurringRuleRepository.observeRecurringRules(),
+            ) { accounts, transactions, budgets, recurringRules ->
+                accounts.isNotEmpty() || transactions.isNotEmpty() || budgets.isNotEmpty() || recurringRules.isNotEmpty()
+            }.collect { hasData ->
+                _uiState.update {
+                    it.copy(
+                        currencyCode = userPreferencesRepository.getCurrencyCode(),
+                        currencyChangeLocked = hasData,
+                        currencyChangeLockReason = if (hasData) {
+                            // Keep this list in sync with the hasData sources above (T5: add templates).
+                            "Currency cannot be changed after accounts, transactions, budgets, or recurring rules exist. " +
+                                "Create a backup and start fresh to use a different currency."
+                        } else {
+                            null
+                        },
+                    )
+                }
+            }
+        }
+    }
 
     fun clearMessage() {
         if (_uiState.value.restartRequired) return

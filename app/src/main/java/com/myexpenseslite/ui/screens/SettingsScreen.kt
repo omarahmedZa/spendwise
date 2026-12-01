@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.myexpenseslite.domain.model.CurrencyCatalog
 import com.myexpenseslite.presentation.settings.SettingsUiState
 import com.myexpenseslite.presentation.settings.SettingsViewModel
 
@@ -93,6 +94,22 @@ fun SettingsContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Settings", style = MaterialTheme.typography.headlineSmall)
+
+        val selectedCurrency = CurrencyCatalog.get(state.currencyCode)
+        Text("Currency", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "${selectedCurrency.code} - ${selectedCurrency.displayName} (${selectedCurrency.symbol})",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        if (state.currencyChangeLocked) {
+            state.currencyChangeLockReason?.let { reason ->
+                Text(
+                    reason,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
 
         if (state.restartRequired) {
             Text(

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.Category
+import com.myexpenseslite.domain.model.CurrencyCatalog
 import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,13 +27,22 @@ class OnboardingViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         OnboardingUiState(
             currencyCode = userPreferencesRepository.getCurrencyCode(),
-            availableCurrencies = UserPreferencesRepository.SUPPORTED_CURRENCIES,
+            availableCurrencies = CurrencyCatalog.all(),
         )
     )
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
 
     fun onCurrencySelect(currencyCode: String) {
         _uiState.update { it.copy(currencyCode = currencyCode) }
+    }
+
+    fun onCurrencySearchQueryChange(query: String) {
+        _uiState.update {
+            it.copy(
+                currencySearchQuery = query,
+                availableCurrencies = CurrencyCatalog.search(query),
+            )
+        }
     }
 
     fun onAccountNameChange(name: String) {
