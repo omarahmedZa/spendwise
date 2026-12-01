@@ -84,17 +84,21 @@ class TransactionsViewModel(
     fun startCreate(
         type: TransactionType = TransactionType.EXPENSE,
         accountId: Long? = null,
+        amountInput: String = "",
+        categoryId: Long? = null,
+        transferToAccountId: Long? = null,
+        noteInput: String = "",
     ) {
         _uiState.update {
             it.copy(
                 editingTransactionId = null,
                 type = type,
-                amountInput = "",
+                amountInput = amountInput,
                 date = today(),
                 accountId = accountId ?: it.activeAccountId ?: it.accountId,
-                categoryId = null,
-                transferToAccountId = null,
-                noteInput = "",
+                categoryId = if (type == TransactionType.TRANSFER) null else categoryId,
+                transferToAccountId = if (type == TransactionType.TRANSFER) transferToAccountId else null,
+                noteInput = noteInput,
                 amountError = null,
                 accountError = null,
                 categoryError = null,

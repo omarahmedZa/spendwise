@@ -30,6 +30,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.myexpenseslite.domain.model.TransactionType
+import com.myexpenseslite.presentation.template.TemplateEditApplyRequest
 import com.myexpenseslite.ui.components.ExpandableAddFab
 import com.myexpenseslite.ui.screens.AccountsScreen
 import com.myexpenseslite.ui.screens.AddExpenseScreen
@@ -50,7 +51,8 @@ object Routes {
     const val ACCOUNTS = "accounts"
     const val CATEGORIES = "categories"
     const val TRANSACTIONS = "transactions"
-    const val TRANSACTION_FORM = "transaction_form?type={type}&accountId={accountId}"
+    const val TRANSACTION_FORM =
+        "transaction_form?type={type}&accountId={accountId}&amount={amount}&categoryId={categoryId}&transferToAccountId={transferToAccountId}&note={note}"
     const val TEMPLATES = "templates"
     const val BUDGET_OVERVIEW = "budget_overview"
     const val BUDGET_EDITOR = "budget_editor"
@@ -62,10 +64,21 @@ object Routes {
         return "add_expense?accountId=$accountPart"
     }
 
-    fun transactionForm(type: String? = null, accountId: Long? = null): String {
+    fun transactionForm(
+        type: String? = null,
+        accountId: Long? = null,
+        amount: String? = null,
+        categoryId: Long? = null,
+        transferToAccountId: Long? = null,
+        note: String? = null,
+    ): String {
         val typePart = type ?: ""
         val accountPart = accountId?.toString() ?: ""
-        return "transaction_form?type=$typePart&accountId=$accountPart"
+        val amountPart = amount ?: ""
+        val categoryPart = categoryId?.toString() ?: ""
+        val transferPart = transferToAccountId?.toString() ?: ""
+        val notePart = java.net.URLEncoder.encode(note ?: "", "UTF-8")
+        return "transaction_form?type=$typePart&accountId=$accountPart&amount=$amountPart&categoryId=$categoryPart&transferToAccountId=$transferPart&note=$notePart"
     }
 }
 
@@ -116,6 +129,18 @@ fun AppNavGraph(
                 onAddTransactionType = { type, accountId ->
                     navController.navigate(Routes.transactionForm(type.name, accountId))
                 },
+                onEditTemplateApply = { req ->
+                    navController.navigate(
+                        Routes.transactionForm(
+                            type = req.type.name,
+                            accountId = req.accountId,
+                            amount = req.amountMinor.formatPlain(),
+                            categoryId = req.categoryId,
+                            transferToAccountId = req.transferToAccountId,
+                            note = req.note,
+                        ),
+                    )
+                },
                 onCategories = { navController.navigate(Routes.CATEGORIES) },
                 onBudgets = { navController.navigate(Routes.BUDGET_OVERVIEW) },
             )
@@ -141,22 +166,28 @@ fun AppNavGraph(
         composable(
             route = Routes.TRANSACTION_FORM,
             arguments = listOf(
-                navArgument("type") {
-                    type = NavType.StringType
-                    defaultValue = ""
-                },
-                navArgument("accountId") {
-                    type = NavType.StringType
-                    defaultValue = ""
-                },
+                navArgument("type") { type = NavType.StringType; defaultValue = "" },
+                navArgument("accountId") { type = NavType.StringType; defaultValue = "" },
+                navArgument("amount") { type = NavType.StringType; defaultValue = "" },
+                navArgument("categoryId") { type = NavType.StringType; defaultValue = "" },
+                navArgument("transferToAccountId") { type = NavType.StringType; defaultValue = "" },
+                navArgument("note") { type = NavType.StringType; defaultValue = "" },
             ),
         ) { backStackEntry ->
             val typeArg = backStackEntry.arguments?.getString("type").orEmpty()
             val accountIdArg = backStackEntry.arguments?.getString("accountId").orEmpty().toLongOrNull()
+            val amountArg = backStackEntry.arguments?.getString("amount").orEmpty()
+            val categoryIdArg = backStackEntry.arguments?.getString("categoryId").orEmpty().toLongOrNull()
+            val transferToAccountIdArg = backStackEntry.arguments?.getString("transferToAccountId").orEmpty().toLongOrNull()
+            val noteArg = java.net.URLDecoder.decode(backStackEntry.arguments?.getString("note").orEmpty(), "UTF-8")
             val initialType = runCatching { TransactionType.valueOf(typeArg) }.getOrNull()
             TransactionFormScreen(
                 initialType = initialType,
                 initialAccountId = accountIdArg,
+                initialAmountInput = amountArg,
+                initialCategoryId = categoryIdArg,
+                initialTransferToAccountId = transferToAccountIdArg,
+                initialNote = noteArg,
             )
         }
         composable(Routes.CATEGORIES) { CategoriesScreen() }
@@ -185,6 +216,7 @@ private fun MainShell(
     onSavedConsumed: () -> Unit,
     onAddExpense: (Long?) -> Unit,
     onAddTransactionType: (TransactionType, Long?) -> Unit,
+    onEditTemplateApply: (TemplateEditApplyRequest) -> Unit,
     onCategories: () -> Unit,
     onBudgets: () -> Unit,
 ) {
@@ -244,7 +276,7 @@ private fun MainShell(
                     onActiveAccountChanged = { currentAccountId = it },
                 )
             }
-            composable(Routes.TEMPLATES) { TemplatesScreen() }
+            composable(Routes.TEMPLATES) { TemplatesScreen(onEditApply = onEditTemplateApply) }
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     onCategories = onCategories,

@@ -303,12 +303,23 @@ private fun TransactionSummaryCard(
 fun TransactionFormScreen(
     initialType: TransactionType? = null,
     initialAccountId: Long? = null,
+    initialAmountInput: String = "",
+    initialCategoryId: Long? = null,
+    initialTransferToAccountId: Long? = null,
+    initialNote: String = "",
     viewModel: TransactionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(initialType, initialAccountId) {
+    LaunchedEffect(initialType, initialAccountId, initialAmountInput, initialCategoryId, initialTransferToAccountId, initialNote) {
         if (initialType != null) {
-            viewModel.startCreate(type = initialType, accountId = initialAccountId)
+            viewModel.startCreate(
+                type = initialType,
+                accountId = initialAccountId,
+                amountInput = initialAmountInput,
+                categoryId = initialCategoryId,
+                transferToAccountId = initialTransferToAccountId,
+                noteInput = initialNote,
+            )
         }
     }
     TransactionFormContent(
