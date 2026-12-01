@@ -26,6 +26,7 @@ data class TemplatesUiState(
     // form
     val isFormOpen: Boolean = false,
     val editingTemplateId: Long? = null,
+    val editingLastGeneratedDate: LocalDate? = null,
     val titleInput: String = "",
     val amountInput: String = "",
     val type: TransactionType = TransactionType.EXPENSE,
@@ -39,6 +40,7 @@ data class TemplatesUiState(
     val isActive: Boolean = true,
     val startDate: LocalDate = LocalDate.now(),
     val endDate: LocalDate? = null,
+    val categoryError: String? = null,
     val canSave: Boolean = false,
     val isSaving: Boolean = false,
     // apply

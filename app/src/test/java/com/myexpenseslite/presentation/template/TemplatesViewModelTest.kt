@@ -246,6 +246,61 @@ class TemplatesViewModelTest {
         assertEquals("airport", request.note)
     }
 
+    @Test
+    fun `editing template preserves lastGeneratedDate`() = runTest(dispatcher) {
+        val existing = Template(
+            id = 10L,
+            title = "Rent",
+            type = TransactionType.EXPENSE,
+            amountMinor = MoneyMinor(100_00),
+            accountId = accountId,
+            categoryId = groceriesId,
+            note = "Monthly rent",
+            defaultAction = TemplateDefaultAction.SAVE,
+            repeatPlan = TemplateRepeatPlan.PERIODIC,
+            frequency = RecurrenceFrequency.MONTHLY,
+            startDate = LocalDate.of(2026, 11, 1),
+            lastGeneratedDate = LocalDate.of(2026, 11, 1),
+            isActive = true,
+        )
+        val templateRepo = FakeTemplateRepository(listOf(existing))
+        val vm = buildViewModel(templateRepository = templateRepo)
+        advanceUntilIdle()
+
+        vm.startEdit(existing)
+        vm.onTitleChange("Rent updated")
+        vm.onSaveTemplate()
+        advanceUntilIdle()
+
+        val updated = templateRepo.current().single()
+        assertEquals(10L, updated.id)
+        assertEquals("Rent updated", updated.title)
+        assertEquals(LocalDate.of(2026, 11, 1), updated.lastGeneratedDate)
+    }
+
+    @Test
+    fun `non-transfer template without category cannot save`() = runTest(dispatcher) {
+        val templateRepo = FakeTemplateRepository()
+        val vm = buildViewModel(templateRepository = templateRepo)
+        advanceUntilIdle()
+
+        vm.startCreate()
+        vm.onTitleChange("No category expense")
+        vm.onAmountChange("10.00")
+        vm.onTypeChange(TransactionType.EXPENSE)
+        vm.onAccountChange(accountId)
+        // category intentionally not selected
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertFalse(state.canSave)
+        assertNotNull(state.categoryError)
+
+        vm.onSaveTemplate()
+        advanceUntilIdle()
+        assertTrue(templateRepo.current().isEmpty())
+    }
+
     private fun buildViewModel(
         templateRepository: FakeTemplateRepository = FakeTemplateRepository(),
         transactionRepository: FakeTransactionRepository = FakeTransactionRepository(),

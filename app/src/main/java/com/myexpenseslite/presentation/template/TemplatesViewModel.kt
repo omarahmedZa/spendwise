@@ -94,6 +94,7 @@ class TemplatesViewModel(
             state.copy(
                 isFormOpen = true,
                 editingTemplateId = null,
+                editingLastGeneratedDate = null,
                 titleInput = "",
                 amountInput = "",
                 type = TransactionType.EXPENSE,
@@ -106,6 +107,7 @@ class TemplatesViewModel(
                 isActive = true,
                 startDate = today(),
                 endDate = null,
+                categoryError = null,
                 selectedAccountId = state.selectedAccountId
                     ?: state.accounts.firstOrNull { !it.isArchived }?.id
                     ?: state.accounts.firstOrNull()?.id,
@@ -118,6 +120,7 @@ class TemplatesViewModel(
             state.copy(
                 isFormOpen = true,
                 editingTemplateId = template.id,
+                editingLastGeneratedDate = template.lastGeneratedDate,
                 titleInput = template.title,
                 amountInput = template.amountMinor.formatPlain(),
                 type = template.type,
@@ -131,12 +134,20 @@ class TemplatesViewModel(
                 isActive = template.isActive,
                 startDate = template.startDate ?: today(),
                 endDate = template.endDate,
+                categoryError = null,
             ).validated()
         }
     }
 
     fun closeForm() {
-        _uiState.update { it.copy(isFormOpen = false, editingTemplateId = null).validated() }
+        _uiState.update {
+            it.copy(
+                isFormOpen = false,
+                editingTemplateId = null,
+                editingLastGeneratedDate = null,
+                categoryError = null,
+            ).validated()
+        }
     }
 
     fun onTitleChange(value: String) { _uiState.update { it.copy(titleInput = value).validated() } }
@@ -147,11 +158,12 @@ class TemplatesViewModel(
                 type = value,
                 selectedCategoryId = if (value == TransactionType.TRANSFER) null else it.selectedCategoryId,
                 transferToAccountId = if (value == TransactionType.TRANSFER) it.transferToAccountId else null,
+                categoryError = if (value == TransactionType.TRANSFER) null else it.categoryError,
             ).validated()
         }
     }
     fun onAccountChange(value: Long) { _uiState.update { it.copy(selectedAccountId = value).validated() } }
-    fun onCategoryChange(value: Long?) { _uiState.update { it.copy(selectedCategoryId = value).validated() } }
+    fun onCategoryChange(value: Long?) { _uiState.update { it.copy(selectedCategoryId = value, categoryError = null).validated() } }
     fun onTransferToAccountChange(value: Long?) { _uiState.update { it.copy(transferToAccountId = value).validated() } }
     fun onNoteChange(value: String) { _uiState.update { it.copy(noteInput = value).validated() } }
     fun onDefaultActionChange(value: TemplateDefaultAction) { _uiState.update { it.copy(defaultAction = value).validated() } }
@@ -191,6 +203,7 @@ class TemplatesViewModel(
             startDate = if (state.repeatPlan == TemplateRepeatPlan.PERIODIC) state.startDate else null,
             endDate = if (state.repeatPlan == TemplateRepeatPlan.PERIODIC) state.endDate else null,
             frequency = if (state.repeatPlan == TemplateRepeatPlan.PERIODIC) state.frequency else null,
+            lastGeneratedDate = if (state.repeatPlan == TemplateRepeatPlan.PERIODIC) state.editingLastGeneratedDate else null,
             isActive = if (state.repeatPlan == TemplateRepeatPlan.PERIODIC) state.isActive else true,
         )
 
@@ -202,6 +215,7 @@ class TemplatesViewModel(
                     isSaving = false,
                     isFormOpen = false,
                     editingTemplateId = null,
+                    editingLastGeneratedDate = null,
                     titleInput = "",
                     amountInput = "",
                     noteInput = "",
@@ -209,6 +223,7 @@ class TemplatesViewModel(
                     transferToAccountId = null,
                     repeatPlan = TemplateRepeatPlan.NONE,
                     frequency = null,
+                    categoryError = null,
                 ).validated()
             }
         }
@@ -283,15 +298,19 @@ class TemplatesViewModel(
         val titleOk = titleInput.trim().isNotEmpty()
         val amountOk = amount != null && amount.cents > 0
         val accountOk = selectedAccountId != null
+        val categoryOk = type == TransactionType.TRANSFER || selectedCategoryId != null
         val typeOk = when (type) {
             TransactionType.TRANSFER -> transferToAccountId != null && transferToAccountId != selectedAccountId
-            else -> true
+            else -> categoryOk
         }
         val repeatOk = when (repeatPlan) {
             TemplateRepeatPlan.NONE -> true
             TemplateRepeatPlan.PERIODIC -> frequency != null
         }
-        return copy(canSave = titleOk && amountOk && accountOk && typeOk && repeatOk && !isSaving)
+        return copy(
+            categoryError = if (!categoryOk) "Category required" else null,
+            canSave = titleOk && amountOk && accountOk && typeOk && repeatOk && !isSaving,
+        )
     }
 
     private fun parseAmount(input: String): MoneyMinor? {

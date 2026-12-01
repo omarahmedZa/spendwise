@@ -280,6 +280,7 @@ private fun TemplateFormDialog(
                             onValueChange = {},
                             readOnly = true,
                             label = { Text("Category") },
+                            isError = state.categoryError != null,
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoryExpanded) },
                             modifier = Modifier.menuAnchor().fillMaxWidth(),
                         )
@@ -294,6 +295,7 @@ private fun TemplateFormDialog(
                             }
                         }
                     }
+                    state.categoryError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 } else {
                     ExposedDropdownMenuBox(expanded = transferExpanded, onExpandedChange = { transferExpanded = it }) {
                         OutlinedTextField(
