@@ -110,7 +110,7 @@ fun BudgetEditorContent(
             label = "Category (parent or subcategory)",
             options = state.categories
                 .filter { !it.isArchived || it.id == state.selectedCategoryId }
-                .map { it.id to if (it.isArchived) "${it.name} (Archived)" else it.name },
+                .map { it.id to if (it.isArchived) "${it.displayName()} (Archived)" else it.displayName() },
             selectedId = state.selectedCategoryId,
             onSelect = onCategorySelect,
             isError = state.categoryError != null,
