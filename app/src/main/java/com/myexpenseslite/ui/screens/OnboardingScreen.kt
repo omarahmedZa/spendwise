@@ -1,22 +1,31 @@
 package com.myexpenseslite.ui.screens
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -25,10 +34,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,7 +73,6 @@ fun OnboardingScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OnboardingContent(
     state: OnboardingUiState,
@@ -74,11 +87,17 @@ fun OnboardingContent(
     onComplete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var currencyExpanded by remember { mutableStateOf(false) }
+    var currencyPickerOpen by rememberSaveable { mutableStateOf(false) }
+    val searchFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(currencyPickerOpen) {
+        if (currencyPickerOpen) searchFocusRequester.requestFocus()
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -92,43 +111,90 @@ fun OnboardingContent(
 
         Text("Currency", style = MaterialTheme.typography.titleMedium)
         val selectedCurrency = CurrencyCatalog.get(state.currencyCode)
-        val currencyLabel = "${selectedCurrency.code} - ${selectedCurrency.displayName}"
-        ExposedDropdownMenuBox(
-            expanded = currencyExpanded,
-            onExpandedChange = { expanded ->
-                currencyExpanded = expanded
-                if (expanded) onCurrencySearchQueryChange("")
-            },
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             OutlinedTextField(
-                value = if (currencyExpanded) state.currencySearchQuery else currencyLabel,
-                onValueChange = { if (currencyExpanded) onCurrencySearchQueryChange(it) },
-                readOnly = !currencyExpanded,
+                value = "${selectedCurrency.code} - ${selectedCurrency.displayName}",
+                onValueChange = {},
+                readOnly = true,
                 label = { Text("Currency") },
-                placeholder = { if (currencyExpanded) Text("Search by code or name") },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = currencyExpanded) },
-                modifier = Modifier
-                    .menuAnchor(if (currencyExpanded) MenuAnchorType.PrimaryEditable else MenuAnchorType.PrimaryNotEditable)
-                    .fillMaxWidth()
-                    .semantics { contentDescription = "Currency selection" },
+                trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null) },
+                modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
-            ExposedDropdownMenu(
-                expanded = currencyExpanded,
-                onDismissRequest = {
-                    currencyExpanded = false
-                    onCurrencySearchQueryChange("")
-                },
-            ) {
-                state.availableCurrencies.forEach { currency ->
-                    DropdownMenuItem(
-                        text = { Text("${currency.code} - ${currency.displayName} (${currency.symbol})") },
+            // Transparent overlay so a tap opens the picker; a read-only text field
+            // consumes its own clicks, so the overlay must sit on top of it.
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        currencyPickerOpen = !currencyPickerOpen
+                        onCurrencySearchQueryChange("")
+                    }
+                    .semantics { contentDescription = "Currency selection" },
+            )
+        }
+
+        if (currencyPickerOpen) {
+            OutlinedTextField(
+                value = state.currencySearchQuery,
+                onValueChange = onCurrencySearchQueryChange,
+                label = { Text("Search currencies") },
+                placeholder = { Text("Code or name, e.g. EUR") },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = {
+                    IconButton(
                         onClick = {
-                            onCurrencySelect(currency.code)
+                            currencyPickerOpen = false
                             onCurrencySearchQueryChange("")
-                            currencyExpanded = false
                         },
-                    )
+                    ) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close currency search")
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(searchFocusRequester)
+                    .semantics { contentDescription = "Currency search" },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Characters,
+                    imeAction = ImeAction.Search,
+                ),
+            )
+            if (state.availableCurrencies.isEmpty()) {
+                Text(
+                    "No currencies match \"${state.currencySearchQuery}\"",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 280.dp),
+                ) {
+                    items(state.availableCurrencies, key = { it.code }) { currency ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onCurrencySelect(currency.code)
+                                    currencyPickerOpen = false
+                                    onCurrencySearchQueryChange("")
+                                }
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text("${currency.code} - ${currency.displayName}")
+                            Text(
+                                currency.symbol,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
         }

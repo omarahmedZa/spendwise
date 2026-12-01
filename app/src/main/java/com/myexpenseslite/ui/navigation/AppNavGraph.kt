@@ -1,6 +1,11 @@
 package com.myexpenseslite.ui.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Description
@@ -104,7 +109,14 @@ fun AppNavGraph(
     NavHost(
         navController = navController,
         startDestination = startDestination,
-        modifier = modifier,
+        // The activity is edge-to-edge. Pad every destination away from the status
+        // bar and display cutouts here, so screens without their own Scaffold are
+        // safe too. Bottom insets are left to the shell's NavigationBar.
+        modifier = modifier.windowInsetsPadding(
+            WindowInsets.safeDrawing.only(
+                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+            ),
+        ),
     ) {
         composable(Routes.ONBOARDING) {
             OnboardingScreen(
