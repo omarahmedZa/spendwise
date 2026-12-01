@@ -11,8 +11,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -71,6 +77,8 @@ fun SettingsScreen(
 
     SettingsContent(
         state = state,
+        onCurrencySelect = viewModel::onCurrencySelect,
+        onCurrencySearchQueryChange = viewModel::onCurrencySearchQueryChange,
         onExportCsv = { exportLauncher.launch("myexpenses-export.csv") },
         onCreateBackup = { backupLauncher.launch("myexpenses-backup.zip") },
         onRestoreBackup = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
@@ -79,9 +87,12 @@ fun SettingsScreen(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsContent(
     state: SettingsUiState,
+    onCurrencySelect: (String) -> Unit,
+    onCurrencySearchQueryChange: (String) -> Unit,
     onExportCsv: () -> Unit,
     onCreateBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
@@ -89,25 +100,66 @@ fun SettingsContent(
     onRestartApp: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var currencyExpanded by remember { mutableStateOf(false) }
+
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Settings", style = MaterialTheme.typography.headlineSmall)
 
-        val selectedCurrency = CurrencyCatalog.get(state.currencyCode)
         Text("Currency", style = MaterialTheme.typography.titleMedium)
-        Text(
-            "${selectedCurrency.code} - ${selectedCurrency.displayName} (${selectedCurrency.symbol})",
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        val selectedCurrency = CurrencyCatalog.get(state.currencyCode)
+        val currencyLabel = "${selectedCurrency.code} - ${selectedCurrency.displayName} (${selectedCurrency.symbol})"
         if (state.currencyChangeLocked) {
+            Text(currencyLabel, style = MaterialTheme.typography.bodyLarge)
             state.currencyChangeLockReason?.let { reason ->
                 Text(
                     reason,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        } else {
+            ExposedDropdownMenuBox(
+                expanded = currencyExpanded,
+                onExpandedChange = { expanded ->
+                    currencyExpanded = expanded
+                    if (expanded) onCurrencySearchQueryChange("")
+                },
+            ) {
+                OutlinedTextField(
+                    value = if (currencyExpanded) state.currencySearchQuery else currencyLabel,
+                    onValueChange = { if (currencyExpanded) onCurrencySearchQueryChange(it) },
+                    readOnly = !currencyExpanded,
+                    label = { Text("Currency") },
+                    placeholder = { if (currencyExpanded) Text("Search by code or name") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = currencyExpanded) },
+                    modifier = Modifier
+                        .menuAnchor(
+                            if (currencyExpanded) MenuAnchorType.PrimaryEditable else MenuAnchorType.PrimaryNotEditable
+                        )
+                        .fillMaxWidth(),
+                    singleLine = true,
+                )
+                ExposedDropdownMenu(
+                    expanded = currencyExpanded,
+                    onDismissRequest = {
+                        currencyExpanded = false
+                        onCurrencySearchQueryChange("")
+                    },
+                ) {
+                    state.availableCurrencies.forEach { currency ->
+                        DropdownMenuItem(
+                            text = { Text("${currency.code} - ${currency.displayName} (${currency.symbol})") },
+                            onClick = {
+                                onCurrencySelect(currency.code)
+                                onCurrencySearchQueryChange("")
+                                currencyExpanded = false
+                            },
+                        )
+                    }
+                }
             }
         }
 

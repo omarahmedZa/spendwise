@@ -11,6 +11,7 @@ import com.myexpenseslite.data.export.CsvExportRow
 import com.myexpenseslite.data.export.CsvExporter
 import com.myexpenseslite.data.local.db.AppDatabase
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
+import com.myexpenseslite.domain.model.CurrencyCatalog
 import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
@@ -83,6 +84,29 @@ class SettingsViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    fun onCurrencySelect(currencyCode: String) {
+        val state = _uiState.value
+        if (state.currencyChangeLocked) return
+        userPreferencesRepository.setCurrencyCode(currencyCode)
+        _uiState.update {
+            it.copy(
+                currencyCode = currencyCode,
+                currencySearchQuery = "",
+                availableCurrencies = CurrencyCatalog.all(),
+            )
+        }
+    }
+
+    fun onCurrencySearchQueryChange(query: String) {
+        if (_uiState.value.currencyChangeLocked) return
+        _uiState.update {
+            it.copy(
+                currencySearchQuery = query,
+                availableCurrencies = CurrencyCatalog.search(query),
+            )
         }
     }
 

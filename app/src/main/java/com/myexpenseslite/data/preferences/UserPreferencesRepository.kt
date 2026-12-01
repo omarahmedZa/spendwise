@@ -28,6 +28,12 @@ class UserPreferencesRepository @Inject constructor(
 
     fun getCurrencyCode(): String = prefs.getString(KEY_CURRENCY_CODE, DEFAULT_CURRENCY) ?: DEFAULT_CURRENCY
 
+    fun setCurrencyCode(currencyCode: String) {
+        prefs.edit()
+            .putString(KEY_CURRENCY_CODE, currencyCode)
+            .apply()
+    }
+
     fun setOnboardingCompleted(currencyCode: String) {
         prefs.edit()
             .putBoolean(KEY_ONBOARDING_COMPLETED, true)

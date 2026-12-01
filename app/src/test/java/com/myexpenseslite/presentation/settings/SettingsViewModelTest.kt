@@ -18,7 +18,10 @@ import com.myexpenseslite.domain.repository.CategoryRepository
 import com.myexpenseslite.domain.repository.RecurringRuleRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
+import io.mockk.verify
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,6 +33,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -71,17 +75,57 @@ class SettingsViewModelTest {
         assertFalse(state.currencyChangeLocked)
     }
 
+    @Test
+    fun `selecting currency updates prefs and state when unlocked`() = runTest(dispatcher) {
+        val prefs = mockk<UserPreferencesRepository>()
+        every { prefs.getCurrencyCode() } returns "USD"
+        every { prefs.setCurrencyCode(any()) } just runs
+
+        val vm = buildViewModel(userPreferencesRepository = prefs)
+        advanceUntilIdle()
+
+        vm.onCurrencySelect("EUR")
+        advanceUntilIdle()
+
+        verify(exactly = 1) { prefs.setCurrencyCode("EUR") }
+        assertEquals("EUR", vm.uiState.value.currencyCode)
+        assertFalse(vm.uiState.value.currencyChangeLocked)
+    }
+
+    @Test
+    fun `selecting currency is ignored when locked`() = runTest(dispatcher) {
+        val prefs = mockk<UserPreferencesRepository>()
+        every { prefs.getCurrencyCode() } returns "USD"
+        every { prefs.setCurrencyCode(any()) } just runs
+
+        val vm = buildViewModel(
+            accounts = listOf(Account(id = 1L, name = "Main")),
+            userPreferencesRepository = prefs,
+        )
+        advanceUntilIdle()
+
+        vm.onCurrencySelect("EUR")
+        advanceUntilIdle()
+
+        verify(exactly = 0) { prefs.setCurrencyCode(any()) }
+        assertEquals("USD", vm.uiState.value.currencyCode)
+        assertTrue(vm.uiState.value.currencyChangeLocked)
+    }
+
     private fun buildViewModel(
         accounts: List<Account> = emptyList(),
         transactions: List<Transaction> = emptyList(),
         budgets: List<Budget> = emptyList(),
         recurringRules: List<RecurringRule> = emptyList(),
         currencyCode: String = "USD",
+        userPreferencesRepository: UserPreferencesRepository? = null,
     ): SettingsViewModel {
         val context = mockk<Context>(relaxed = true)
         val database = mockk<AppDatabase>(relaxed = true)
-        val prefs = mockk<UserPreferencesRepository>()
-        every { prefs.getCurrencyCode() } returns currencyCode
+        val prefs = userPreferencesRepository ?: mockk<UserPreferencesRepository>().also {
+            every { it.getCurrencyCode() } returns currencyCode
+            every { it.setCurrencyCode(any()) } just runs
+        }
 
         return SettingsViewModel(
             transactionRepository = FakeTransactionRepository(transactions),
