@@ -14,6 +14,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,7 +39,7 @@ import com.myexpenseslite.ui.screens.CategoriesScreen
 import com.myexpenseslite.ui.screens.OnboardingScreen
 import com.myexpenseslite.ui.screens.SettingsScreen
 import com.myexpenseslite.ui.screens.TemplatesScreen
-import com.myexpenseslite.ui.screens.TransactionsHomeScreen
+import com.myexpenseslite.ui.screens.TransactionFormScreen
 import com.myexpenseslite.ui.screens.TransactionsScreen
 
 object Routes {
@@ -151,7 +154,7 @@ fun AppNavGraph(
             val typeArg = backStackEntry.arguments?.getString("type").orEmpty()
             val accountIdArg = backStackEntry.arguments?.getString("accountId").orEmpty().toLongOrNull()
             val initialType = runCatching { TransactionType.valueOf(typeArg) }.getOrNull()
-            TransactionsScreen(
+            TransactionFormScreen(
                 initialType = initialType,
                 initialAccountId = accountIdArg,
             )
@@ -180,7 +183,6 @@ fun AppNavGraph(
 private fun MainShell(
     saved: Boolean,
     onSavedConsumed: () -> Unit,
-    currentAccountId: Long? = null,
     onAddExpense: (Long?) -> Unit,
     onAddTransactionType: (TransactionType, Long?) -> Unit,
     onCategories: () -> Unit,
@@ -193,6 +195,7 @@ private fun MainShell(
         currentDestination?.hierarchy?.any { it.route == tab.destination.route } == true
     }?.destination?.route
     val showFab = selectedRoute == null || selectedRoute == Routes.TRANSACTIONS
+    var currentAccountId by remember { mutableStateOf<Long?>(null) }
 
     Scaffold(
         bottomBar = {
@@ -235,9 +238,10 @@ private fun MainShell(
         ) {
             composable(Routes.ACCOUNTS) { AccountsScreen() }
             composable(Routes.TRANSACTIONS) {
-                TransactionsHomeScreen(
+                TransactionsScreen(
                     saved = saved,
                     onSavedConsumed = onSavedConsumed,
+                    onActiveAccountChanged = { currentAccountId = it },
                 )
             }
             composable(Routes.TEMPLATES) { TemplatesScreen() }

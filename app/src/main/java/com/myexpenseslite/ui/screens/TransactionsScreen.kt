@@ -1,6 +1,8 @@
 package com.myexpenseslite.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,44 +10,308 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.presentation.transaction.TransactionsUiState
 import com.myexpenseslite.presentation.transaction.TransactionsViewModel
+import com.myexpenseslite.ui.components.AccountSummaryDropdown
+import com.myexpenseslite.ui.components.AllTimeTotalsCard
+import com.myexpenseslite.ui.components.MonthNetCard
+import com.myexpenseslite.ui.components.MonthSummaryCard
 import java.time.LocalDate
 
 @Composable
 fun TransactionsScreen(
+    saved: Boolean = false,
+    onSavedConsumed: () -> Unit = {},
+    onActiveAccountChanged: (Long?) -> Unit = {},
+    viewModel: TransactionsViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(state.activeAccountId) {
+        onActiveAccountChanged(state.activeAccountId)
+    }
+    TransactionsSummaryContent(
+        state = state,
+        saved = saved,
+        onSavedConsumed = onSavedConsumed,
+        onSelectScopeAccount = viewModel::selectScopeAccount,
+        onSelectGrandTotal = viewModel::selectGrandTotal,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TransactionsSummaryContent(
+    state: TransactionsUiState,
+    onSelectScopeAccount: (Long) -> Unit,
+    onSelectGrandTotal: () -> Unit,
+    modifier: Modifier = Modifier,
+    saved: Boolean = false,
+    onSavedConsumed: () -> Unit = {},
+) {
+    var showSummaryDropdown by remember { mutableStateOf(false) }
+    var showOverflow by remember { mutableStateOf(false) }
+    var showInfoDialog by remember { mutableStateOf<String?>(null) }
+    var sortNewestFirst by remember { mutableStateOf(true) }
+    var filterQuery by remember { mutableStateOf("") }
+    var showFilter by remember { mutableStateOf(false) }
+
+    val accountsById = state.accounts.associateBy { it.id }
+    val categoriesById = state.categories.associateBy { it.id }
+    val selectedAccountName = when {
+        state.isGrandTotalSelected -> "Grand Total"
+        state.selectedScopeAccountId != null -> accountsById[state.selectedScopeAccountId]?.name ?: "Account"
+        else -> state.accounts.firstOrNull()?.name ?: "No account"
+    }
+
+    val format: (MoneyMinor) -> String = { it.formatPlain() }
+
+    val displayedTransactions = state.scopedTransactions
+        .let { list -> if (sortNewestFirst) list else list.sortedWith(compareBy<Transaction> { it.date }.thenBy { it.id }) }
+        .filter { tx ->
+            if (filterQuery.isBlank()) true
+            else {
+                val cat = tx.categoryId?.let { categoriesById[it]?.displayName() }.orEmpty()
+                val acct = accountsById[tx.accountId]?.name.orEmpty()
+                val note = tx.note.orEmpty()
+                listOf(cat, acct, note, tx.type.name).any { it.contains(filterQuery, ignoreCase = true) }
+            }
+        }
+
+    Column(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (saved) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Saved", color = MaterialTheme.colorScheme.primary)
+                    OutlinedButton(onClick = onSavedConsumed) { Text("Dismiss") }
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box {
+                Row(
+                    modifier = Modifier.clickable { showSummaryDropdown = true }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(selectedAccountName, style = MaterialTheme.typography.titleLarge)
+                    Icon(Icons.Filled.ArrowDropDown, contentDescription = "Account summary")
+                }
+                AccountSummaryDropdown(
+                    expanded = showSummaryDropdown,
+                    onDismissRequest = { showSummaryDropdown = false },
+                    openingBalance = state.openingBalance,
+                    income = state.allTimeIncome,
+                    expenses = state.allTimeExpense,
+                    currentBalance = state.currentBalance,
+                    format = format,
+                )
+            }
+            Row {
+                IconButton(onClick = { showInfoDialog = "pie" }) {
+                    Icon(Icons.Filled.PieChart, contentDescription = "Pie chart")
+                }
+                IconButton(onClick = { showFilter = !showFilter }) {
+                    Icon(Icons.Filled.Search, contentDescription = "Filter or search")
+                }
+                IconButton(onClick = { showInfoDialog = "filter" }) {
+                    Icon(Icons.Filled.FilterList, contentDescription = "Filter")
+                }
+                Box {
+                    IconButton(onClick = { showOverflow = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = "More actions")
+                    }
+                    DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
+                        DropdownMenuItem(text = { Text("Account history graph") }, onClick = { showOverflow = false; showInfoDialog = "graph" })
+                        DropdownMenuItem(text = { Text("Balance / Reconcile account") }, onClick = { showOverflow = false; showInfoDialog = "reconcile" })
+                        DropdownMenuItem(text = { Text(if (sortNewestFirst) "Sort: oldest first" else "Sort: newest first") }, onClick = {
+                            sortNewestFirst = !sortNewestFirst
+                            showOverflow = false
+                        })
+                        DropdownMenuItem(text = { Text("Archive account") }, onClick = { showOverflow = false; showInfoDialog = "archive" })
+                    }
+                }
+            }
+        }
+
+        if (showFilter) {
+            OutlinedTextField(
+                value = filterQuery,
+                onValueChange = { filterQuery = it },
+                label = { Text("Search transactions") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        if (state.showGrandTotal) {
+            val tabs: List<Pair<String, () -> Unit>> = state.accounts.map { acct ->
+                acct.name to { onSelectScopeAccount(acct.id) }
+            } + ("Grand Total" to { onSelectGrandTotal() })
+            val selectedIndex = when {
+                state.isGrandTotalSelected -> tabs.lastIndex
+                else -> state.accounts.indexOfFirst { it.id == state.selectedScopeAccountId }.takeIf { it >= 0 } ?: 0
+            }
+            ScrollableTabRow(selectedTabIndex = selectedIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)), edgePadding = 0.dp) {
+                tabs.forEachIndexed { index, (label, onClick) ->
+                    Tab(
+                        selected = index == selectedIndex,
+                        onClick = onClick,
+                        text = { Text(label, maxLines = 1) },
+                    )
+                }
+            }
+        }
+
+        MonthNetCard(
+            monthIncome = state.monthIncome,
+            monthExpense = state.monthExpense,
+            monthNet = state.monthNet,
+            format = format,
+        )
+
+        MonthSummaryCard(
+            monthStartBalance = state.monthStartBalance,
+            monthExpensesToDate = state.monthExpensesToDate,
+            leftToday = state.leftToday,
+            format = format,
+        )
+
+        AllTimeTotalsCard(
+            income = state.allTimeIncome,
+            expense = state.allTimeExpense,
+            transferred = state.allTimeTransferred,
+            format = format,
+        )
+
+        Text("Transactions", style = MaterialTheme.typography.titleMedium)
+        if (displayedTransactions.isEmpty()) {
+            Text("No transactions for this scope.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            displayedTransactions.forEach { tx ->
+                TransactionSummaryCard(
+                    tx = tx,
+                    accountName = accountsById[tx.accountId]?.name,
+                    categoryName = tx.categoryId?.let { categoriesById[it]?.displayName() },
+                    transferToName = tx.transferToAccountId?.let { accountsById[it]?.name },
+                    format = format,
+                )
+            }
+        }
+    }
+
+    showInfoDialog?.let { kind ->
+        val (title, message) = when (kind) {
+            "pie" -> "Pie chart" to "Pie chart view is planned. Use the totals above for the current scope breakdown."
+            "filter" -> "Filter" to "Use the search field to filter by account, category, note, or type. More filters can be added in a follow-up."
+            "graph" -> "Account history graph" to "Account history graph is planned as a follow-up. Current balance and all-time totals are shown above."
+            "reconcile" -> "Balance / Reconcile" to "To reconcile, add an adjustment transaction so the account balance matches your real-world balance. (Full reconcile dialog is a follow-up.)"
+            "archive" -> "Archive" to "Archive the account from the Accounts tab. Archived accounts can be unarchived later."
+            else -> "Info" to ""
+        }
+        AlertDialog(
+            onDismissRequest = { showInfoDialog = null },
+            confirmButton = { TextButton(onClick = { showInfoDialog = null }) { Text("OK") } },
+            title = { Text(title) },
+            text = { Text(message) },
+        )
+    }
+}
+
+@Composable
+private fun TransactionSummaryCard(
+    tx: Transaction,
+    accountName: String?,
+    categoryName: String?,
+    transferToName: String?,
+    format: (MoneyMinor) -> String,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    text = when (tx.type) {
+                        TransactionType.TRANSFER -> "Transfer"
+                        else -> categoryName ?: tx.type.name
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                val sign = when (tx.type) {
+                    TransactionType.EXPENSE -> "-"
+                    TransactionType.INCOME -> "+"
+                    TransactionType.TRANSFER -> ""
+                }
+                Text("$sign${format(tx.amountMinor)}", style = MaterialTheme.typography.bodyMedium)
+            }
+            Text("${tx.date} • ${accountName ?: "Account ${tx.accountId}"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (tx.type == TransactionType.TRANSFER) {
+                Text("To: ${transferToName ?: tx.transferToAccountId}", style = MaterialTheme.typography.bodySmall)
+            }
+            tx.note?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+}
+
+// --- Form screen kept for TRANSACTION_FORM route ---
+
+@Composable
+fun TransactionFormScreen(
     initialType: TransactionType? = null,
     initialAccountId: Long? = null,
     viewModel: TransactionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    androidx.compose.runtime.LaunchedEffect(initialType, initialAccountId) {
+    LaunchedEffect(initialType, initialAccountId) {
         if (initialType != null) {
             viewModel.startCreate(type = initialType, accountId = initialAccountId)
         }
     }
-    TransactionsContent(
+    TransactionFormContent(
         state = state,
         onTypeChange = viewModel::onTypeChange,
         onAmountChange = viewModel::onAmountChange,
@@ -63,7 +329,7 @@ fun TransactionsScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TransactionsContent(
+fun TransactionFormContent(
     state: TransactionsUiState,
     onTypeChange: (TransactionType) -> Unit,
     onAmountChange: (String) -> Unit,
