@@ -55,17 +55,17 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(transaction: TransactionEntity): Long
 
-    @Query("UPDATE recurring_rules SET lastGeneratedDate = :date WHERE id = :ruleId")
-    suspend fun updateRuleLastGenerated(ruleId: Long, date: LocalDate)
+    @Query("UPDATE templates SET lastGeneratedDate = :date WHERE id = :templateId")
+    suspend fun updateTemplateLastGenerated(templateId: Long, date: LocalDate)
 
     @Transaction
     suspend fun recordGeneratedOccurrence(
         transaction: TransactionEntity,
-        ruleId: Long,
+        templateId: Long,
         scheduledDate: LocalDate,
     ): Boolean {
         val rowId = insertIgnore(transaction)
-        updateRuleLastGenerated(ruleId, scheduledDate)
+        updateTemplateLastGenerated(templateId, scheduledDate)
         return rowId != -1L
     }
 

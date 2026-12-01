@@ -43,13 +43,13 @@ class TransactionRepositoryImpl @Inject constructor(
     override suspend fun upsert(transaction: Transaction): Long =
         transactionDao.insert(transaction.toEntity())
 
-    override suspend fun recordRecurringOccurrence(
+    override suspend fun recordTemplateOccurrence(
         transaction: Transaction,
-        recurringRuleId: Long,
+        templateId: Long,
         scheduledDate: LocalDate,
     ): Boolean = transactionDao.recordGeneratedOccurrence(
         transaction = transaction.toEntity(),
-        ruleId = recurringRuleId,
+        templateId = templateId,
         scheduledDate = scheduledDate,
     )
 

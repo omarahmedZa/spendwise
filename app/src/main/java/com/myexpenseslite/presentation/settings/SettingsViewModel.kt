@@ -15,7 +15,7 @@ import com.myexpenseslite.domain.model.CurrencyCatalog
 import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
-import com.myexpenseslite.domain.repository.RecurringRuleRepository
+import com.myexpenseslite.domain.repository.TemplateRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -36,7 +36,7 @@ class SettingsViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
     private val budgetRepository: BudgetRepository,
-    private val recurringRuleRepository: RecurringRuleRepository,
+    private val templateRepository: TemplateRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val database: AppDatabase,
     @ApplicationContext private val context: Context,
@@ -60,23 +60,22 @@ class SettingsViewModel @Inject constructor(
     private fun observeCurrencyLock() {
         viewModelScope.launch {
             // Currency is locked once any user data exists. Current data sources:
-            // accounts, transactions, budgets, recurring rules. When Templates land (T5),
-            // include TemplateRepository.observeTemplates() in this check as well.
+            // accounts, transactions, budgets, templates.
             combine(
                 accountRepository.observeAccounts(),
                 transactionRepository.observeTransactions(),
                 budgetRepository.observeBudgets(),
-                recurringRuleRepository.observeRecurringRules(),
-            ) { accounts, transactions, budgets, recurringRules ->
-                accounts.isNotEmpty() || transactions.isNotEmpty() || budgets.isNotEmpty() || recurringRules.isNotEmpty()
+                templateRepository.observeTemplates(),
+            ) { accounts, transactions, budgets, templates ->
+                accounts.isNotEmpty() || transactions.isNotEmpty() || budgets.isNotEmpty() || templates.isNotEmpty()
             }.collect { hasData ->
                 _uiState.update {
                     it.copy(
                         currencyCode = userPreferencesRepository.getCurrencyCode(),
                         currencyChangeLocked = hasData,
                         currencyChangeLockReason = if (hasData) {
-                            // Keep this list in sync with the hasData sources above (T5: add templates).
-                            "Currency cannot be changed after accounts, transactions, budgets, or recurring rules exist. " +
+                            // Keep this list in sync with the hasData sources above.
+                            "Currency cannot be changed after accounts, transactions, budgets, or templates exist. " +
                                 "Create a backup and start fresh to use a different currency."
                         } else {
                             null

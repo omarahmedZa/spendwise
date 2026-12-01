@@ -3,12 +3,12 @@ package com.myexpenseslite.di
 import com.myexpenseslite.data.repository.AccountRepositoryImpl
 import com.myexpenseslite.data.repository.BudgetRepositoryImpl
 import com.myexpenseslite.data.repository.CategoryRepositoryImpl
-import com.myexpenseslite.data.repository.RecurringRuleRepositoryImpl
+import com.myexpenseslite.data.repository.TemplateRepositoryImpl
 import com.myexpenseslite.data.repository.TransactionRepositoryImpl
 import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
-import com.myexpenseslite.domain.repository.RecurringRuleRepository
+import com.myexpenseslite.domain.repository.TemplateRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import dagger.Binds
 import dagger.Module
@@ -38,5 +38,5 @@ abstract class AppModule {
 
     @Binds
     @Singleton
-    abstract fun bindRecurringRuleRepository(impl: RecurringRuleRepositoryImpl): RecurringRuleRepository
+    abstract fun bindTemplateRepository(impl: TemplateRepositoryImpl): TemplateRepository
 }

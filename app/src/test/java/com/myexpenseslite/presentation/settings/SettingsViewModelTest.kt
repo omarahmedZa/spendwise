@@ -5,17 +5,16 @@ import com.myexpenseslite.data.local.db.AppDatabase
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.Budget
-import com.myexpenseslite.domain.model.BudgetPeriodType
 import com.myexpenseslite.domain.model.MoneyMinor
-import com.myexpenseslite.domain.model.RecurringRule
-import com.myexpenseslite.domain.model.RecurrenceFrequency
-import com.myexpenseslite.domain.model.RolloverMode
+import com.myexpenseslite.domain.model.Template
+import com.myexpenseslite.domain.model.TemplateDefaultAction
+import com.myexpenseslite.domain.model.TemplateRepeatPlan
 import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
-import com.myexpenseslite.domain.repository.RecurringRuleRepository
+import com.myexpenseslite.domain.repository.TemplateRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import io.mockk.every
 import io.mockk.just
@@ -64,6 +63,28 @@ class SettingsViewModelTest {
         val state = vm.uiState.value
         assertTrue(state.currencyChangeLocked)
         assertTrue(!state.currencyChangeLockReason.isNullOrBlank())
+    }
+
+    @Test
+    fun `currency change is locked when templates exist`() = runTest(dispatcher) {
+        val vm = buildViewModel(
+            templates = listOf(
+                Template(
+                    id = 1L,
+                    title = "Rent",
+                    type = TransactionType.EXPENSE,
+                    amountMinor = MoneyMinor(100_00),
+                    accountId = 1L,
+                    defaultAction = TemplateDefaultAction.SAVE,
+                    repeatPlan = TemplateRepeatPlan.NONE,
+                )
+            ),
+        )
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertTrue(state.currencyChangeLocked)
+        assertTrue(state.currencyChangeLockReason?.contains("templates") == true)
     }
 
     @Test
@@ -116,7 +137,7 @@ class SettingsViewModelTest {
         accounts: List<Account> = emptyList(),
         transactions: List<Transaction> = emptyList(),
         budgets: List<Budget> = emptyList(),
-        recurringRules: List<RecurringRule> = emptyList(),
+        templates: List<Template> = emptyList(),
         currencyCode: String = "USD",
         userPreferencesRepository: UserPreferencesRepository? = null,
     ): SettingsViewModel {
@@ -132,7 +153,7 @@ class SettingsViewModelTest {
             accountRepository = FakeAccountRepository(accounts),
             categoryRepository = FakeCategoryRepository(),
             budgetRepository = FakeBudgetRepository(budgets),
-            recurringRuleRepository = FakeRecurringRuleRepository(recurringRules),
+            templateRepository = FakeTemplateRepository(templates),
             userPreferencesRepository = prefs,
             database = database,
             context = context,
@@ -156,7 +177,7 @@ class SettingsViewModelTest {
         override fun observeTransactionsByCategoryIdsAndDateRange(categoryIds: Set<Long>, start: LocalDate, end: LocalDate): Flow<List<Transaction>> = flowOf(emptyList())
         override fun observeTransactionsForCategoriesInPeriod(categoryIds: Set<Long>, start: LocalDate, end: LocalDate): Flow<List<Transaction>> = flowOf(emptyList())
         override suspend fun upsert(transaction: Transaction): Long = transaction.id
-        override suspend fun recordRecurringOccurrence(transaction: Transaction, recurringRuleId: Long, scheduledDate: LocalDate): Boolean = false
+        override suspend fun recordTemplateOccurrence(transaction: Transaction, templateId: Long, scheduledDate: LocalDate): Boolean = false
         override suspend fun delete(transaction: Transaction) = Unit
     }
 
@@ -178,12 +199,13 @@ class SettingsViewModelTest {
         override suspend fun delete(budget: Budget) = Unit
     }
 
-    private class FakeRecurringRuleRepository(
-        private val rules: List<RecurringRule> = emptyList(),
-    ) : RecurringRuleRepository {
-        override fun observeRecurringRules(): Flow<List<RecurringRule>> = flowOf(rules)
-        override fun observeActiveRecurringRules(): Flow<List<RecurringRule>> = flowOf(rules.filter { it.isActive })
-        override suspend fun upsert(rule: RecurringRule): Long = rule.id
-        override suspend fun delete(rule: RecurringRule) = Unit
+    private class FakeTemplateRepository(
+        private val templates: List<Template> = emptyList(),
+    ) : TemplateRepository {
+        override fun observeTemplates(): Flow<List<Template>> = flowOf(templates)
+        override fun observeActivePeriodicTemplates(): Flow<List<Template>> =
+            flowOf(templates.filter { it.isActive && it.repeatPlan == TemplateRepeatPlan.PERIODIC })
+        override suspend fun upsert(template: Template): Long = template.id
+        override suspend fun delete(template: Template) = Unit
     }
 }

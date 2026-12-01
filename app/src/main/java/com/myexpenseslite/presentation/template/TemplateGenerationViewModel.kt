@@ -1,8 +1,8 @@
-package com.myexpenseslite.presentation.recurring
+package com.myexpenseslite.presentation.template
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.myexpenseslite.domain.usecase.GenerateDueRecurringTransactionsUseCase
+import com.myexpenseslite.domain.usecase.GenerateDueTemplateTransactionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
@@ -11,8 +11,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class RecurringGenerationViewModel @Inject constructor(
-    private val generateDueRecurringTransactionsUseCase: GenerateDueRecurringTransactionsUseCase,
+class TemplateGenerationViewModel @Inject constructor(
+    private val generateDueTemplateTransactionsUseCase: GenerateDueTemplateTransactionsUseCase,
 ) : ViewModel() {
 
     private var generationJob: Job? = null
@@ -21,7 +21,7 @@ class RecurringGenerationViewModel @Inject constructor(
         if (generationJob?.isActive == true) return
         generationJob = viewModelScope.launch {
             try {
-                generateDueRecurringTransactionsUseCase.execute(today)
+                generateDueTemplateTransactionsUseCase.execute(today)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {

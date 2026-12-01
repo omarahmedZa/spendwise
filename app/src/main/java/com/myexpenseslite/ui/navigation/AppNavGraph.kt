@@ -18,7 +18,7 @@ import com.myexpenseslite.ui.screens.BudgetOverviewScreen
 import com.myexpenseslite.ui.screens.CategoriesScreen
 import com.myexpenseslite.ui.screens.DashboardScreen
 import com.myexpenseslite.ui.screens.OnboardingScreen
-import com.myexpenseslite.ui.screens.RecurringRulesScreen
+import com.myexpenseslite.ui.screens.TemplatesScreen
 import com.myexpenseslite.ui.screens.SettingsScreen
 import com.myexpenseslite.ui.screens.TransactionsScreen
 
@@ -29,7 +29,7 @@ object Routes {
     const val ACCOUNTS = "accounts"
     const val CATEGORIES = "categories"
     const val TRANSACTIONS = "transactions"
-    const val RECURRING_RULES = "recurring_rules"
+    const val TEMPLATES = "templates"
     const val BUDGET_OVERVIEW = "budget_overview"
     const val BUDGET_EDITOR = "budget_editor"
     const val BUDGET_EDITOR_EDIT = "budget_editor/{budgetId}"
@@ -67,7 +67,7 @@ fun AppNavGraph(
                 onAccounts = { navController.navigate(Routes.ACCOUNTS) },
                 onCategories = { navController.navigate(Routes.CATEGORIES) },
                 onTransactions = { navController.navigate(Routes.TRANSACTIONS) },
-                onRecurringRules = { navController.navigate(Routes.RECURRING_RULES) },
+                onTemplates = { navController.navigate(Routes.TEMPLATES) },
                 onBudgets = { navController.navigate(Routes.BUDGET_OVERVIEW) },
                 onSettings = { navController.navigate(Routes.SETTINGS) },
                 saved = saved,
@@ -85,7 +85,7 @@ fun AppNavGraph(
         composable(Routes.ACCOUNTS) { AccountsScreen() }
         composable(Routes.CATEGORIES) { CategoriesScreen() }
         composable(Routes.TRANSACTIONS) { TransactionsScreen() }
-        composable(Routes.RECURRING_RULES) { RecurringRulesScreen() }
+        composable(Routes.TEMPLATES) { TemplatesScreen() }
         composable(Routes.SETTINGS) { SettingsScreen() }
         composable(Routes.BUDGET_OVERVIEW) {
             BudgetOverviewScreen(

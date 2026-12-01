@@ -34,7 +34,7 @@ fun DashboardScreen(
     onAccounts: () -> Unit,
     onCategories: () -> Unit,
     onTransactions: () -> Unit,
-    onRecurringRules: () -> Unit,
+    onTemplates: () -> Unit,
     onBudgets: () -> Unit,
     onSettings: () -> Unit,
     saved: Boolean = false,
@@ -54,7 +54,7 @@ fun DashboardScreen(
         onAccounts = onAccounts,
         onCategories = onCategories,
         onTransactions = onTransactions,
-        onRecurringRules = onRecurringRules,
+        onTemplates = onTemplates,
         onBudgets = onBudgets,
         onSettings = onSettings,
         onSavedConsumed = onSavedConsumed,
@@ -69,7 +69,7 @@ fun DashboardContent(
     onAccounts: () -> Unit,
     onCategories: () -> Unit,
     onTransactions: () -> Unit,
-    onRecurringRules: () -> Unit,
+    onTemplates: () -> Unit,
     onBudgets: () -> Unit,
     onSettings: () -> Unit,
     onSavedConsumed: () -> Unit,
@@ -120,7 +120,7 @@ fun DashboardContent(
             OutlinedButton(onClick = onCategories, modifier = Modifier.weight(1f)) { Text("Categories") }
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onRecurringRules, modifier = Modifier.weight(1f)) { Text("Recurring") }
+            OutlinedButton(onClick = onTemplates, modifier = Modifier.weight(1f)) { Text("Templates") }
             OutlinedButton(onClick = onSettings, modifier = Modifier.weight(1f)) { Text("Settings") }
         }
 

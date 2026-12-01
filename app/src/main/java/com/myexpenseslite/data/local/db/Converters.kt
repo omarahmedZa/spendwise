@@ -4,6 +4,8 @@ import androidx.room.TypeConverter
 import com.myexpenseslite.domain.model.BudgetPeriodType
 import com.myexpenseslite.domain.model.RecurrenceFrequency
 import com.myexpenseslite.domain.model.RolloverMode
+import com.myexpenseslite.domain.model.TemplateDefaultAction
+import com.myexpenseslite.domain.model.TemplateRepeatPlan
 import com.myexpenseslite.domain.model.TransactionType
 import java.time.LocalDate
 
@@ -37,4 +39,16 @@ class Converters {
 
     @TypeConverter
     fun recurrenceFrequencyToString(value: RecurrenceFrequency?): String? = value?.name
+
+    @TypeConverter
+    fun fromTemplateDefaultAction(value: String?): TemplateDefaultAction? = value?.let(TemplateDefaultAction::valueOf)
+
+    @TypeConverter
+    fun templateDefaultActionToString(value: TemplateDefaultAction?): String? = value?.name
+
+    @TypeConverter
+    fun fromTemplateRepeatPlan(value: String?): TemplateRepeatPlan? = value?.let(TemplateRepeatPlan::valueOf)
+
+    @TypeConverter
+    fun templateRepeatPlanToString(value: TemplateRepeatPlan?): String? = value?.name
 }

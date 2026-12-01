@@ -12,7 +12,7 @@ import java.time.LocalDate
         Index(value = ["date"]),
         Index(value = ["categoryId"]),
         Index(value = ["accountId"]),
-        Index(value = ["recurringRuleId", "recurringScheduledDate"], unique = true),
+        Index(value = ["templateId", "templateScheduledDate"], unique = true),
     ],
 )
 data class TransactionEntity(
@@ -25,6 +25,6 @@ data class TransactionEntity(
     val categoryId: Long? = null,
     val transferToAccountId: Long? = null,
     val note: String? = null,
-    val recurringRuleId: Long? = null,
-    val recurringScheduledDate: LocalDate? = null,
+    val templateId: Long? = null,
+    val templateScheduledDate: LocalDate? = null,
 )

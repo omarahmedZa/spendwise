@@ -23,7 +23,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.data.backup.RestoreRestartState
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
-import com.myexpenseslite.presentation.recurring.RecurringGenerationViewModel
+import com.myexpenseslite.presentation.template.TemplateGenerationViewModel
 import com.myexpenseslite.ui.navigation.AppNavGraph
 import com.myexpenseslite.ui.theme.SpendwiseTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -32,7 +32,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    private val recurringGenerationViewModel: RecurringGenerationViewModel by viewModels()
+    private val templateGenerationViewModel: TemplateGenerationViewModel by viewModels()
 
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
                     DisposableEffect(lifecycleOwner) {
                         val observer = LifecycleEventObserver { _, event ->
                             if (event == Lifecycle.Event.ON_RESUME) {
-                                recurringGenerationViewModel.generateDue()
+                                templateGenerationViewModel.generateDue()
                             }
                         }
                         lifecycleOwner.lifecycle.addObserver(observer)

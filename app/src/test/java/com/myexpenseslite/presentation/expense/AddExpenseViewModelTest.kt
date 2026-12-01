@@ -310,9 +310,9 @@ class AddExpenseViewModelTest {
             return transaction.id.takeIf { it != 0L } ?: 1L
         }
 
-        override suspend fun recordRecurringOccurrence(
+        override suspend fun recordTemplateOccurrence(
             transaction: Transaction,
-            recurringRuleId: Long,
+            templateId: Long,
             scheduledDate: LocalDate,
         ): Boolean = false
 
