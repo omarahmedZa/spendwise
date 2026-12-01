@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -131,6 +132,14 @@ class TransactionsViewModel(
         }
     }
 
+    fun loadForEdit(transactionId: Long) {
+        if (_uiState.value.editingTransactionId == transactionId) return
+        viewModelScope.launch {
+            val transaction = transactionRepository.observeById(transactionId).firstOrNull() ?: return@launch
+            startEdit(transaction)
+        }
+    }
+
     fun onTypeChange(type: TransactionType) {
         _uiState.update {
             it.copy(
@@ -182,6 +191,7 @@ class TransactionsViewModel(
                         categoryError = null,
                         transferError = null,
                         isSaving = false,
+                        transactionSaved = true,
                     ).withDefaults().validated().recomputed()
                 }
             } catch (_: Throwable) {
@@ -206,6 +216,10 @@ class TransactionsViewModel(
 
     fun consumeActionMessage() {
         _uiState.update { it.copy(actionMessage = null) }
+    }
+
+    fun consumeTransactionSaved() {
+        _uiState.update { it.copy(transactionSaved = false) }
     }
 
     fun consumeActionError() {

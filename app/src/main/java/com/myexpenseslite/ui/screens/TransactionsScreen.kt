@@ -74,6 +74,7 @@ fun TransactionsScreen(
     saved: Boolean = false,
     onSavedConsumed: () -> Unit = {},
     onActiveAccountChanged: (Long?) -> Unit = {},
+    onEditTransaction: (Long) -> Unit = {},
     viewModel: TransactionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -92,6 +93,8 @@ fun TransactionsScreen(
         onUnarchiveActiveAccount = viewModel::onUnarchiveActiveAccount,
         onConsumeActionMessage = viewModel::consumeActionMessage,
         onConsumeActionError = viewModel::consumeActionError,
+        onEditTransaction = onEditTransaction,
+        onDeleteTransaction = viewModel::onDelete,
     )
 }
 
@@ -110,6 +113,8 @@ fun TransactionsSummaryContent(
     onUnarchiveActiveAccount: () -> Unit = {},
     onConsumeActionMessage: () -> Unit = {},
     onConsumeActionError: () -> Unit = {},
+    onEditTransaction: (Long) -> Unit = {},
+    onDeleteTransaction: (Transaction) -> Unit = {},
 ) {
     var showSummaryDropdown by remember { mutableStateOf(false) }
     var showOverflow by remember { mutableStateOf(false) }
@@ -120,6 +125,7 @@ fun TransactionsSummaryContent(
     var sortNewestFirst by remember { mutableStateOf(true) }
     var filterQuery by remember { mutableStateOf("") }
     var showFilter by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<Transaction?>(null) }
 
     LaunchedEffect(state.actionMessage) {
         val message = state.actionMessage
@@ -311,6 +317,8 @@ fun TransactionsSummaryContent(
                         accountName = accountsById[tx.accountId]?.name,
                         transferToName = tx.transferToAccountId?.let { accountsById[it]?.name },
                         format = format,
+                        onEdit = { onEditTransaction(tx.id) },
+                        onDelete = { pendingDelete = tx },
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 }
@@ -430,6 +438,23 @@ fun TransactionsSummaryContent(
             text = { Text(message) },
         )
     }
+
+    pendingDelete?.let { tx ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeleteTransaction(tx)
+                    pendingDelete = null
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+            },
+            title = { Text("Delete transaction") },
+            text = { Text("Delete this ${tx.type.name.lowercase()} of ${format(tx.amountMinor)}? This cannot be undone.") },
+        )
+    }
 }
 
 @Composable
@@ -538,7 +563,10 @@ private fun TransactionRow(
     accountName: String?,
     transferToName: String?,
     format: (MoneyMinor) -> String,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     val color = amountColor(tx.type)
     val sign = when (tx.type) {
         TransactionType.EXPENSE -> "-"
@@ -617,6 +645,25 @@ private fun TransactionRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Box {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(
+                    Icons.Filled.MoreVert,
+                    contentDescription = "Actions for transaction",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("Edit") },
+                    onClick = { menuOpen = false; onEdit() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Delete") },
+                    onClick = { menuOpen = false; onDelete() },
+                )
+            }
+        }
     }
 }
 
@@ -632,11 +679,16 @@ fun TransactionFormScreen(
     initialCategoryId: Long? = null,
     initialTransferToAccountId: Long? = null,
     initialNote: String = "",
+    editTransactionId: Long? = null,
+    onSaved: (() -> Unit)? = null,
     viewModel: TransactionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(initialType, initialAccountId, initialAmountInput, initialCategoryId, initialTransferToAccountId, initialNote) {
-        if (initialType != null) {
+    LaunchedEffect(editTransactionId) {
+        if (editTransactionId != null) viewModel.loadForEdit(editTransactionId)
+    }
+    LaunchedEffect(initialType, initialAccountId, initialAmountInput, initialCategoryId, initialTransferToAccountId, initialNote, editTransactionId) {
+        if (editTransactionId == null && initialType != null) {
             viewModel.startCreate(
                 type = initialType,
                 accountId = initialAccountId,
@@ -645,6 +697,12 @@ fun TransactionFormScreen(
                 transferToAccountId = initialTransferToAccountId,
                 noteInput = initialNote,
             )
+        }
+    }
+    LaunchedEffect(state.transactionSaved) {
+        if (state.transactionSaved) {
+            viewModel.consumeTransactionSaved()
+            onSaved?.invoke()
         }
     }
     TransactionFormContent(

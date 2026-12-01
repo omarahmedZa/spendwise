@@ -57,7 +57,7 @@ object Routes {
     const val CATEGORIES = "categories"
     const val TRANSACTIONS = "transactions"
     const val TRANSACTION_FORM =
-        "transaction_form?type={type}&accountId={accountId}&amount={amount}&categoryId={categoryId}&transferToAccountId={transferToAccountId}&note={note}"
+        "transaction_form?type={type}&accountId={accountId}&amount={amount}&categoryId={categoryId}&transferToAccountId={transferToAccountId}&note={note}&transactionId={transactionId}"
     const val TEMPLATES = "templates"
     const val BUDGET_OVERVIEW = "budget_overview"
     const val BUDGET_EDITOR = "budget_editor"
@@ -76,6 +76,7 @@ object Routes {
         categoryId: Long? = null,
         transferToAccountId: Long? = null,
         note: String? = null,
+        transactionId: Long? = null,
     ): String {
         val typePart = type ?: ""
         val accountPart = accountId?.toString() ?: ""
@@ -83,7 +84,8 @@ object Routes {
         val categoryPart = categoryId?.toString() ?: ""
         val transferPart = transferToAccountId?.toString() ?: ""
         val notePart = java.net.URLEncoder.encode(note ?: "", "UTF-8")
-        return "transaction_form?type=$typePart&accountId=$accountPart&amount=$amountPart&categoryId=$categoryPart&transferToAccountId=$transferPart&note=$notePart"
+        val txIdPart = transactionId?.toString() ?: ""
+        return "transaction_form?type=$typePart&accountId=$accountPart&amount=$amountPart&categoryId=$categoryPart&transferToAccountId=$transferPart&note=$notePart&transactionId=$txIdPart"
     }
 }
 
@@ -141,6 +143,9 @@ fun AppNavGraph(
                 onAddTransactionType = { type, accountId ->
                     navController.navigate(Routes.transactionForm(type.name, accountId))
                 },
+                onEditTransaction = { transactionId ->
+                    navController.navigate(Routes.transactionForm(transactionId = transactionId))
+                },
                 onEditTemplateApply = { req ->
                     navController.navigate(
                         Routes.transactionForm(
@@ -184,6 +189,7 @@ fun AppNavGraph(
                 navArgument("categoryId") { type = NavType.StringType; defaultValue = "" },
                 navArgument("transferToAccountId") { type = NavType.StringType; defaultValue = "" },
                 navArgument("note") { type = NavType.StringType; defaultValue = "" },
+                navArgument("transactionId") { type = NavType.StringType; defaultValue = "" },
             ),
         ) { backStackEntry ->
             val typeArg = backStackEntry.arguments?.getString("type").orEmpty()
@@ -192,6 +198,7 @@ fun AppNavGraph(
             val categoryIdArg = backStackEntry.arguments?.getString("categoryId").orEmpty().toLongOrNull()
             val transferToAccountIdArg = backStackEntry.arguments?.getString("transferToAccountId").orEmpty().toLongOrNull()
             val noteArg = java.net.URLDecoder.decode(backStackEntry.arguments?.getString("note").orEmpty(), "UTF-8")
+            val transactionIdArg = backStackEntry.arguments?.getString("transactionId").orEmpty().toLongOrNull()
             val initialType = runCatching { TransactionType.valueOf(typeArg) }.getOrNull()
             TransactionFormScreen(
                 initialType = initialType,
@@ -200,6 +207,11 @@ fun AppNavGraph(
                 initialCategoryId = categoryIdArg,
                 initialTransferToAccountId = transferToAccountIdArg,
                 initialNote = noteArg,
+                editTransactionId = transactionIdArg,
+                onSaved = {
+                    navController.previousBackStackEntry?.savedStateHandle?.set("expense_saved", true)
+                    navController.popBackStack()
+                },
             )
         }
         composable(Routes.CATEGORIES) {
@@ -230,6 +242,7 @@ private fun MainShell(
     onSavedConsumed: () -> Unit,
     onAddExpense: (Long?) -> Unit,
     onAddTransactionType: (TransactionType, Long?) -> Unit,
+    onEditTransaction: (Long) -> Unit,
     onEditTemplateApply: (TemplateEditApplyRequest) -> Unit,
     onCategories: () -> Unit,
     onBudgets: () -> Unit,
@@ -288,6 +301,7 @@ private fun MainShell(
                     saved = saved,
                     onSavedConsumed = onSavedConsumed,
                     onActiveAccountChanged = { currentAccountId = it },
+                    onEditTransaction = onEditTransaction,
                 )
             }
             composable(Routes.TEMPLATES) { TemplatesScreen(onEditApply = onEditTemplateApply) }

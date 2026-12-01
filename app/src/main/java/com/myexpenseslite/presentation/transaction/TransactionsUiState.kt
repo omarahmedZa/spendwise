@@ -48,4 +48,5 @@ data class TransactionsUiState(
     val isReconciling: Boolean = false,
     val actionMessage: String? = null,
     val actionError: String? = null,
+    val transactionSaved: Boolean = false,
 )

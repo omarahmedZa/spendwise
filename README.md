@@ -5,7 +5,7 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 ## Features
 
 - **Accounts**: Create and manage accounts, view balances, and work from an account-aware Transactions view.
-- **Transactions**: Record expenses, income, and transfers. The Transactions tab has an account header (avatar, balance, search, totals and actions), a centred Total block showing opening balance, income and expenses for the current scope, and a dense transaction list with category icons, `Parent > Child` paths, notes, coloured amounts and dates.
+- **Transactions**: Record expenses, income, and transfers. The Transactions tab has an account header (avatar, balance, search, totals and actions), a centred Total block showing opening balance, income and expenses for the current scope, and a dense transaction list with category icons, `Parent > Child` paths, notes, coloured amounts and dates. Each row has an actions menu to edit or delete the transaction.
 - **Expandable add actions**: A bottom-right expandable FAB provides Add expense, Add income, Add transfer, and Add transaction actions in the current account context.
 - **Budgets**: Category budgets apply across all accounts. Transfers are excluded from expense budgets; expenses count; refunds/negative expenses reduce spent; income is excluded from expense budgets. Parent/subcategory roll-up is preserved. Over-budget conditions warn but never block saving.
 - **Accounts**: Each account row expands to a balance breakdown (opening balance, income, expenses, transfers, current balance) with copy-to-clipboard.
