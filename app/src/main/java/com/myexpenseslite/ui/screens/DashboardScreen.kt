@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.presentation.dashboard.DashboardUiState
 import com.myexpenseslite.presentation.dashboard.DashboardViewModel
@@ -34,7 +36,7 @@ fun DashboardScreen(
     onAccounts: () -> Unit,
     onCategories: () -> Unit,
     onTransactions: () -> Unit,
-    onRecurringRules: () -> Unit,
+    onTemplates: () -> Unit,
     onBudgets: () -> Unit,
     onSettings: () -> Unit,
     saved: Boolean = false,
@@ -54,7 +56,7 @@ fun DashboardScreen(
         onAccounts = onAccounts,
         onCategories = onCategories,
         onTransactions = onTransactions,
-        onRecurringRules = onRecurringRules,
+        onTemplates = onTemplates,
         onBudgets = onBudgets,
         onSettings = onSettings,
         onSavedConsumed = onSavedConsumed,
@@ -69,7 +71,7 @@ fun DashboardContent(
     onAccounts: () -> Unit,
     onCategories: () -> Unit,
     onTransactions: () -> Unit,
-    onRecurringRules: () -> Unit,
+    onTemplates: () -> Unit,
     onBudgets: () -> Unit,
     onSettings: () -> Unit,
     onSavedConsumed: () -> Unit,
@@ -82,7 +84,7 @@ fun DashboardContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("MyExpenses-lite", style = MaterialTheme.typography.headlineSmall)
+        Text("Spendwise", style = MaterialTheme.typography.headlineSmall)
         Text(
             "Dashboard",
             style = MaterialTheme.typography.titleMedium,
@@ -120,7 +122,7 @@ fun DashboardContent(
             OutlinedButton(onClick = onCategories, modifier = Modifier.weight(1f)) { Text("Categories") }
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onRecurringRules, modifier = Modifier.weight(1f)) { Text("Recurring") }
+            OutlinedButton(onClick = onTemplates, modifier = Modifier.weight(1f)) { Text("Templates") }
             OutlinedButton(onClick = onSettings, modifier = Modifier.weight(1f)) { Text("Settings") }
         }
 
@@ -128,11 +130,11 @@ fun DashboardContent(
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "Expenses: ${state.monthExpenseTotal.formatPlain()} ${state.currencyCode}",
+                    "Expenses: ${MoneyFormatter.formatPlain(state.monthExpenseTotal, CurrencyCatalog.get(state.currencyCode))} ${state.currencyCode}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    "Income: ${state.monthIncomeTotal.formatPlain()} ${state.currencyCode}",
+                    "Income: ${MoneyFormatter.formatPlain(state.monthIncomeTotal, CurrencyCatalog.get(state.currencyCode))} ${state.currencyCode}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -147,7 +149,7 @@ fun DashboardContent(
             )
         } else {
             state.budgetItems.take(3).forEach { item ->
-                BudgetStatusSummaryCard(item = item)
+                BudgetStatusSummaryCard(item = item, currencyCode = state.currencyCode)
             }
             if (state.budgetItems.size > 3) {
                 OutlinedButton(onClick = onBudgets, modifier = Modifier.fillMaxWidth()) {
@@ -172,7 +174,7 @@ fun DashboardContent(
                 }
                 Card(
                     modifier = Modifier.fillMaxWidth().semantics {
-                        contentDescription = "${tx.type.name} ${tx.amountMinor.formatPlain()} on ${tx.date}"
+                        contentDescription = "${tx.type.name} ${MoneyFormatter.formatPlain(tx.amountMinor, CurrencyCatalog.get(state.currencyCode))} on ${tx.date}"
                     },
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -182,7 +184,7 @@ fun DashboardContent(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             Text(
-                                text = "$sign${tx.amountMinor.formatPlain()}",
+                                text = "$sign${MoneyFormatter.formatPlain(tx.amountMinor, CurrencyCatalog.get(state.currencyCode))}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (tx.type == TransactionType.EXPENSE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                             )

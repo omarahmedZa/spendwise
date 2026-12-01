@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.domain.model.Account
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.presentation.account.AccountsUiState
 import com.myexpenseslite.presentation.account.AccountsViewModel
 
@@ -75,7 +77,7 @@ fun AccountsContent(
                         text = if (account.isArchived) "${account.name} (Archived)" else account.name,
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    Text("Initial: ${account.initialBalanceMinor.formatPlain()}")
+                    Text("Initial: ${MoneyFormatter.formatPlain(account.initialBalanceMinor, CurrencyCatalog.get(state.currencyCode))}")
                     if (account.isArchived) {
                         Text("Archived — hidden from new-entry pickers", style = MaterialTheme.typography.bodySmall)
                     }

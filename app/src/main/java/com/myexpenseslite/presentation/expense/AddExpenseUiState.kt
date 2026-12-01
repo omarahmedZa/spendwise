@@ -20,6 +20,7 @@ data class AddExpenseUiState(
     val primaryImpact: BudgetImpact? = null,
     val secondaryParentImpact: BudgetImpact? = null,
     val overBudgetWarning: String? = null,
+    val currencyCode: String = "USD",
     val canSave: Boolean = false,
     val isSaving: Boolean = false,
     val saveCompleted: Boolean = false,

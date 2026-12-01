@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.myexpenseslite.domain.model.CurrencyCatalog
 import com.myexpenseslite.presentation.onboarding.OnboardingUiState
 import com.myexpenseslite.presentation.onboarding.OnboardingViewModel
 
@@ -47,6 +48,7 @@ fun OnboardingScreen(
     OnboardingContent(
         state = state,
         onCurrencySelect = viewModel::onCurrencySelect,
+        onCurrencySearchQueryChange = viewModel::onCurrencySearchQueryChange,
         onAccountNameChange = viewModel::onAccountNameChange,
         onStarterCategoryChange = viewModel::onStarterCategoryChange,
         onRemoveStarterCategory = viewModel::onRemoveStarterCategory,
@@ -61,6 +63,7 @@ fun OnboardingScreen(
 fun OnboardingContent(
     state: OnboardingUiState,
     onCurrencySelect: (String) -> Unit,
+    onCurrencySearchQueryChange: (String) -> Unit,
     onAccountNameChange: (String) -> Unit,
     onStarterCategoryChange: (Int, String) -> Unit,
     onRemoveStarterCategory: (Int) -> Unit,
@@ -78,7 +81,7 @@ fun OnboardingContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Welcome to MyExpenses-lite", style = MaterialTheme.typography.headlineSmall)
+        Text("Welcome to Spendwise", style = MaterialTheme.typography.headlineSmall)
         Text(
             "Set up your currency, default account, and starter categories to get started.",
             style = MaterialTheme.typography.bodyMedium,
@@ -86,30 +89,41 @@ fun OnboardingContent(
         )
 
         Text("Currency", style = MaterialTheme.typography.titleMedium)
+        val selectedCurrency = CurrencyCatalog.get(state.currencyCode)
+        val currencyLabel = "${selectedCurrency.code} - ${selectedCurrency.displayName}"
         ExposedDropdownMenuBox(
             expanded = currencyExpanded,
-            onExpandedChange = { currencyExpanded = !currencyExpanded },
+            onExpandedChange = { expanded ->
+                currencyExpanded = expanded
+                if (expanded) onCurrencySearchQueryChange("")
+            },
         ) {
             OutlinedTextField(
-                value = state.currencyCode,
-                onValueChange = {},
-                readOnly = true,
+                value = if (currencyExpanded) state.currencySearchQuery else currencyLabel,
+                onValueChange = { if (currencyExpanded) onCurrencySearchQueryChange(it) },
+                readOnly = !currencyExpanded,
                 label = { Text("Currency") },
+                placeholder = { if (currencyExpanded) Text("Search by code or name") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = currencyExpanded) },
                 modifier = Modifier
-                    .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                    .menuAnchor(if (currencyExpanded) MenuAnchorType.PrimaryEditable else MenuAnchorType.PrimaryNotEditable)
                     .fillMaxWidth()
                     .semantics { contentDescription = "Currency selection" },
+                singleLine = true,
             )
             ExposedDropdownMenu(
                 expanded = currencyExpanded,
-                onDismissRequest = { currencyExpanded = false },
+                onDismissRequest = {
+                    currencyExpanded = false
+                    onCurrencySearchQueryChange("")
+                },
             ) {
-                state.availableCurrencies.forEach { code ->
+                state.availableCurrencies.forEach { currency ->
                     DropdownMenuItem(
-                        text = { Text(code) },
+                        text = { Text("${currency.code} - ${currency.displayName} (${currency.symbol})") },
                         onClick = {
-                            onCurrencySelect(code)
+                            onCurrencySelect(currency.code)
+                            onCurrencySearchQueryChange("")
                             currencyExpanded = false
                         },
                     )

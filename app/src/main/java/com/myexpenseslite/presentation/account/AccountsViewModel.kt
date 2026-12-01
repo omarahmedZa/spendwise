@@ -2,7 +2,10 @@ package com.myexpenseslite.presentation.account
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.repository.AccountRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,9 +20,18 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class AccountsViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(AccountsUiState())
+    private val currencyCode: String = userPreferencesRepository.getCurrencyCode()
+    private val fractionDigits: Int = CurrencyCatalog.get(currencyCode).fractionDigits
+
+    private val _uiState = MutableStateFlow(
+        AccountsUiState(
+            currencyCode = currencyCode,
+            initialBalanceInput = MoneyFormatter.formatPlain(MoneyMinor.ZERO, CurrencyCatalog.get(currencyCode)),
+        ),
+    )
     val uiState: StateFlow<AccountsUiState> = _uiState.asStateFlow()
 
     init {
@@ -35,7 +47,7 @@ class AccountsViewModel @Inject constructor(
             it.copy(
                 editingAccountId = null,
                 nameInput = "",
-                initialBalanceInput = "0.00",
+                initialBalanceInput = MoneyFormatter.formatPlain(MoneyMinor.ZERO, CurrencyCatalog.get(currencyCode)),
                 nameError = null,
                 balanceError = null,
             ).validated()
@@ -47,7 +59,7 @@ class AccountsViewModel @Inject constructor(
             it.copy(
                 editingAccountId = account.id,
                 nameInput = account.name,
-                initialBalanceInput = account.initialBalanceMinor.formatPlain(),
+                initialBalanceInput = MoneyFormatter.formatPlain(account.initialBalanceMinor, CurrencyCatalog.get(currencyCode)),
                 nameError = null,
                 balanceError = null,
             ).validated()
@@ -84,7 +96,7 @@ class AccountsViewModel @Inject constructor(
                         isSaving = false,
                         editingAccountId = null,
                         nameInput = "",
-                        initialBalanceInput = "0.00",
+                        initialBalanceInput = MoneyFormatter.formatPlain(MoneyMinor.ZERO, CurrencyCatalog.get(currencyCode)),
                         nameError = null,
                         balanceError = null,
                     ).validated()
@@ -124,21 +136,6 @@ class AccountsViewModel @Inject constructor(
         )
     }
 
-    private fun parseAmount(input: String): MoneyMinor? {
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) return null
-        val negative = trimmed.startsWith("-")
-        val raw = if (negative) trimmed.drop(1) else trimmed
-        val match = Regex("""^(\d+)(?:\.(\d{0,2}))?$""").matchEntire(raw) ?: return null
-        val whole = match.groupValues[1].toLongOrNull() ?: return null
-        val fracPart = match.groupValues[2]
-        val frac = when (fracPart.length) {
-            0 -> 0L
-            1 -> (fracPart.toLongOrNull() ?: return null) * 10
-            2 -> fracPart.toLongOrNull() ?: return null
-            else -> return null
-        }
-        val cents = whole * 100 + frac
-        return MoneyMinor(if (negative) -cents else cents)
-    }
+    private fun parseAmount(input: String): MoneyMinor? =
+        MoneyFormatter.parseToMinor(input, fractionDigits)
 }

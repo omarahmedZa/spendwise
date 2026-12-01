@@ -1,5 +1,7 @@
 package com.myexpenseslite.presentation.transaction
 
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
+import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.Budget
 import com.myexpenseslite.domain.model.BudgetPeriodType
 import com.myexpenseslite.domain.model.Category
@@ -7,24 +9,52 @@ import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.RolloverMode
 import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
+import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import com.myexpenseslite.domain.service.BudgetCalculator
 import com.myexpenseslite.domain.usecase.ObserveBudgetOverviewUseCase
+import io.mockk.every
+import io.mockk.mockk
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TransactionsViewModelTest {
 
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
     @Test
-    fun `editing transaction date moves it out of period and recomputes summary`() = runTest {
+    fun `editing transaction date moves it out of period and recomputes summary`() = runTest(dispatcher) {
         val foodCategoryId = 1L
         val foodBudgetId = 10L
         val accountId = 1L
@@ -67,6 +97,287 @@ class TransactionsViewModelTest {
         assertEquals(MoneyMinor(0), summary.spentMinor)
     }
 
+    @Test
+    fun `month net is this month income minus expense`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash")
+        val txs = listOf(
+            Transaction(id = 1, type = TransactionType.INCOME, amountMinor = MoneyMinor(500_00), date = LocalDate.of(2026, 12, 1), accountId = 1L, categoryId = 1L),
+            Transaction(id = 2, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(120_00), date = LocalDate.of(2026, 12, 2), accountId = 1L, categoryId = 1L),
+            Transaction(id = 3, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(30_00), date = LocalDate.of(2026, 11, 30), accountId = 1L, categoryId = 1L),
+        )
+        val vm = buildViewModel(
+            accounts = listOf(a1),
+            transactions = txs,
+            today = LocalDate.of(2026, 12, 15),
+        )
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(MoneyMinor(500_00), state.monthIncome)
+        assertEquals(MoneyMinor(120_00), state.monthExpense)
+        assertEquals(MoneyMinor(380_00), state.monthNet)
+    }
+
+    @Test
+    fun `all-time totals by scope include transfers out and grand total aggregates all accounts`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", initialBalanceMinor = MoneyMinor(100_00))
+        val a2 = Account(id = 2L, name = "Bank", initialBalanceMinor = MoneyMinor(200_00))
+        val txs = listOf(
+            Transaction(id = 1, type = TransactionType.INCOME, amountMinor = MoneyMinor(1000_00), date = LocalDate.of(2026, 1, 1), accountId = 1L, categoryId = 1L),
+            Transaction(id = 2, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(50_00), date = LocalDate.of(2026, 1, 2), accountId = 1L, categoryId = 1L),
+            Transaction(id = 3, type = TransactionType.TRANSFER, amountMinor = MoneyMinor(25_00), date = LocalDate.of(2026, 1, 3), accountId = 1L, transferToAccountId = 2L),
+            Transaction(id = 4, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(70_00), date = LocalDate.of(2026, 1, 4), accountId = 2L, categoryId = 1L),
+        )
+        val vm = buildViewModel(
+            accounts = listOf(a1, a2),
+            transactions = txs,
+            today = LocalDate.of(2026, 12, 15),
+        )
+        advanceUntilIdle()
+
+        // default scope is first real account (a1) when multi-account? or Grand Total? We'll assert explicit selection.
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        var state = vm.uiState.value
+        assertEquals(MoneyMinor(1000_00), state.allTimeIncome)
+        assertEquals(MoneyMinor(50_00), state.allTimeExpense)
+        assertEquals(MoneyMinor(25_00), state.allTimeTransferred)
+
+        vm.selectGrandTotal()
+        advanceUntilIdle()
+        state = vm.uiState.value
+        assertTrue(state.isGrandTotalSelected)
+        assertEquals(MoneyMinor(1000_00), state.allTimeIncome)
+        assertEquals(MoneyMinor(120_00), state.allTimeExpense)
+        assertEquals(MoneyMinor(25_00), state.allTimeTransferred)
+    }
+
+    @Test
+    fun `month summary uses opening balance pre-month deltas and expenses through today`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", initialBalanceMinor = MoneyMinor(100_00))
+        val a2 = Account(id = 2L, name = "Bank", initialBalanceMinor = MoneyMinor(200_00))
+        val txs = listOf(
+            // before month start: affect monthStartBalance
+            Transaction(id = 1, type = TransactionType.INCOME, amountMinor = MoneyMinor(50_00), date = LocalDate.of(2026, 11, 20), accountId = 1L, categoryId = 1L),
+            Transaction(id = 2, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(20_00), date = LocalDate.of(2026, 11, 21), accountId = 1L, categoryId = 1L),
+            Transaction(id = 3, type = TransactionType.TRANSFER, amountMinor = MoneyMinor(10_00), date = LocalDate.of(2026, 11, 22), accountId = 1L, transferToAccountId = 2L),
+            Transaction(id = 4, type = TransactionType.TRANSFER, amountMinor = MoneyMinor(5_00), date = LocalDate.of(2026, 11, 23), accountId = 2L, transferToAccountId = 1L),
+            // in month, before/after today
+            Transaction(id = 5, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(30_00), date = LocalDate.of(2026, 12, 10), accountId = 1L, categoryId = 1L),
+            Transaction(id = 6, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(40_00), date = LocalDate.of(2026, 12, 20), accountId = 1L, categoryId = 1L),
+            // noise in other account should not affect a1 scope
+            Transaction(id = 7, type = TransactionType.EXPENSE, amountMinor = MoneyMinor(999_00), date = LocalDate.of(2026, 12, 5), accountId = 2L, categoryId = 1L),
+        )
+        val vm = buildViewModel(
+            accounts = listOf(a1, a2),
+            transactions = txs,
+            today = LocalDate.of(2026, 12, 15),
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        val state = vm.uiState.value
+
+        // monthStart = initial(100) + income(50) - expense(20) - transferOut(10) + transferIn(5) = 125
+        assertEquals(MoneyMinor(125_00), state.monthStartBalance)
+        // expenses so far this month (through today=15): 30 only, 40 is after today, 999 is other account
+        assertEquals(MoneyMinor(30_00), state.monthExpensesToDate)
+        // left today = monthStartBalance - monthExpensesToDate
+        assertEquals(MoneyMinor(95_00), state.leftToday)
+    }
+
+    @Test
+    fun `account tabs include grand total when multiple accounts and fab uses active account`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash")
+        val a2 = Account(id = 2L, name = "Bank")
+        val vm = buildViewModel(
+            accounts = listOf(a1, a2),
+            transactions = emptyList(),
+            today = LocalDate.of(2026, 12, 15),
+        )
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertTrue(state.showGrandTotal)
+        assertEquals(1L, state.activeAccountId)
+
+        vm.selectScopeAccount(2L)
+        advanceUntilIdle()
+        assertEquals(2L, vm.uiState.value.activeAccountId)
+        assertFalse(vm.uiState.value.isGrandTotalSelected)
+
+        vm.selectGrandTotal()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.isGrandTotalSelected)
+        // FAB should still target a real account
+        assertEquals(2L, vm.uiState.value.activeAccountId)
+    }
+
+    @Test
+    fun `reconcile saves income adjustment when target is above current balance`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", initialBalanceMinor = MoneyMinor(100_00))
+        val txRepo = FakeTransactionRepository(emptyList())
+        val vm = buildViewModel(
+            accounts = listOf(a1),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            transactionRepository = txRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        vm.onReconcile("150.00")
+        advanceUntilIdle()
+
+        val saved = txRepo.observeTransactions().first()
+        assertEquals(1, saved.size)
+        val adj = saved.single()
+        assertEquals(TransactionType.INCOME, adj.type)
+        assertEquals(MoneyMinor(50_00), adj.amountMinor)
+        assertEquals(1L, adj.accountId)
+        assertNull(adj.categoryId)
+        assertEquals("Balance adjustment (reconciliation)", adj.note)
+        assertEquals(LocalDate.of(2026, 12, 15), adj.date)
+        assertEquals("Account reconciled.", vm.uiState.value.actionMessage)
+        assertNull(vm.uiState.value.reconcileError)
+    }
+
+    @Test
+    fun `reconcile saves expense adjustment when target is below current balance`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", initialBalanceMinor = MoneyMinor(100_00))
+        val txRepo = FakeTransactionRepository(emptyList())
+        val vm = buildViewModel(
+            accounts = listOf(a1),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            transactionRepository = txRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        vm.onReconcile("80.00")
+        advanceUntilIdle()
+
+        val saved = txRepo.observeTransactions().first()
+        assertEquals(1, saved.size)
+        val adj = saved.single()
+        assertEquals(TransactionType.EXPENSE, adj.type)
+        assertEquals(MoneyMinor(20_00), adj.amountMinor)
+        assertEquals(1L, adj.accountId)
+        assertNull(adj.categoryId)
+        assertNull(adj.transferToAccountId)
+    }
+
+    @Test
+    fun `reconcile reports already balanced and does not save transaction`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", initialBalanceMinor = MoneyMinor(100_00))
+        val txRepo = FakeTransactionRepository(emptyList())
+        val vm = buildViewModel(
+            accounts = listOf(a1),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            transactionRepository = txRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        vm.onReconcile("100.00")
+        advanceUntilIdle()
+
+        assertTrue(txRepo.observeTransactions().first().isEmpty())
+        assertEquals("Account is already balanced.", vm.uiState.value.actionMessage)
+        assertNull(vm.uiState.value.reconcileError)
+    }
+
+    @Test
+    fun `reconcile rejects grand total scope`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash")
+        val a2 = Account(id = 2L, name = "Bank")
+        val txRepo = FakeTransactionRepository(emptyList())
+        val vm = buildViewModel(
+            accounts = listOf(a1, a2),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            transactionRepository = txRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectGrandTotal()
+        advanceUntilIdle()
+        vm.onReconcile("100.00")
+        advanceUntilIdle()
+
+        assertTrue(txRepo.observeTransactions().first().isEmpty())
+        assertEquals("Select a specific account to reconcile.", vm.uiState.value.reconcileError)
+    }
+
+    @Test
+    fun `archive active account updates account and reports success`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", isArchived = false)
+        val accountRepo = FakeAccountRepository(listOf(a1))
+        val vm = buildViewModel(
+            accounts = listOf(a1),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            accountRepository = accountRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        vm.onArchiveActiveAccount()
+        advanceUntilIdle()
+
+        val archived = accountRepo.observeAccounts().first().single { it.id == 1L }
+        assertTrue(archived.isArchived)
+        assertEquals("Account archived.", vm.uiState.value.actionMessage)
+    }
+
+    @Test
+    fun `unarchive active account updates account and reports success`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", isArchived = true)
+        val accountRepo = FakeAccountRepository(listOf(a1))
+        val vm = buildViewModel(
+            accounts = listOf(a1),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            accountRepository = accountRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        vm.onUnarchiveActiveAccount()
+        advanceUntilIdle()
+
+        val unarchived = accountRepo.observeAccounts().first().single { it.id == 1L }
+        assertFalse(unarchived.isArchived)
+        assertEquals("Account unarchived.", vm.uiState.value.actionMessage)
+    }
+
+    private fun buildViewModel(
+        accounts: List<Account> = emptyList(),
+        transactions: List<Transaction> = emptyList(),
+        categories: List<Category> = listOf(Category(id = 1L, name = "Food")),
+        today: LocalDate = LocalDate.of(2026, 12, 15),
+        transactionRepository: FakeTransactionRepository = FakeTransactionRepository(transactions),
+        accountRepository: FakeAccountRepository = FakeAccountRepository(accounts),
+    ): TransactionsViewModel {
+        val prefs = mockk<UserPreferencesRepository>()
+        every { prefs.getCurrencyCode() } returns "USD"
+        return TransactionsViewModel(
+            transactionRepository = transactionRepository,
+            accountRepository = accountRepository,
+            categoryRepository = FakeCategoryRepository(categories),
+            userPreferencesRepository = prefs,
+            today = { today },
+        )
+    }
+
     private class FakeCategoryRepository(categories: List<Category>) : CategoryRepository {
         private val byId = categories.associateBy { it.id }
         override fun observeCategories(): Flow<List<Category>> =
@@ -95,6 +406,23 @@ class TransactionsViewModelTest {
         }
     }
 
+    private class FakeAccountRepository(
+        accounts: List<Account> = emptyList(),
+    ) : AccountRepository {
+        private val state = MutableStateFlow(accounts)
+        override fun observeAccounts(): Flow<List<Account>> = state
+        override fun observeAccount(id: Long): Flow<Account?> = state.map { it.firstOrNull { a -> a.id == id } }
+        override suspend fun upsert(account: Account): Long {
+            val id = if (account.id == 0L) (state.value.maxOfOrNull { it.id } ?: 0L) + 1 else account.id
+            val saved = account.copy(id = id)
+            state.value = state.value.filterNot { it.id == id } + saved
+            return id
+        }
+        override suspend fun delete(account: Account) {
+            state.value = state.value.filterNot { it.id == account.id }
+        }
+    }
+
     private class FakeTransactionRepository(initial: List<Transaction>) : TransactionRepository {
         private val state = MutableStateFlow(initial)
         override fun observeById(id: Long): Flow<Transaction?> =
@@ -120,13 +448,13 @@ class TransactionsViewModelTest {
             state.value = state.value.filterNot { it.id == id } + saved
             return id
         }
-        override suspend fun recordRecurringOccurrence(
+        override suspend fun recordTemplateOccurrence(
             transaction: Transaction,
-            recurringRuleId: Long,
+            templateId: Long,
             scheduledDate: LocalDate,
         ): Boolean {
             val exists = state.value.any {
-                it.recurringRuleId == recurringRuleId && it.recurringScheduledDate == scheduledDate
+                it.templateId == templateId && it.templateScheduledDate == scheduledDate
             }
             if (!exists) upsert(transaction)
             return !exists

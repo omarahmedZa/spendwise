@@ -1,5 +1,6 @@
 package com.myexpenseslite.presentation.expense
 
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.Budget
 import com.myexpenseslite.domain.model.BudgetPeriodType
@@ -14,6 +15,8 @@ import com.myexpenseslite.domain.repository.TransactionRepository
 import com.myexpenseslite.domain.service.BudgetCalculator
 import com.myexpenseslite.domain.usecase.GetApplicableBudgetsUseCase
 import com.myexpenseslite.domain.usecase.SaveTransactionUseCase
+import io.mockk.every
+import io.mockk.mockk
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -189,6 +192,36 @@ class AddExpenseViewModelTest {
         assertNull(state.primaryImpact)
     }
 
+    @Test
+    fun `initial account id is applied when provided`() = runTest(dispatcher) {
+        val accounts = listOf(
+            Account(id = 1L, name = "Cash"),
+            Account(id = 2L, name = "Bank"),
+        )
+        val localVm = buildViewModel(accounts = accounts)
+        advanceUntilIdle()
+        assertEquals(1L, localVm.uiState.value.selectedAccountId)
+
+        localVm.setInitialAccountId(2L)
+        advanceUntilIdle()
+        assertEquals(2L, localVm.uiState.value.selectedAccountId)
+    }
+
+    @Test
+    fun `null initial account keeps default first active account`() = runTest(dispatcher) {
+        val accounts = listOf(
+            Account(id = 1L, name = "Cash"),
+            Account(id = 2L, name = "Bank"),
+        )
+        val localVm = buildViewModel(accounts = accounts)
+        advanceUntilIdle()
+        assertEquals(1L, localVm.uiState.value.selectedAccountId)
+
+        localVm.setInitialAccountId(null)
+        advanceUntilIdle()
+        assertEquals(1L, localVm.uiState.value.selectedAccountId)
+    }
+
     private fun buildViewModel(
         accounts: List<Account> = listOf(Account(id = accountId, name = "Cash")),
         budgets: List<Budget> = listOf(
@@ -202,6 +235,7 @@ class AddExpenseViewModelTest {
             ),
         ),
         transactionRepository: FakeTransactionRepository = FakeTransactionRepository(),
+        currencyCode: String = "USD",
     ): AddExpenseViewModel {
         val food = Category(id = foodId, name = "Food", parentId = null)
         val groceries = Category(id = groceriesId, name = "Groceries", parentId = foodId)
@@ -220,12 +254,15 @@ class AddExpenseViewModelTest {
             budgetCalculator = BudgetCalculator(),
         )
         val saveTransactionUseCase = SaveTransactionUseCase(transactionRepository)
+        val prefs = mockk<UserPreferencesRepository>()
+        every { prefs.getCurrencyCode() } returns currencyCode
 
         return AddExpenseViewModel(
             getApplicableBudgetsUseCase = getApplicableBudgetsUseCase,
             saveTransactionUseCase = saveTransactionUseCase,
             accountRepository = accountRepository,
             categoryRepository = categoryRepository,
+            userPreferencesRepository = prefs,
             today = { today },
         )
     }
@@ -310,9 +347,9 @@ class AddExpenseViewModelTest {
             return transaction.id.takeIf { it != 0L } ?: 1L
         }
 
-        override suspend fun recordRecurringOccurrence(
+        override suspend fun recordTemplateOccurrence(
             transaction: Transaction,
-            recurringRuleId: Long,
+            templateId: Long,
             scheduledDate: LocalDate,
         ): Boolean = false
 

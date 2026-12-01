@@ -11,19 +11,55 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = SpendwisePrimaryDark,
+    onPrimary = SpendwiseOnPrimaryDark,
+    primaryContainer = SpendwisePrimaryContainerDark,
+    onPrimaryContainer = SpendwiseOnPrimaryContainerDark,
+    secondary = SpendwiseSecondaryDark,
+    onSecondary = SpendwiseOnSecondaryDark,
+    secondaryContainer = SpendwiseSecondaryContainerDark,
+    onSecondaryContainer = SpendwiseOnSecondaryContainerDark,
+    tertiary = SpendwiseTertiaryDark,
+    onTertiary = SpendwiseOnTertiaryDark,
+    tertiaryContainer = SpendwiseTertiaryContainerDark,
+    onTertiaryContainer = SpendwiseOnTertiaryContainerDark,
+    background = SpendwiseBackgroundDark,
+    onBackground = SpendwiseOnBackgroundDark,
+    surface = SpendwiseSurfaceDark,
+    onSurface = SpendwiseOnSurfaceDark,
+    surfaceVariant = SpendwiseSurfaceVariantDark,
+    onSurfaceVariant = SpendwiseOnSurfaceVariantDark,
+    outline = SpendwiseOutlineDark,
+    error = SpendwiseErrorDark,
+    onError = SpendwiseOnErrorDark,
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
+    primary = SpendwisePrimaryLight,
+    onPrimary = SpendwiseOnPrimaryLight,
+    primaryContainer = SpendwisePrimaryContainerLight,
+    onPrimaryContainer = SpendwiseOnPrimaryContainerLight,
+    secondary = SpendwiseSecondaryLight,
+    onSecondary = SpendwiseOnSecondaryLight,
+    secondaryContainer = SpendwiseSecondaryContainerLight,
+    onSecondaryContainer = SpendwiseOnSecondaryContainerLight,
+    tertiary = SpendwiseTertiaryLight,
+    onTertiary = SpendwiseOnTertiaryLight,
+    tertiaryContainer = SpendwiseTertiaryContainerLight,
+    onTertiaryContainer = SpendwiseOnTertiaryContainerLight,
+    background = SpendwiseBackgroundLight,
+    onBackground = SpendwiseOnBackgroundLight,
+    surface = SpendwiseSurfaceLight,
+    onSurface = SpendwiseOnSurfaceLight,
+    surfaceVariant = SpendwiseSurfaceVariantLight,
+    onSurfaceVariant = SpendwiseOnSurfaceVariantLight,
+    outline = SpendwiseOutlineLight,
+    error = SpendwiseErrorLight,
+    onError = SpendwiseOnErrorLight,
 )
 
 @Composable
-fun MyExpensesLiteTheme(
+fun SpendwiseTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
@@ -40,7 +76,7 @@ fun MyExpensesLiteTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
+        typography = SpendwiseTypography,
         content = content
     )
 }

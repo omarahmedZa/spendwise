@@ -11,8 +11,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,11 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.myexpenseslite.domain.model.CurrencyCatalog
 import com.myexpenseslite.presentation.settings.SettingsUiState
 import com.myexpenseslite.presentation.settings.SettingsViewModel
 
 @Composable
 fun SettingsScreen(
+    onCategories: () -> Unit = {},
+    onBudgets: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -70,29 +79,95 @@ fun SettingsScreen(
 
     SettingsContent(
         state = state,
+        onCurrencySelect = viewModel::onCurrencySelect,
+        onCurrencySearchQueryChange = viewModel::onCurrencySearchQueryChange,
         onExportCsv = { exportLauncher.launch("myexpenses-export.csv") },
         onCreateBackup = { backupLauncher.launch("myexpenses-backup.zip") },
         onRestoreBackup = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
         onDismissMessage = viewModel::clearMessage,
         onRestartApp = viewModel::restartApp,
+        onCategories = onCategories,
+        onBudgets = onBudgets,
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsContent(
     state: SettingsUiState,
+    onCurrencySelect: (String) -> Unit,
+    onCurrencySearchQueryChange: (String) -> Unit,
     onExportCsv: () -> Unit,
     onCreateBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
     onDismissMessage: () -> Unit,
     onRestartApp: () -> Unit,
+    onCategories: () -> Unit = {},
+    onBudgets: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    var currencyExpanded by remember { mutableStateOf(false) }
+
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Settings", style = MaterialTheme.typography.headlineSmall)
+
+        Text("Currency", style = MaterialTheme.typography.titleMedium)
+        val selectedCurrency = CurrencyCatalog.get(state.currencyCode)
+        val currencyLabel = "${selectedCurrency.code} - ${selectedCurrency.displayName} (${selectedCurrency.symbol})"
+        if (state.currencyChangeLocked) {
+            Text(currencyLabel, style = MaterialTheme.typography.bodyLarge)
+            state.currencyChangeLockReason?.let { reason ->
+                Text(
+                    reason,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            ExposedDropdownMenuBox(
+                expanded = currencyExpanded,
+                onExpandedChange = { expanded ->
+                    currencyExpanded = expanded
+                    if (expanded) onCurrencySearchQueryChange("")
+                },
+            ) {
+                OutlinedTextField(
+                    value = if (currencyExpanded) state.currencySearchQuery else currencyLabel,
+                    onValueChange = { if (currencyExpanded) onCurrencySearchQueryChange(it) },
+                    readOnly = !currencyExpanded,
+                    label = { Text("Currency") },
+                    placeholder = { if (currencyExpanded) Text("Search by code or name") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = currencyExpanded) },
+                    modifier = Modifier
+                        .menuAnchor(
+                            if (currencyExpanded) MenuAnchorType.PrimaryEditable else MenuAnchorType.PrimaryNotEditable
+                        )
+                        .fillMaxWidth(),
+                    singleLine = true,
+                )
+                ExposedDropdownMenu(
+                    expanded = currencyExpanded,
+                    onDismissRequest = {
+                        currencyExpanded = false
+                        onCurrencySearchQueryChange("")
+                    },
+                ) {
+                    state.availableCurrencies.forEach { currency ->
+                        DropdownMenuItem(
+                            text = { Text("${currency.code} - ${currency.displayName} (${currency.symbol})") },
+                            onClick = {
+                                onCurrencySelect(currency.code)
+                                onCurrencySearchQueryChange("")
+                                currencyExpanded = false
+                            },
+                        )
+                    }
+                }
+            }
+        }
 
         if (state.restartRequired) {
             Text(
@@ -110,6 +185,10 @@ fun SettingsContent(
             ) { Text("Restart app") }
             return@Column
         }
+
+        Text("Manage", style = MaterialTheme.typography.titleMedium)
+        OutlinedButton(onClick = onCategories, modifier = Modifier.fillMaxWidth()) { Text("Categories") }
+        OutlinedButton(onClick = onBudgets, modifier = Modifier.fillMaxWidth()) { Text("Budgets") }
 
         Text("Export & backup", style = MaterialTheme.typography.titleMedium)
         Button(

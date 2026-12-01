@@ -1,8 +1,12 @@
 package com.myexpenseslite.presentation.onboarding
 
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.CurrencyInfo
+
 data class OnboardingUiState(
     val currencyCode: String = "USD",
-    val availableCurrencies: List<String> = listOf("USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "INR"),
+    val currencySearchQuery: String = "",
+    val availableCurrencies: List<CurrencyInfo> = CurrencyCatalog.all(),
     val accountName: String = "Main account",
     val starterCategories: List<String> = listOf("Food", "Transport", "Housing", "Utilities", "Health"),
     val newCategoryName: String = "",

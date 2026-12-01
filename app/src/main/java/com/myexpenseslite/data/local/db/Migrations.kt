@@ -13,3 +13,77 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
     }
 }
+
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `categories` ADD COLUMN `icon` TEXT")
+    }
+}
+
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `templates` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`title` TEXT NOT NULL, " +
+                "`type` TEXT NOT NULL, " +
+                "`amountMinor` INTEGER NOT NULL, " +
+                "`accountId` INTEGER NOT NULL, " +
+                "`categoryId` INTEGER, " +
+                "`transferToAccountId` INTEGER, " +
+                "`note` TEXT, " +
+                "`defaultAction` TEXT NOT NULL, " +
+                "`repeatPlan` TEXT NOT NULL, " +
+                "`startDate` INTEGER, " +
+                "`endDate` INTEGER, " +
+                "`frequency` TEXT, " +
+                "`lastGeneratedDate` INTEGER, " +
+                "`isActive` INTEGER NOT NULL)"
+        )
+
+        db.execSQL(
+            "INSERT INTO `templates` (" +
+                "`id`,`title`,`type`,`amountMinor`,`accountId`,`categoryId`,`transferToAccountId`,`note`," +
+                "`defaultAction`,`repeatPlan`,`startDate`,`endDate`,`frequency`,`lastGeneratedDate`,`isActive`) " +
+                "SELECT `id`, " +
+                "CASE WHEN `note` IS NOT NULL AND trim(`note`) <> '' THEN `note` ELSE 'Recurring ' || lower(`type`) END, " +
+                "`type`,`amountMinor`,`accountId`,`categoryId`,`transferToAccountId`,`note`," +
+                "'SAVE','PERIODIC',`startDate`,`endDate`,`frequency`,`lastGeneratedDate`,`isActive` " +
+                "FROM `recurring_rules`"
+        )
+
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `transactions_new` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`type` TEXT NOT NULL, " +
+                "`amountMinor` INTEGER NOT NULL, " +
+                "`date` INTEGER NOT NULL, " +
+                "`accountId` INTEGER NOT NULL, " +
+                "`categoryId` INTEGER, " +
+                "`transferToAccountId` INTEGER, " +
+                "`note` TEXT, " +
+                "`templateId` INTEGER, " +
+                "`templateScheduledDate` INTEGER)"
+        )
+        db.execSQL(
+            "INSERT INTO `transactions_new` (" +
+                "`id`,`type`,`amountMinor`,`date`,`accountId`,`categoryId`,`transferToAccountId`,`note`," +
+                "`templateId`,`templateScheduledDate`) " +
+                "SELECT `id`,`type`,`amountMinor`,`date`,`accountId`,`categoryId`,`transferToAccountId`,`note`," +
+                "`recurringRuleId`,`recurringScheduledDate` " +
+                "FROM `transactions`"
+        )
+        db.execSQL("DROP TABLE `transactions`")
+        db.execSQL("ALTER TABLE `transactions_new` RENAME TO `transactions`")
+
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_date` ON `transactions` (`date`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_categoryId` ON `transactions` (`categoryId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_accountId` ON `transactions` (`accountId`)")
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_transactions_templateId_templateScheduledDate` " +
+                "ON `transactions` (`templateId`, `templateScheduledDate`)"
+        )
+
+        db.execSQL("DROP TABLE IF EXISTS `recurring_rules`")
+    }
+}

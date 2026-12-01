@@ -2,6 +2,7 @@ package com.myexpenseslite.presentation.transaction
 
 import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.Category
+import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
 import java.time.LocalDate
@@ -24,4 +25,27 @@ data class TransactionsUiState(
     val transferError: String? = null,
     val canSave: Boolean = false,
     val isSaving: Boolean = false,
+    // Summary / scope state
+    val selectedScopeAccountId: Long? = null,
+    val isGrandTotalSelected: Boolean = false,
+    val showGrandTotal: Boolean = false,
+    val activeAccountId: Long? = null,
+    val scopedTransactions: List<Transaction> = emptyList(),
+    val monthIncome: MoneyMinor = MoneyMinor.ZERO,
+    val monthExpense: MoneyMinor = MoneyMinor.ZERO,
+    val monthNet: MoneyMinor = MoneyMinor.ZERO,
+    val monthStartBalance: MoneyMinor = MoneyMinor.ZERO,
+    val monthExpensesToDate: MoneyMinor = MoneyMinor.ZERO,
+    val leftToday: MoneyMinor = MoneyMinor.ZERO,
+    val allTimeIncome: MoneyMinor = MoneyMinor.ZERO,
+    val allTimeExpense: MoneyMinor = MoneyMinor.ZERO,
+    val allTimeTransferred: MoneyMinor = MoneyMinor.ZERO,
+    val openingBalance: MoneyMinor = MoneyMinor.ZERO,
+    val currentBalance: MoneyMinor = MoneyMinor.ZERO,
+    val currencyCode: String = "USD",
+    // Reconcile / account actions
+    val reconcileError: String? = null,
+    val isReconciling: Boolean = false,
+    val actionMessage: String? = null,
+    val actionError: String? = null,
 )

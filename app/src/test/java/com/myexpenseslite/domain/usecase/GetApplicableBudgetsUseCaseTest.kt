@@ -301,9 +301,9 @@ class GetApplicableBudgetsUseCaseTest {
 
         override suspend fun upsert(transaction: Transaction): Long = transaction.id
 
-        override suspend fun recordRecurringOccurrence(
+        override suspend fun recordTemplateOccurrence(
             transaction: Transaction,
-            recurringRuleId: Long,
+            templateId: Long,
             scheduledDate: LocalDate,
         ): Boolean = false
 

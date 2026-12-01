@@ -18,9 +18,9 @@ interface TransactionRepository {
         end: LocalDate,
     ): Flow<List<Transaction>>
     suspend fun upsert(transaction: Transaction): Long
-    suspend fun recordRecurringOccurrence(
+    suspend fun recordTemplateOccurrence(
         transaction: Transaction,
-        recurringRuleId: Long,
+        templateId: Long,
         scheduledDate: LocalDate,
     ): Boolean
     suspend fun delete(transaction: Transaction)

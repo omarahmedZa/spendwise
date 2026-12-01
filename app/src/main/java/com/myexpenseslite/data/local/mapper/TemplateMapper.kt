@@ -1,17 +1,20 @@
 package com.myexpenseslite.data.local.mapper
 
-import com.myexpenseslite.data.local.entity.RecurringRuleEntity
+import com.myexpenseslite.data.local.entity.TemplateEntity
 import com.myexpenseslite.domain.model.MoneyMinor
-import com.myexpenseslite.domain.model.RecurringRule
+import com.myexpenseslite.domain.model.Template
 
-fun RecurringRuleEntity.toDomain(): RecurringRule = RecurringRule(
+fun TemplateEntity.toDomain(): Template = Template(
     id = id,
+    title = title,
     type = type,
     amountMinor = MoneyMinor(amountMinor),
     accountId = accountId,
     categoryId = categoryId,
     transferToAccountId = transferToAccountId,
     note = note,
+    defaultAction = defaultAction,
+    repeatPlan = repeatPlan,
     startDate = startDate,
     endDate = endDate,
     frequency = frequency,
@@ -19,14 +22,17 @@ fun RecurringRuleEntity.toDomain(): RecurringRule = RecurringRule(
     isActive = isActive,
 )
 
-fun RecurringRule.toEntity(): RecurringRuleEntity = RecurringRuleEntity(
+fun Template.toEntity(): TemplateEntity = TemplateEntity(
     id = id,
+    title = title,
     type = type,
     amountMinor = amountMinor.cents,
     accountId = accountId,
     categoryId = categoryId,
     transferToAccountId = transferToAccountId,
     note = note,
+    defaultAction = defaultAction,
+    repeatPlan = repeatPlan,
     startDate = startDate,
     endDate = endDate,
     frequency = frequency,

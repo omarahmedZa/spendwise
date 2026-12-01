@@ -91,6 +91,27 @@ class OnboardingViewModelTest {
         assertTrue(vm.uiState.value.completed)
     }
 
+    @Test
+    fun `exposes full currency catalog and supports search`() = runTest(dispatcher) {
+        val prefs = mockk<UserPreferencesRepository>()
+        every { prefs.getCurrencyCode() } returns "USD"
+
+        val vm = OnboardingViewModel(prefs, FakeAccountRepository(), FakeCategoryRepository())
+        val codes = vm.uiState.value.availableCurrencies.map { it.code }
+
+        assertTrue(codes.contains("USD"))
+        assertTrue(codes.contains("EUR"))
+        assertTrue(codes.contains("JPY"))
+        assertTrue(codes.contains("KWD"))
+        assertTrue(codes.size >= 150)
+
+        vm.onCurrencySearchQueryChange("kuwait")
+        advanceUntilIdle()
+        val filtered = vm.uiState.value.availableCurrencies
+        assertTrue(filtered.any { it.code == "KWD" })
+        assertTrue(filtered.none { it.code == "USD" })
+    }
+
     private class FakeAccountRepository(
         initialAccounts: List<Account> = emptyList(),
     ) : AccountRepository {

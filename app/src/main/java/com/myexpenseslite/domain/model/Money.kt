@@ -1,7 +1,5 @@
 package com.myexpenseslite.domain.model
 
-import kotlin.math.abs
-
 @JvmInline
 value class MoneyMinor(val cents: Long) : Comparable<MoneyMinor> {
     operator fun plus(other: MoneyMinor): MoneyMinor = MoneyMinor(cents + other.cents)
@@ -16,13 +14,11 @@ value class MoneyMinor(val cents: Long) : Comparable<MoneyMinor> {
 
     fun isZero(): Boolean = cents == 0L
 
-    fun formatPlain(): String {
-        val absolute = abs(cents)
-        val sign = if (cents < 0) "-" else ""
-        val whole = absolute / 100
-        val fraction = (absolute % 100).toString().padStart(2, '0')
-        return "$sign$whole.$fraction"
-    }
+    /**
+     * Formats with 2 decimal places for backward compatibility.
+     * Prefer [MoneyFormatter.formatPlain] with an explicit [CurrencyInfo] for currency-aware formatting.
+     */
+    fun formatPlain(): String = MoneyFormatter.formatPlain(cents, 2)
 
     companion object {
         val ZERO = MoneyMinor(0L)

@@ -17,6 +17,6 @@ data class Transaction(
     val categoryId: Long? = null,
     val transferToAccountId: Long? = null,
     val note: String? = null,
-    val recurringRuleId: Long? = null,
-    val recurringScheduledDate: LocalDate? = null,
+    val templateId: Long? = null,
+    val templateScheduledDate: LocalDate? = null,
 )

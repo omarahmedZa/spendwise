@@ -2,6 +2,10 @@ package com.myexpenseslite.presentation.transaction
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
+import com.myexpenseslite.domain.model.Account
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
@@ -19,13 +23,37 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class TransactionsViewModel @Inject constructor(
+class TransactionsViewModel(
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val today: () -> LocalDate,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(TransactionsUiState())
+    @Inject
+    constructor(
+        transactionRepository: TransactionRepository,
+        accountRepository: AccountRepository,
+        categoryRepository: CategoryRepository,
+        userPreferencesRepository: UserPreferencesRepository,
+    ) : this(
+        transactionRepository,
+        accountRepository,
+        categoryRepository,
+        userPreferencesRepository,
+        { LocalDate.now() },
+    )
+
+    private val currencyCode: String = userPreferencesRepository.getCurrencyCode()
+    private val fractionDigits: Int = CurrencyCatalog.get(currencyCode).fractionDigits
+
+    private val _uiState = MutableStateFlow(
+        TransactionsUiState(
+            date = today(),
+            currencyCode = currencyCode,
+        ),
+    )
     val uiState: StateFlow<TransactionsUiState> = _uiState.asStateFlow()
 
     init {
@@ -34,16 +62,48 @@ class TransactionsViewModel @Inject constructor(
         observeCategories()
     }
 
-    fun startCreate() {
+    fun selectScopeAccount(accountId: Long) {
+        _uiState.update { state ->
+            val next = state.copy(
+                selectedScopeAccountId = accountId,
+                isGrandTotalSelected = false,
+                activeAccountId = accountId,
+            )
+            next.recomputed()
+        }
+    }
+
+    fun selectGrandTotal() {
+        _uiState.update { state ->
+            val fallbackActive = state.activeAccountId
+                ?: state.accounts.firstOrNull { !it.isArchived }?.id
+                ?: state.accounts.firstOrNull()?.id
+            state.copy(
+                selectedScopeAccountId = null,
+                isGrandTotalSelected = true,
+                activeAccountId = fallbackActive,
+            ).recomputed()
+        }
+    }
+
+    fun startCreate(
+        type: TransactionType = TransactionType.EXPENSE,
+        accountId: Long? = null,
+        amountInput: String = "",
+        categoryId: Long? = null,
+        transferToAccountId: Long? = null,
+        noteInput: String = "",
+    ) {
         _uiState.update {
             it.copy(
                 editingTransactionId = null,
-                type = TransactionType.EXPENSE,
-                amountInput = "",
-                date = LocalDate.now(),
-                categoryId = null,
-                transferToAccountId = null,
-                noteInput = "",
+                type = type,
+                amountInput = amountInput,
+                date = today(),
+                accountId = accountId ?: it.activeAccountId ?: it.accountId,
+                categoryId = if (type == TransactionType.TRANSFER) null else categoryId,
+                transferToAccountId = if (type == TransactionType.TRANSFER) transferToAccountId else null,
+                noteInput = noteInput,
                 amountError = null,
                 accountError = null,
                 categoryError = null,
@@ -57,7 +117,7 @@ class TransactionsViewModel @Inject constructor(
             it.copy(
                 editingTransactionId = transaction.id,
                 type = transaction.type,
-                amountInput = transaction.amountMinor.formatPlain(),
+                amountInput = MoneyFormatter.formatPlain(transaction.amountMinor, CurrencyCatalog.get(currencyCode)),
                 date = transaction.date,
                 accountId = transaction.accountId,
                 categoryId = transaction.categoryId,
@@ -109,7 +169,6 @@ class TransactionsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
             try {
-                // Upsert through repository; budget overview recomputes from reactive flows.
                 transactionRepository.upsert(transaction)
                 _uiState.update {
                     it.copy(
@@ -123,7 +182,7 @@ class TransactionsViewModel @Inject constructor(
                         categoryError = null,
                         transferError = null,
                         isSaving = false,
-                    ).withDefaults().validated()
+                    ).withDefaults().validated().recomputed()
                 }
             } catch (_: Throwable) {
                 _uiState.update { it.copy(isSaving = false) }
@@ -133,10 +192,108 @@ class TransactionsViewModel @Inject constructor(
 
     fun onDelete(transaction: Transaction) {
         viewModelScope.launch {
-            // Delete through repository; budget overview recomputes from reactive flows.
             transactionRepository.delete(transaction)
             _uiState.update { state ->
-                if (state.editingTransactionId == transaction.id) state.copy(editingTransactionId = null).withDefaults() else state
+                val next = if (state.editingTransactionId == transaction.id) state.copy(editingTransactionId = null).withDefaults() else state
+                next.recomputed()
+            }
+        }
+    }
+
+    fun clearReconcileError() {
+        _uiState.update { it.copy(reconcileError = null) }
+    }
+
+    fun consumeActionMessage() {
+        _uiState.update { it.copy(actionMessage = null) }
+    }
+
+    fun consumeActionError() {
+        _uiState.update { it.copy(actionError = null) }
+    }
+
+    fun onReconcile(targetInput: String) {
+        val state = _uiState.value
+        val accountId = state.selectedScopeAccountId
+        if (state.isGrandTotalSelected || accountId == null) {
+            _uiState.update { it.copy(reconcileError = "Select a specific account to reconcile.") }
+            return
+        }
+        val target = parseAmount(targetInput)
+        if (target == null) {
+            _uiState.update { it.copy(reconcileError = "Enter a valid target balance.") }
+            return
+        }
+        val delta = target - state.currentBalance
+        if (delta.cents == 0L) {
+            _uiState.update { it.copy(reconcileError = null, actionMessage = "Account is already balanced.") }
+            return
+        }
+        val adjustmentType = if (delta.cents > 0L) TransactionType.INCOME else TransactionType.EXPENSE
+        val adjustmentAmount = if (delta.cents > 0L) delta else -delta
+        val transaction = Transaction(
+            type = adjustmentType,
+            amountMinor = adjustmentAmount,
+            date = today(),
+            accountId = accountId,
+            categoryId = null,
+            transferToAccountId = null,
+            note = "Balance adjustment (reconciliation)",
+        )
+        viewModelScope.launch {
+            _uiState.update { it.copy(isReconciling = true, reconcileError = null) }
+            try {
+                transactionRepository.upsert(transaction)
+                _uiState.update {
+                    it.copy(
+                        isReconciling = false,
+                        reconcileError = null,
+                        actionMessage = "Account reconciled.",
+                    ).recomputed()
+                }
+            } catch (_: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isReconciling = false,
+                        reconcileError = "Could not save reconciliation adjustment.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun onArchiveActiveAccount() {
+        val state = _uiState.value
+        val accountId = state.selectedScopeAccountId ?: state.activeAccountId
+        val account = accountId?.let { id -> state.accounts.firstOrNull { it.id == id } }
+        if (account == null) {
+            _uiState.update { it.copy(actionError = "No account selected.") }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                accountRepository.upsert(account.copy(isArchived = true))
+                _uiState.update { it.copy(actionMessage = "Account archived.") }
+            } catch (_: Throwable) {
+                _uiState.update { it.copy(actionError = "Could not archive account.") }
+            }
+        }
+    }
+
+    fun onUnarchiveActiveAccount() {
+        val state = _uiState.value
+        val accountId = state.selectedScopeAccountId ?: state.activeAccountId
+        val account = accountId?.let { id -> state.accounts.firstOrNull { it.id == id } }
+        if (account == null) {
+            _uiState.update { it.copy(actionError = "No account selected.") }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                accountRepository.upsert(account.copy(isArchived = false))
+                _uiState.update { it.copy(actionMessage = "Account unarchived.") }
+            } catch (_: Throwable) {
+                _uiState.update { it.copy(actionError = "Could not unarchive account.") }
             }
         }
     }
@@ -144,7 +301,7 @@ class TransactionsViewModel @Inject constructor(
     private fun observeTransactions() {
         viewModelScope.launch {
             transactionRepository.observeTransactions().collectLatest { transactions ->
-                _uiState.update { it.copy(transactions = transactions) }
+                _uiState.update { it.copy(transactions = transactions).recomputed() }
             }
         }
     }
@@ -153,9 +310,30 @@ class TransactionsViewModel @Inject constructor(
         viewModelScope.launch {
             accountRepository.observeAccounts().collectLatest { accounts ->
                 _uiState.update { state ->
-                    val selected = state.accountId?.takeIf { id -> accounts.any { it.id == id } }
+                    val formSelected = state.accountId?.takeIf { id -> accounts.any { it.id == id } }
                         ?: accounts.firstOrNull { !it.isArchived }?.id
-                    state.copy(accounts = accounts, accountId = selected).validated()
+                        ?: accounts.firstOrNull()?.id
+
+                    val activeReal = state.activeAccountId?.takeIf { id -> accounts.any { it.id == id } }
+                        ?: accounts.firstOrNull { !it.isArchived }?.id
+                        ?: accounts.firstOrNull()?.id
+
+                    val showGrandTotal = accounts.size > 1
+                    val isGrandTotal = state.isGrandTotalSelected && showGrandTotal
+                    val scopeAccountId = when {
+                        isGrandTotal -> null
+                        state.selectedScopeAccountId?.let { id -> accounts.any { it.id == id } } == true -> state.selectedScopeAccountId
+                        else -> activeReal
+                    }
+
+                    state.copy(
+                        accounts = accounts,
+                        accountId = formSelected,
+                        activeAccountId = activeReal,
+                        showGrandTotal = showGrandTotal,
+                        isGrandTotalSelected = isGrandTotal,
+                        selectedScopeAccountId = scopeAccountId,
+                    ).validated().recomputed()
                 }
             }
         }
@@ -173,7 +351,100 @@ class TransactionsViewModel @Inject constructor(
     }
 
     private fun TransactionsUiState.withDefaults(): TransactionsUiState =
-        copy(accountId = accountId ?: accounts.firstOrNull()?.id)
+        copy(accountId = accountId ?: activeAccountId ?: accounts.firstOrNull { !it.isArchived }?.id ?: accounts.firstOrNull()?.id)
+
+    private fun TransactionsUiState.recomputed(): TransactionsUiState {
+        val todayDate = today()
+        val monthStart = todayDate.withDayOfMonth(1)
+        val monthEnd = todayDate.withDayOfMonth(todayDate.lengthOfMonth())
+        val scopeIds: Set<Long>? = if (isGrandTotalSelected) {
+            accounts.map { it.id }.toSet().takeIf { it.isNotEmpty() }
+        } else {
+            selectedScopeAccountId?.let { setOf(it) }
+        }
+
+        fun inScope(accountId: Long): Boolean = scopeIds == null || accountId in scopeIds
+        fun Transaction.affectsScope(): Boolean = inScope(accountId) || (type == TransactionType.TRANSFER && transferToAccountId?.let(::inScope) == true)
+
+        val scoped = transactions.filter { tx ->
+            when {
+                scopeIds == null -> true
+                tx.accountId in scopeIds -> true
+                tx.type == TransactionType.TRANSFER && tx.transferToAccountId in scopeIds -> true
+                else -> false
+            }
+        }.sortedWith(compareByDescending<Transaction> { it.date }.thenByDescending { it.id })
+
+        val monthTx = transactions.filter { !it.date.isBefore(monthStart) && !it.date.isAfter(monthEnd) }
+        val monthIncome = monthTx
+            .filter { it.type == TransactionType.INCOME && inScope(it.accountId) }
+            .sumMoney()
+        val monthExpense = monthTx
+            .filter { it.type == TransactionType.EXPENSE && inScope(it.accountId) }
+            .sumMoney()
+        val monthNet = monthIncome - monthExpense
+
+        val monthExpensesToDate = transactions
+            .filter { it.type == TransactionType.EXPENSE && inScope(it.accountId) && !it.date.isBefore(monthStart) && !it.date.isAfter(todayDate) }
+            .sumMoney()
+
+        val allTimeIncome = transactions
+            .filter { it.type == TransactionType.INCOME && inScope(it.accountId) }
+            .sumMoney()
+        val allTimeExpense = transactions
+            .filter { it.type == TransactionType.EXPENSE && inScope(it.accountId) }
+            .sumMoney()
+        // "Transferred out from the selected scope": count TRANSFER rows whose source
+        // account is in scope. Each transfer is one row so internal transfers are counted
+        // once (no double-counting). For Grand Total, scope is all accounts.
+        val allTimeTransferred = transactions
+            .filter { tx -> tx.type == TransactionType.TRANSFER && inScope(tx.accountId) }
+            .sumMoney()
+
+        val scopeAccounts = if (scopeIds == null) accounts else accounts.filter { it.id in scopeIds }
+        val openingBalance = scopeAccounts.fold(MoneyMinor.ZERO) { acc, a -> acc + a.initialBalanceMinor }
+        val currentBalance = openingBalance + transactions.fold(MoneyMinor.ZERO) { acc, tx ->
+            acc + tx.balanceDeltaForScope(scopeIds)
+        }
+        val monthStartBalance = openingBalance + transactions
+            .filter { it.date.isBefore(monthStart) }
+            .fold(MoneyMinor.ZERO) { acc, tx -> acc + tx.balanceDeltaForScope(scopeIds) }
+
+        val leftToday = monthStartBalance - monthExpensesToDate
+
+        return copy(
+            scopedTransactions = scoped,
+            monthIncome = monthIncome,
+            monthExpense = monthExpense,
+            monthNet = monthNet,
+            monthStartBalance = monthStartBalance,
+            monthExpensesToDate = monthExpensesToDate,
+            leftToday = leftToday,
+            allTimeIncome = allTimeIncome,
+            allTimeExpense = allTimeExpense,
+            allTimeTransferred = allTimeTransferred,
+            openingBalance = openingBalance,
+            currentBalance = currentBalance,
+        )
+    }
+
+    private fun Transaction.balanceDeltaForScope(scopeIds: Set<Long>?): MoneyMinor {
+        fun inScope(id: Long): Boolean = scopeIds == null || id in scopeIds
+        return when (type) {
+            TransactionType.INCOME -> if (inScope(accountId)) amountMinor else MoneyMinor.ZERO
+            TransactionType.EXPENSE -> if (inScope(accountId)) -amountMinor else MoneyMinor.ZERO
+            TransactionType.TRANSFER -> {
+                var delta = MoneyMinor.ZERO
+                if (inScope(accountId)) delta -= amountMinor
+                val to = transferToAccountId
+                if (to != null && inScope(to)) delta += amountMinor
+                delta
+            }
+        }
+    }
+
+    private fun List<Transaction>.sumMoney(): MoneyMinor =
+        fold(MoneyMinor.ZERO) { acc, tx -> acc + tx.amountMinor }
 
     private fun TransactionsUiState.validated(): TransactionsUiState {
         val amount = parseAmount(amountInput)
@@ -209,18 +480,6 @@ class TransactionsViewModel @Inject constructor(
         )
     }
 
-    private fun parseAmount(input: String): MoneyMinor? {
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) return null
-        val match = Regex("""^(\d+)(?:\.(\d{0,2}))?$""").matchEntire(trimmed) ?: return null
-        val whole = match.groupValues[1].toLongOrNull() ?: return null
-        val fracPart = match.groupValues[2]
-        val frac = when (fracPart.length) {
-            0 -> 0L
-            1 -> (fracPart.toLongOrNull() ?: return null) * 10
-            2 -> fracPart.toLongOrNull() ?: return null
-            else -> return null
-        }
-        return MoneyMinor(whole * 100 + frac)
-    }
+    private fun parseAmount(input: String): MoneyMinor? =
+        MoneyFormatter.parseToMinor(input, fractionDigits)
 }

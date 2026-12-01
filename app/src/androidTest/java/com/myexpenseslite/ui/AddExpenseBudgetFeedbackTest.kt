@@ -72,11 +72,18 @@ class AddExpenseBudgetFeedbackTest {
             // launch app, seed budget, open add expense, select Groceries, type 90.00
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 runCatching {
-                    composeRule.onNodeWithText("Add expense").assertIsDisplayed()
+                    composeRule.onNodeWithContentDescription("Add actions").assertIsDisplayed()
                     true
                 }.getOrDefault(false)
             }
-            composeRule.onNodeWithText("Add expense").performClick()
+            composeRule.onNodeWithContentDescription("Add actions").performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                runCatching {
+                    composeRule.onNodeWithText("Add expense", useUnmergedTree = true).assertIsDisplayed()
+                    true
+                }.getOrDefault(false)
+            }
+            composeRule.onNodeWithText("Add expense", useUnmergedTree = true).performClick()
 
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 runCatching {

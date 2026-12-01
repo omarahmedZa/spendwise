@@ -28,6 +28,12 @@ class UserPreferencesRepository @Inject constructor(
 
     fun getCurrencyCode(): String = prefs.getString(KEY_CURRENCY_CODE, DEFAULT_CURRENCY) ?: DEFAULT_CURRENCY
 
+    fun setCurrencyCode(currencyCode: String) {
+        prefs.edit()
+            .putString(KEY_CURRENCY_CODE, currencyCode)
+            .apply()
+    }
+
     fun setOnboardingCompleted(currencyCode: String) {
         prefs.edit()
             .putBoolean(KEY_ONBOARDING_COMPLETED, true)
@@ -40,6 +46,5 @@ class UserPreferencesRepository @Inject constructor(
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         private const val KEY_CURRENCY_CODE = "currency_code"
         const val DEFAULT_CURRENCY = "USD"
-        val SUPPORTED_CURRENCIES: List<String> = listOf("USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "INR")
     }
 }
