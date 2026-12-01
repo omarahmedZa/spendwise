@@ -35,9 +35,16 @@ import java.time.LocalDate
 
 @Composable
 fun TransactionsScreen(
+    initialType: TransactionType? = null,
+    initialAccountId: Long? = null,
     viewModel: TransactionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(initialType, initialAccountId) {
+        if (initialType != null) {
+            viewModel.startCreate(type = initialType, accountId = initialAccountId)
+        }
+    }
     TransactionsContent(
         state = state,
         onTypeChange = viewModel::onTypeChange,
@@ -48,7 +55,7 @@ fun TransactionsScreen(
         onTransferToAccountChange = viewModel::onTransferToAccountChange,
         onNoteChange = viewModel::onNoteChange,
         onSave = viewModel::onSave,
-        onStartCreate = viewModel::startCreate,
+        onStartCreate = { viewModel.startCreate() },
         onEdit = viewModel::startEdit,
         onDelete = viewModel::onDelete,
     )

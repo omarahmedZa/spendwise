@@ -83,12 +83,10 @@ class MainActivity : ComponentActivity() {
                         lifecycleOwner.lifecycle.addObserver(observer)
                         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                     }
-                    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                        AppNavGraph(
-                            modifier = Modifier.padding(innerPadding),
-                            onboardingCompleted = onboardingCompleted,
-                        )
-                    }
+                    AppNavGraph(
+                        modifier = Modifier.fillMaxSize(),
+                        onboardingCompleted = onboardingCompleted,
+                    )
                 }
             }
         }

@@ -34,13 +34,17 @@ class TransactionsViewModel @Inject constructor(
         observeCategories()
     }
 
-    fun startCreate() {
+    fun startCreate(
+        type: TransactionType = TransactionType.EXPENSE,
+        accountId: Long? = null,
+    ) {
         _uiState.update {
             it.copy(
                 editingTransactionId = null,
-                type = TransactionType.EXPENSE,
+                type = type,
                 amountInput = "",
                 date = LocalDate.now(),
+                accountId = accountId ?: it.accountId,
                 categoryId = null,
                 transferToAccountId = null,
                 noteInput = "",
