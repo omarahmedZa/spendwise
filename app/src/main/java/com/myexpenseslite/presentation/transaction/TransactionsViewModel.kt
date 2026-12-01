@@ -200,6 +200,104 @@ class TransactionsViewModel(
         }
     }
 
+    fun clearReconcileError() {
+        _uiState.update { it.copy(reconcileError = null) }
+    }
+
+    fun consumeActionMessage() {
+        _uiState.update { it.copy(actionMessage = null) }
+    }
+
+    fun consumeActionError() {
+        _uiState.update { it.copy(actionError = null) }
+    }
+
+    fun onReconcile(targetInput: String) {
+        val state = _uiState.value
+        val accountId = state.selectedScopeAccountId
+        if (state.isGrandTotalSelected || accountId == null) {
+            _uiState.update { it.copy(reconcileError = "Select a specific account to reconcile.") }
+            return
+        }
+        val target = parseAmount(targetInput)
+        if (target == null) {
+            _uiState.update { it.copy(reconcileError = "Enter a valid target balance.") }
+            return
+        }
+        val delta = target - state.currentBalance
+        if (delta.cents == 0L) {
+            _uiState.update { it.copy(reconcileError = null, actionMessage = "Account is already balanced.") }
+            return
+        }
+        val adjustmentType = if (delta.cents > 0L) TransactionType.INCOME else TransactionType.EXPENSE
+        val adjustmentAmount = if (delta.cents > 0L) delta else -delta
+        val transaction = Transaction(
+            type = adjustmentType,
+            amountMinor = adjustmentAmount,
+            date = today(),
+            accountId = accountId,
+            categoryId = null,
+            transferToAccountId = null,
+            note = "Balance adjustment (reconciliation)",
+        )
+        viewModelScope.launch {
+            _uiState.update { it.copy(isReconciling = true, reconcileError = null) }
+            try {
+                transactionRepository.upsert(transaction)
+                _uiState.update {
+                    it.copy(
+                        isReconciling = false,
+                        reconcileError = null,
+                        actionMessage = "Account reconciled.",
+                    ).recomputed()
+                }
+            } catch (_: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isReconciling = false,
+                        reconcileError = "Could not save reconciliation adjustment.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun onArchiveActiveAccount() {
+        val state = _uiState.value
+        val accountId = state.selectedScopeAccountId ?: state.activeAccountId
+        val account = accountId?.let { id -> state.accounts.firstOrNull { it.id == id } }
+        if (account == null) {
+            _uiState.update { it.copy(actionError = "No account selected.") }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                accountRepository.upsert(account.copy(isArchived = true))
+                _uiState.update { it.copy(actionMessage = "Account archived.") }
+            } catch (_: Throwable) {
+                _uiState.update { it.copy(actionError = "Could not archive account.") }
+            }
+        }
+    }
+
+    fun onUnarchiveActiveAccount() {
+        val state = _uiState.value
+        val accountId = state.selectedScopeAccountId ?: state.activeAccountId
+        val account = accountId?.let { id -> state.accounts.firstOrNull { it.id == id } }
+        if (account == null) {
+            _uiState.update { it.copy(actionError = "No account selected.") }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                accountRepository.upsert(account.copy(isArchived = false))
+                _uiState.update { it.copy(actionMessage = "Account unarchived.") }
+            } catch (_: Throwable) {
+                _uiState.update { it.copy(actionError = "Could not unarchive account.") }
+            }
+        }
+    }
+
     private fun observeTransactions() {
         viewModelScope.launch {
             transactionRepository.observeTransactions().collectLatest { transactions ->

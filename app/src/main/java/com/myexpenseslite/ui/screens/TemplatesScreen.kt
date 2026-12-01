@@ -78,6 +78,12 @@ fun TemplatesScreen(
         viewModel.onApplyWarningConsumed()
     }
 
+    LaunchedEffect(state.actionError) {
+        val error = state.actionError ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(error)
+        viewModel.onActionErrorConsumed()
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {

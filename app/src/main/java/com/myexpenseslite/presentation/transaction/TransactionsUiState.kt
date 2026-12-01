@@ -43,4 +43,9 @@ data class TransactionsUiState(
     val openingBalance: MoneyMinor = MoneyMinor.ZERO,
     val currentBalance: MoneyMinor = MoneyMinor.ZERO,
     val currencyCode: String = "USD",
+    // Reconcile / account actions
+    val reconcileError: String? = null,
+    val isReconciling: Boolean = false,
+    val actionMessage: String? = null,
+    val actionError: String? = null,
 )

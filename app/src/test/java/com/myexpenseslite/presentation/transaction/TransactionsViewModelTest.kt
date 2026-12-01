@@ -32,6 +32,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -212,17 +214,164 @@ class TransactionsViewModelTest {
         assertEquals(2L, vm.uiState.value.activeAccountId)
     }
 
+    @Test
+    fun `reconcile saves income adjustment when target is above current balance`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", initialBalanceMinor = MoneyMinor(100_00))
+        val txRepo = FakeTransactionRepository(emptyList())
+        val vm = buildViewModel(
+            accounts = listOf(a1),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            transactionRepository = txRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        vm.onReconcile("150.00")
+        advanceUntilIdle()
+
+        val saved = txRepo.observeTransactions().first()
+        assertEquals(1, saved.size)
+        val adj = saved.single()
+        assertEquals(TransactionType.INCOME, adj.type)
+        assertEquals(MoneyMinor(50_00), adj.amountMinor)
+        assertEquals(1L, adj.accountId)
+        assertNull(adj.categoryId)
+        assertEquals("Balance adjustment (reconciliation)", adj.note)
+        assertEquals(LocalDate.of(2026, 12, 15), adj.date)
+        assertEquals("Account reconciled.", vm.uiState.value.actionMessage)
+        assertNull(vm.uiState.value.reconcileError)
+    }
+
+    @Test
+    fun `reconcile saves expense adjustment when target is below current balance`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", initialBalanceMinor = MoneyMinor(100_00))
+        val txRepo = FakeTransactionRepository(emptyList())
+        val vm = buildViewModel(
+            accounts = listOf(a1),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            transactionRepository = txRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        vm.onReconcile("80.00")
+        advanceUntilIdle()
+
+        val saved = txRepo.observeTransactions().first()
+        assertEquals(1, saved.size)
+        val adj = saved.single()
+        assertEquals(TransactionType.EXPENSE, adj.type)
+        assertEquals(MoneyMinor(20_00), adj.amountMinor)
+        assertEquals(1L, adj.accountId)
+        assertNull(adj.categoryId)
+        assertNull(adj.transferToAccountId)
+    }
+
+    @Test
+    fun `reconcile reports already balanced and does not save transaction`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", initialBalanceMinor = MoneyMinor(100_00))
+        val txRepo = FakeTransactionRepository(emptyList())
+        val vm = buildViewModel(
+            accounts = listOf(a1),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            transactionRepository = txRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        vm.onReconcile("100.00")
+        advanceUntilIdle()
+
+        assertTrue(txRepo.observeTransactions().first().isEmpty())
+        assertEquals("Account is already balanced.", vm.uiState.value.actionMessage)
+        assertNull(vm.uiState.value.reconcileError)
+    }
+
+    @Test
+    fun `reconcile rejects grand total scope`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash")
+        val a2 = Account(id = 2L, name = "Bank")
+        val txRepo = FakeTransactionRepository(emptyList())
+        val vm = buildViewModel(
+            accounts = listOf(a1, a2),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            transactionRepository = txRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectGrandTotal()
+        advanceUntilIdle()
+        vm.onReconcile("100.00")
+        advanceUntilIdle()
+
+        assertTrue(txRepo.observeTransactions().first().isEmpty())
+        assertEquals("Select a specific account to reconcile.", vm.uiState.value.reconcileError)
+    }
+
+    @Test
+    fun `archive active account updates account and reports success`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", isArchived = false)
+        val accountRepo = FakeAccountRepository(listOf(a1))
+        val vm = buildViewModel(
+            accounts = listOf(a1),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            accountRepository = accountRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        vm.onArchiveActiveAccount()
+        advanceUntilIdle()
+
+        val archived = accountRepo.observeAccounts().first().single { it.id == 1L }
+        assertTrue(archived.isArchived)
+        assertEquals("Account archived.", vm.uiState.value.actionMessage)
+    }
+
+    @Test
+    fun `unarchive active account updates account and reports success`() = runTest(dispatcher) {
+        val a1 = Account(id = 1L, name = "Cash", isArchived = true)
+        val accountRepo = FakeAccountRepository(listOf(a1))
+        val vm = buildViewModel(
+            accounts = listOf(a1),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            accountRepository = accountRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(1L)
+        advanceUntilIdle()
+        vm.onUnarchiveActiveAccount()
+        advanceUntilIdle()
+
+        val unarchived = accountRepo.observeAccounts().first().single { it.id == 1L }
+        assertFalse(unarchived.isArchived)
+        assertEquals("Account unarchived.", vm.uiState.value.actionMessage)
+    }
+
     private fun buildViewModel(
         accounts: List<Account> = emptyList(),
         transactions: List<Transaction> = emptyList(),
         categories: List<Category> = listOf(Category(id = 1L, name = "Food")),
         today: LocalDate = LocalDate.of(2026, 12, 15),
+        transactionRepository: FakeTransactionRepository = FakeTransactionRepository(transactions),
+        accountRepository: FakeAccountRepository = FakeAccountRepository(accounts),
     ): TransactionsViewModel {
         val prefs = mockk<UserPreferencesRepository>()
         every { prefs.getCurrencyCode() } returns "USD"
         return TransactionsViewModel(
-            transactionRepository = FakeTransactionRepository(transactions),
-            accountRepository = FakeAccountRepository(accounts),
+            transactionRepository = transactionRepository,
+            accountRepository = accountRepository,
             categoryRepository = FakeCategoryRepository(categories),
             userPreferencesRepository = prefs,
             today = { today },
@@ -263,8 +412,15 @@ class TransactionsViewModelTest {
         private val state = MutableStateFlow(accounts)
         override fun observeAccounts(): Flow<List<Account>> = state
         override fun observeAccount(id: Long): Flow<Account?> = state.map { it.firstOrNull { a -> a.id == id } }
-        override suspend fun upsert(account: Account): Long = account.id
-        override suspend fun delete(account: Account) = Unit
+        override suspend fun upsert(account: Account): Long {
+            val id = if (account.id == 0L) (state.value.maxOfOrNull { it.id } ?: 0L) + 1 else account.id
+            val saved = account.copy(id = id)
+            state.value = state.value.filterNot { it.id == id } + saved
+            return id
+        }
+        override suspend fun delete(account: Account) {
+            state.value = state.value.filterNot { it.id == account.id }
+        }
     }
 
     private class FakeTransactionRepository(initial: List<Transaction>) : TransactionRepository {

@@ -219,23 +219,32 @@ class TemplatesViewModel(
         )
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true) }
-            templateRepository.upsert(template)
-            _uiState.update {
-                it.copy(
-                    isSaving = false,
-                    isFormOpen = false,
-                    editingTemplateId = null,
-                    editingLastGeneratedDate = null,
-                    titleInput = "",
-                    amountInput = "",
-                    noteInput = "",
-                    selectedCategoryId = null,
-                    transferToAccountId = null,
-                    repeatPlan = TemplateRepeatPlan.NONE,
-                    frequency = null,
-                    categoryError = null,
-                ).validated()
+            _uiState.update { it.copy(isSaving = true, actionError = null) }
+            try {
+                templateRepository.upsert(template)
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        isFormOpen = false,
+                        editingTemplateId = null,
+                        editingLastGeneratedDate = null,
+                        titleInput = "",
+                        amountInput = "",
+                        noteInput = "",
+                        selectedCategoryId = null,
+                        transferToAccountId = null,
+                        repeatPlan = TemplateRepeatPlan.NONE,
+                        frequency = null,
+                        categoryError = null,
+                    ).validated()
+                }
+            } catch (_: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        actionError = "Could not save template.",
+                    ).validated()
+                }
             }
         }
     }
@@ -265,24 +274,33 @@ class TemplatesViewModel(
         }
 
         viewModelScope.launch {
-            val warning = computeOverBudgetWarning(template)
-            saveTransactionUseCase(
-                Transaction(
-                    type = template.type,
-                    amountMinor = template.amountMinor,
-                    date = today(),
-                    accountId = template.accountId,
-                    categoryId = template.categoryId,
-                    transferToAccountId = template.transferToAccountId,
-                    note = template.note,
-                ),
-            )
-            _uiState.update { it.copy(applyWarning = warning) }
+            try {
+                val warning = try {
+                    computeOverBudgetWarning(template)
+                } catch (_: Throwable) {
+                    null
+                }
+                saveTransactionUseCase(
+                    Transaction(
+                        type = template.type,
+                        amountMinor = template.amountMinor,
+                        date = today(),
+                        accountId = template.accountId,
+                        categoryId = template.categoryId,
+                        transferToAccountId = template.transferToAccountId,
+                        note = template.note,
+                    ),
+                )
+                _uiState.update { it.copy(applyWarning = warning, actionError = null) }
+            } catch (_: Throwable) {
+                _uiState.update { it.copy(actionError = "Could not apply template.") }
+            }
         }
     }
 
     fun onApplyWarningConsumed() { _uiState.update { it.copy(applyWarning = null) } }
     fun onEditApplyConsumed() { _uiState.update { it.copy(editApplyRequest = null) } }
+    fun onActionErrorConsumed() { _uiState.update { it.copy(actionError = null) } }
 
     private suspend fun computeOverBudgetWarning(template: Template): String? {
         if (template.type != TransactionType.EXPENSE) return null

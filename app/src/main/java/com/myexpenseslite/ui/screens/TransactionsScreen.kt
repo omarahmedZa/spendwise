@@ -74,6 +74,12 @@ fun TransactionsScreen(
         onSavedConsumed = onSavedConsumed,
         onSelectScopeAccount = viewModel::selectScopeAccount,
         onSelectGrandTotal = viewModel::selectGrandTotal,
+        onReconcile = viewModel::onReconcile,
+        onClearReconcileError = viewModel::clearReconcileError,
+        onArchiveActiveAccount = viewModel::onArchiveActiveAccount,
+        onUnarchiveActiveAccount = viewModel::onUnarchiveActiveAccount,
+        onConsumeActionMessage = viewModel::consumeActionMessage,
+        onConsumeActionError = viewModel::consumeActionError,
     )
 }
 
@@ -86,13 +92,31 @@ fun TransactionsSummaryContent(
     modifier: Modifier = Modifier,
     saved: Boolean = false,
     onSavedConsumed: () -> Unit = {},
+    onReconcile: (String) -> Unit = {},
+    onClearReconcileError: () -> Unit = {},
+    onArchiveActiveAccount: () -> Unit = {},
+    onUnarchiveActiveAccount: () -> Unit = {},
+    onConsumeActionMessage: () -> Unit = {},
+    onConsumeActionError: () -> Unit = {},
 ) {
     var showSummaryDropdown by remember { mutableStateOf(false) }
     var showOverflow by remember { mutableStateOf(false) }
     var showInfoDialog by remember { mutableStateOf<String?>(null) }
+    var showReconcileDialog by remember { mutableStateOf(false) }
+    var showArchiveConfirm by remember { mutableStateOf(false) }
+    var reconcileInput by remember { mutableStateOf("") }
     var sortNewestFirst by remember { mutableStateOf(true) }
     var filterQuery by remember { mutableStateOf("") }
     var showFilter by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.actionMessage) {
+        val message = state.actionMessage
+        if (showReconcileDialog && (message == "Account reconciled." || message == "Account is already balanced.")) {
+            showReconcileDialog = false
+            reconcileInput = ""
+            onClearReconcileError()
+        }
+    }
 
     val accountsById = state.accounts.associateBy { it.id }
     val categoriesById = state.categories.associateBy { it.id }
@@ -171,12 +195,30 @@ fun TransactionsSummaryContent(
                     }
                     DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
                         DropdownMenuItem(text = { Text("Account history graph") }, onClick = { showOverflow = false; showInfoDialog = "graph" })
-                        DropdownMenuItem(text = { Text("Balance / Reconcile account") }, onClick = { showOverflow = false; showInfoDialog = "reconcile" })
+                        DropdownMenuItem(
+                            text = { Text("Balance / Reconcile account") },
+                            onClick = {
+                                showOverflow = false
+                                onClearReconcileError()
+                                reconcileInput = ""
+                                showReconcileDialog = true
+                            },
+                            enabled = !state.isGrandTotalSelected && state.selectedScopeAccountId != null,
+                        )
                         DropdownMenuItem(text = { Text(if (sortNewestFirst) "Sort: oldest first" else "Sort: newest first") }, onClick = {
                             sortNewestFirst = !sortNewestFirst
                             showOverflow = false
                         })
-                        DropdownMenuItem(text = { Text("Archive account") }, onClick = { showOverflow = false; showInfoDialog = "archive" })
+                        val activeAccount = (state.selectedScopeAccountId ?: state.activeAccountId)?.let { accountsById[it] }
+                        val archiveLabel = if (activeAccount?.isArchived == true) "Unarchive account" else "Archive account"
+                        DropdownMenuItem(
+                            text = { Text(archiveLabel) },
+                            onClick = {
+                                showOverflow = false
+                                showArchiveConfirm = true
+                            },
+                            enabled = activeAccount != null,
+                        )
                     }
                 }
             }
@@ -252,14 +294,110 @@ fun TransactionsSummaryContent(
             "pie" -> "Pie chart" to "Pie chart view is planned. Use the totals above for the current scope breakdown."
             "filter" -> "Filter" to "Use the search field to filter by account, category, note, or type. More filters can be added in a follow-up."
             "graph" -> "Account history graph" to "Account history graph is planned as a follow-up. Current balance and all-time totals are shown above."
-            "reconcile" -> "Balance / Reconcile" to "To reconcile, add an adjustment transaction so the account balance matches your real-world balance. (Full reconcile dialog is a follow-up.)"
-            "archive" -> "Archive" to "Archive the account from the Accounts tab. Archived accounts can be unarchived later."
             else -> "Info" to ""
         }
         AlertDialog(
             onDismissRequest = { showInfoDialog = null },
             confirmButton = { TextButton(onClick = { showInfoDialog = null }) { Text("OK") } },
             title = { Text(title) },
+            text = { Text(message) },
+        )
+    }
+
+    if (showReconcileDialog) {
+        val account = state.selectedScopeAccountId?.let { accountsById[it] }
+        AlertDialog(
+            onDismissRequest = {
+                if (!state.isReconciling) {
+                    showReconcileDialog = false
+                    onClearReconcileError()
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onReconcile(reconcileInput) },
+                    enabled = !state.isReconciling,
+                ) { Text(if (state.isReconciling) "Saving..." else "Reconcile") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showReconcileDialog = false
+                        onClearReconcileError()
+                    },
+                    enabled = !state.isReconciling,
+                ) { Text("Cancel") }
+            },
+            title = { Text("Reconcile account") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Account: ${account?.name ?: "Selected account"}")
+                    Text("Current balance: ${format(state.currentBalance)}")
+                    OutlinedTextField(
+                        value = reconcileInput,
+                        onValueChange = {
+                            reconcileInput = it
+                            if (state.reconcileError != null) onClearReconcileError()
+                        },
+                        label = { Text("Target balance") },
+                        isError = state.reconcileError != null,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                    state.reconcileError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(
+                        "Saves an adjustment transaction for the difference.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+        )
+    }
+
+    if (showArchiveConfirm) {
+        val account = (state.selectedScopeAccountId ?: state.activeAccountId)?.let { accountsById[it] }
+        val isArchived = account?.isArchived == true
+        AlertDialog(
+            onDismissRequest = { showArchiveConfirm = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    showArchiveConfirm = false
+                    if (isArchived) onUnarchiveActiveAccount() else onArchiveActiveAccount()
+                }) { Text(if (isArchived) "Unarchive" else "Archive") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showArchiveConfirm = false }) { Text("Cancel") }
+            },
+            title = { Text(if (isArchived) "Unarchive account" else "Archive account") },
+            text = {
+                Text(
+                    if (isArchived) {
+                        "Unarchive ${account?.name ?: "this account"}? It will appear in active account lists again."
+                    } else {
+                        "Archive ${account?.name ?: "this account"}? Archived accounts can be unarchived later."
+                    },
+                )
+            },
+        )
+    }
+
+    state.actionMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = onConsumeActionMessage,
+            confirmButton = { TextButton(onClick = onConsumeActionMessage) { Text("OK") } },
+            title = { Text("Account action") },
+            text = { Text(message) },
+        )
+    }
+
+    state.actionError?.let { message ->
+        AlertDialog(
+            onDismissRequest = onConsumeActionError,
+            confirmButton = { TextButton(onClick = onConsumeActionError) { Text("OK") } },
+            title = { Text("Action failed") },
             text = { Text(message) },
         )
     }

@@ -31,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -350,12 +351,90 @@ class TemplatesViewModelTest {
         assertEquals("10.500", vm.uiState.value.amountInput)
     }
 
+    @Test
+    fun `onSaveTemplate failure resets isSaving and surfaces actionError`() = runTest(dispatcher) {
+        val templateRepo = FakeTemplateRepository()
+        val vm = buildViewModel(templateRepository = templateRepo)
+        advanceUntilIdle()
+
+        vm.startCreate()
+        vm.onTitleChange("Broken")
+        vm.onAmountChange("10.00")
+        vm.onTypeChange(TransactionType.EXPENSE)
+        vm.onAccountChange(accountId)
+        vm.onCategoryChange(groceriesId)
+        templateRepo.upsertError = RuntimeException("db down")
+        vm.onSaveTemplate()
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertFalse(state.isSaving)
+        assertEquals("Could not save template.", state.actionError)
+        assertTrue(state.isFormOpen)
+        assertTrue(templateRepo.current().isEmpty())
+    }
+
+    @Test
+    fun `applyTemplate failure surfaces actionError`() = runTest(dispatcher) {
+        val txRepo = FakeTransactionRepository().apply { upsertError = RuntimeException("db down") }
+        val vm = buildViewModel(transactionRepository = txRepo)
+        advanceUntilIdle()
+
+        val template = Template(
+            id = 1L,
+            title = "Coffee",
+            type = TransactionType.EXPENSE,
+            amountMinor = MoneyMinor(5_00),
+            accountId = accountId,
+            categoryId = groceriesId,
+            defaultAction = TemplateDefaultAction.SAVE,
+            repeatPlan = TemplateRepeatPlan.NONE,
+        )
+
+        vm.applyTemplate(template)
+        advanceUntilIdle()
+
+        assertEquals("Could not apply template.", vm.uiState.value.actionError)
+    }
+
+    @Test
+    fun `SAVE apply still saves when warning computation fails`() = runTest(dispatcher) {
+        val txRepo = FakeTransactionRepository()
+        val failingBudgets = mockk<GetApplicableBudgetsUseCase>()
+        every { failingBudgets.execute(any(), any()) } returns flow { throw RuntimeException("budget lookup failed") }
+
+        val vm = buildViewModel(
+            transactionRepository = txRepo,
+            getApplicableBudgetsUseCase = failingBudgets,
+        )
+        advanceUntilIdle()
+
+        val template = Template(
+            id = 2L,
+            title = "Groceries",
+            type = TransactionType.EXPENSE,
+            amountMinor = MoneyMinor(90_00),
+            accountId = accountId,
+            categoryId = groceriesId,
+            defaultAction = TemplateDefaultAction.SAVE,
+            repeatPlan = TemplateRepeatPlan.NONE,
+        )
+
+        vm.applyTemplate(template)
+        advanceUntilIdle()
+
+        assertEquals(1, txRepo.saved.size)
+        assertNull(vm.uiState.value.applyWarning)
+        assertNull(vm.uiState.value.actionError)
+    }
+
     private fun buildViewModel(
         templateRepository: FakeTemplateRepository = FakeTemplateRepository(),
         transactionRepository: FakeTransactionRepository = FakeTransactionRepository(),
         budgets: List<Budget> = emptyList(),
         accounts: List<Account> = listOf(Account(id = accountId, name = "Cash")),
         currencyCode: String = "USD",
+        getApplicableBudgetsUseCase: GetApplicableBudgetsUseCase? = null,
     ): TemplatesViewModel {
         val food = Category(id = foodId, name = "Food", parentId = null)
         val groceries = Category(id = groceriesId, name = "Groceries", parentId = foodId)
@@ -365,7 +444,7 @@ class TemplatesViewModelTest {
         )
         val budgetRepository = FakeBudgetRepository(budgets)
         val accountRepository = FakeAccountRepository(accounts)
-        val getApplicableBudgetsUseCase = GetApplicableBudgetsUseCase(
+        val resolvedGetApplicableBudgetsUseCase = getApplicableBudgetsUseCase ?: GetApplicableBudgetsUseCase(
             categoryRepository = categoryRepository,
             budgetRepository = budgetRepository,
             transactionRepository = transactionRepository,
@@ -379,7 +458,7 @@ class TemplatesViewModelTest {
             accountRepository = accountRepository,
             categoryRepository = categoryRepository,
             saveTransactionUseCase = saveTransactionUseCase,
-            getApplicableBudgetsUseCase = getApplicableBudgetsUseCase,
+            getApplicableBudgetsUseCase = resolvedGetApplicableBudgetsUseCase,
             userPreferencesRepository = prefs,
             today = { today },
         )
@@ -387,11 +466,13 @@ class TemplatesViewModelTest {
 
     private class FakeTemplateRepository(initial: List<Template> = emptyList()) : TemplateRepository {
         private val state = MutableStateFlow(initial)
+        var upsertError: Throwable? = null
         fun current(): List<Template> = state.value
         override fun observeTemplates(): Flow<List<Template>> = state
         override fun observeActivePeriodicTemplates(): Flow<List<Template>> =
             state.map { templates -> templates.filter { it.isActive && it.repeatPlan == TemplateRepeatPlan.PERIODIC } }
         override suspend fun upsert(template: Template): Long {
+            upsertError?.let { throw it }
             val id = if (template.id == 0L) (state.value.maxOfOrNull { it.id } ?: 0L) + 1 else template.id
             val saved = template.copy(id = id)
             state.value = state.value.filterNot { it.id == id } + saved
@@ -404,6 +485,7 @@ class TemplatesViewModelTest {
 
     private class FakeTransactionRepository : TransactionRepository {
         val saved = mutableListOf<Transaction>()
+        var upsertError: Throwable? = null
         private val state = MutableStateFlow<List<Transaction>>(emptyList())
         override fun observeById(id: Long): Flow<Transaction?> = state.map { it.firstOrNull { tx -> tx.id == id } }
         override fun observeTransactions(): Flow<List<Transaction>> = state
@@ -420,6 +502,7 @@ class TemplatesViewModelTest {
             end: LocalDate,
         ): Flow<List<Transaction>> = observeTransactionsByCategoryIdsAndDateRange(categoryIds, start, end)
         override suspend fun upsert(transaction: Transaction): Long {
+            upsertError?.let { throw it }
             val id = if (transaction.id == 0L) (saved.maxOfOrNull { it.id } ?: 0L) + 1 else transaction.id
             val tx = transaction.copy(id = id)
             saved.add(tx)

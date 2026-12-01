@@ -48,4 +48,5 @@ data class TemplatesUiState(
     // apply
     val applyWarning: String? = null,
     val editApplyRequest: TemplateEditApplyRequest? = null,
+    val actionError: String? = null,
 )
