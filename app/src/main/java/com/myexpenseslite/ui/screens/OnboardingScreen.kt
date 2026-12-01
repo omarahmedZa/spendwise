@@ -78,7 +78,7 @@ fun OnboardingContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Welcome to MyExpenses-lite", style = MaterialTheme.typography.headlineSmall)
+        Text("Welcome to Spendwise", style = MaterialTheme.typography.headlineSmall)
         Text(
             "Set up your currency, default account, and starter categories to get started.",
             style = MaterialTheme.typography.bodyMedium,

@@ -25,7 +25,7 @@ import com.myexpenseslite.data.backup.RestoreRestartState
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.presentation.recurring.RecurringGenerationViewModel
 import com.myexpenseslite.ui.navigation.AppNavGraph
-import com.myexpenseslite.ui.theme.MyExpensesLiteTheme
+import com.myexpenseslite.ui.theme.SpendwiseTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MyExpensesLiteTheme {
+            SpendwiseTheme {
                 val restartRequired by RestoreRestartState.restartRequired.collectAsStateWithLifecycle()
                 val onboardingCompleted by userPreferencesRepository.observeOnboardingCompleted()
                     .collectAsStateWithLifecycle(initialValue = userPreferencesRepository.isOnboardingCompleted())

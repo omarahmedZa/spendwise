@@ -82,7 +82,7 @@ fun DashboardContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("MyExpenses-lite", style = MaterialTheme.typography.headlineSmall)
+        Text("Spendwise", style = MaterialTheme.typography.headlineSmall)
         Text(
             "Dashboard",
             style = MaterialTheme.typography.titleMedium,
