@@ -43,7 +43,7 @@ object Routes {
     const val ONBOARDING = "onboarding"
     const val MAIN = "main"
     const val HOME = "home"
-    const val ADD_EXPENSE = "add_expense"
+    const val ADD_EXPENSE = "add_expense?accountId={accountId}"
     const val ACCOUNTS = "accounts"
     const val CATEGORIES = "categories"
     const val TRANSACTIONS = "transactions"
@@ -53,6 +53,11 @@ object Routes {
     const val BUDGET_EDITOR = "budget_editor"
     const val BUDGET_EDITOR_EDIT = "budget_editor/{budgetId}"
     const val SETTINGS = "settings"
+
+    fun addExpense(accountId: Long? = null): String {
+        val accountPart = accountId?.toString() ?: ""
+        return "add_expense?accountId=$accountPart"
+    }
 
     fun transactionForm(type: String? = null, accountId: Long? = null): String {
         val typePart = type ?: ""
@@ -102,8 +107,8 @@ fun AppNavGraph(
             MainShell(
                 saved = saved,
                 onSavedConsumed = { backStackEntry.savedStateHandle["expense_saved"] = false },
-                onAddExpense = { _ ->
-                    navController.navigate(Routes.ADD_EXPENSE)
+                onAddExpense = { accountId ->
+                    navController.navigate(Routes.addExpense(accountId))
                 },
                 onAddTransactionType = { type, accountId ->
                     navController.navigate(Routes.transactionForm(type.name, accountId))
@@ -112,8 +117,18 @@ fun AppNavGraph(
                 onBudgets = { navController.navigate(Routes.BUDGET_OVERVIEW) },
             )
         }
-        composable(Routes.ADD_EXPENSE) {
+        composable(
+            route = Routes.ADD_EXPENSE,
+            arguments = listOf(
+                navArgument("accountId") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { backStackEntry ->
+            val accountIdArg = backStackEntry.arguments?.getString("accountId").orEmpty().toLongOrNull()
             AddExpenseScreen(
+                initialAccountId = accountIdArg,
                 onSaved = {
                     navController.previousBackStackEntry?.savedStateHandle?.set("expense_saved", true)
                     navController.popBackStack()
@@ -165,6 +180,7 @@ fun AppNavGraph(
 private fun MainShell(
     saved: Boolean,
     onSavedConsumed: () -> Unit,
+    currentAccountId: Long? = null,
     onAddExpense: (Long?) -> Unit,
     onAddTransactionType: (TransactionType, Long?) -> Unit,
     onCategories: () -> Unit,
@@ -203,10 +219,10 @@ private fun MainShell(
         floatingActionButton = {
             if (showFab) {
                 ExpandableAddFab(
-                    onAddExpense = { onAddExpense(null) },
-                    onAddIncome = { onAddTransactionType(TransactionType.INCOME, null) },
-                    onAddTransfer = { onAddTransactionType(TransactionType.TRANSFER, null) },
-                    onAddTransaction = { onAddTransactionType(TransactionType.EXPENSE, null) },
+                    onAddExpense = { onAddExpense(currentAccountId) },
+                    onAddIncome = { onAddTransactionType(TransactionType.INCOME, currentAccountId) },
+                    onAddTransfer = { onAddTransactionType(TransactionType.TRANSFER, currentAccountId) },
+                    onAddTransaction = { onAddTransactionType(TransactionType.EXPENSE, currentAccountId) },
                 )
             }
         },

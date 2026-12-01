@@ -42,10 +42,15 @@ import com.myexpenseslite.presentation.expense.AddExpenseViewModel
 
 @Composable
 fun AddExpenseScreen(
+    initialAccountId: Long? = null,
     onSaved: () -> Unit = {},
     viewModel: AddExpenseViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(initialAccountId) {
+        viewModel.setInitialAccountId(initialAccountId)
+    }
 
     LaunchedEffect(state.saveCompleted) {
         if (state.saveCompleted) onSaved()

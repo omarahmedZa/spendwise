@@ -99,6 +99,17 @@ class AddExpenseViewModel(
         _uiState.update { it.copy(selectedAccountId = accountId) }
     }
 
+    fun setInitialAccountId(accountId: Long?) {
+        if (accountId == null) return
+        _uiState.update { state ->
+            if (state.accounts.any { it.id == accountId }) {
+                state.copy(selectedAccountId = accountId)
+            } else {
+                state.copy(selectedAccountId = accountId)
+            }
+        }
+    }
+
     fun onSave() {
         val state = _uiState.value
         val amount = parseAmount(state.amountInput) ?: return

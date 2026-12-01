@@ -189,6 +189,36 @@ class AddExpenseViewModelTest {
         assertNull(state.primaryImpact)
     }
 
+    @Test
+    fun `initial account id is applied when provided`() = runTest(dispatcher) {
+        val accounts = listOf(
+            Account(id = 1L, name = "Cash"),
+            Account(id = 2L, name = "Bank"),
+        )
+        val localVm = buildViewModel(accounts = accounts)
+        advanceUntilIdle()
+        assertEquals(1L, localVm.uiState.value.selectedAccountId)
+
+        localVm.setInitialAccountId(2L)
+        advanceUntilIdle()
+        assertEquals(2L, localVm.uiState.value.selectedAccountId)
+    }
+
+    @Test
+    fun `null initial account keeps default first active account`() = runTest(dispatcher) {
+        val accounts = listOf(
+            Account(id = 1L, name = "Cash"),
+            Account(id = 2L, name = "Bank"),
+        )
+        val localVm = buildViewModel(accounts = accounts)
+        advanceUntilIdle()
+        assertEquals(1L, localVm.uiState.value.selectedAccountId)
+
+        localVm.setInitialAccountId(null)
+        advanceUntilIdle()
+        assertEquals(1L, localVm.uiState.value.selectedAccountId)
+    }
+
     private fun buildViewModel(
         accounts: List<Account> = listOf(Account(id = accountId, name = "Cash")),
         budgets: List<Budget> = listOf(
