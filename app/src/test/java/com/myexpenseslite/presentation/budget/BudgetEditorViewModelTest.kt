@@ -1,5 +1,6 @@
 package com.myexpenseslite.presentation.budget
 
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Budget
 import com.myexpenseslite.domain.model.BudgetPeriodType
 import com.myexpenseslite.domain.model.Category
@@ -7,6 +8,8 @@ import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.RolloverMode
 import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
+import io.mockk.every
+import io.mockk.mockk
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,6 +47,7 @@ class BudgetEditorViewModelTest {
         vm = BudgetEditorViewModel(
             budgetRepository = budgetRepository,
             categoryRepository = FakeCategoryRepository(listOf(food, groceries)),
+            userPreferencesRepository = prefs(),
             today = { today },
         )
     }
@@ -138,6 +142,9 @@ class BudgetEditorViewModelTest {
         assertEquals(LocalDate.of(2026, 11, 15), saved.endDate)
     }
 
+    private fun prefs(currencyCode: String = "USD"): UserPreferencesRepository =
+        mockk<UserPreferencesRepository>().also { every { it.getCurrencyCode() } returns currencyCode }
+
     private class FakeCategoryRepository(
         private val categories: List<Category>,
     ) : CategoryRepository {
@@ -164,6 +171,7 @@ class BudgetEditorViewModelTest {
         val viewModel = BudgetEditorViewModel(
             budgetRepository = repo,
             categoryRepository = FakeCategoryRepository(listOf(food, groceries)),
+            userPreferencesRepository = prefs(),
             today = { today },
         )
         advanceUntilIdle()
@@ -192,6 +200,7 @@ class BudgetEditorViewModelTest {
         val viewModel = BudgetEditorViewModel(
             budgetRepository = repo,
             categoryRepository = FakeCategoryRepository(listOf(food, groceries)),
+            userPreferencesRepository = prefs(),
             today = { today },
         )
         advanceUntilIdle()

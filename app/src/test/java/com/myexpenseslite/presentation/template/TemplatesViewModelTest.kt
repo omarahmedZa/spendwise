@@ -1,5 +1,6 @@
 package com.myexpenseslite.presentation.template
 
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.ApplicableBudget
 import com.myexpenseslite.domain.model.Budget
@@ -23,6 +24,8 @@ import com.myexpenseslite.domain.repository.TransactionRepository
 import com.myexpenseslite.domain.service.BudgetCalculator
 import com.myexpenseslite.domain.usecase.GetApplicableBudgetsUseCase
 import com.myexpenseslite.domain.usecase.SaveTransactionUseCase
+import io.mockk.every
+import io.mockk.mockk
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -301,11 +304,58 @@ class TemplatesViewModelTest {
         assertTrue(templateRepo.current().isEmpty())
     }
 
+    @Test
+    fun `JPY currency parses and formats template amounts without decimals`() = runTest(dispatcher) {
+        val templateRepo = FakeTemplateRepository()
+        val vm = buildViewModel(templateRepository = templateRepo, currencyCode = "JPY")
+        advanceUntilIdle()
+
+        vm.startCreate()
+        vm.onTitleChange("Yen template")
+        vm.onAmountChange("1050")
+        vm.onTypeChange(TransactionType.EXPENSE)
+        vm.onAccountChange(accountId)
+        vm.onCategoryChange(groceriesId)
+        vm.onSaveTemplate()
+        advanceUntilIdle()
+
+        val saved = templateRepo.current().single()
+        assertEquals(MoneyMinor(1050), saved.amountMinor)
+
+        vm.startEdit(saved)
+        advanceUntilIdle()
+        assertEquals("1050", vm.uiState.value.amountInput)
+    }
+
+    @Test
+    fun `KWD currency parses and formats template amounts with 3 decimals`() = runTest(dispatcher) {
+        val templateRepo = FakeTemplateRepository()
+        val vm = buildViewModel(templateRepository = templateRepo, currencyCode = "KWD")
+        advanceUntilIdle()
+
+        vm.startCreate()
+        vm.onTitleChange("Dinar template")
+        vm.onAmountChange("10.500")
+        vm.onTypeChange(TransactionType.EXPENSE)
+        vm.onAccountChange(accountId)
+        vm.onCategoryChange(groceriesId)
+        vm.onSaveTemplate()
+        advanceUntilIdle()
+
+        val saved = templateRepo.current().single()
+        assertEquals(MoneyMinor(10500), saved.amountMinor)
+
+        vm.startEdit(saved)
+        advanceUntilIdle()
+        assertEquals("10.500", vm.uiState.value.amountInput)
+    }
+
     private fun buildViewModel(
         templateRepository: FakeTemplateRepository = FakeTemplateRepository(),
         transactionRepository: FakeTransactionRepository = FakeTransactionRepository(),
         budgets: List<Budget> = emptyList(),
         accounts: List<Account> = listOf(Account(id = accountId, name = "Cash")),
+        currencyCode: String = "USD",
     ): TemplatesViewModel {
         val food = Category(id = foodId, name = "Food", parentId = null)
         val groceries = Category(id = groceriesId, name = "Groceries", parentId = foodId)
@@ -322,12 +372,15 @@ class TemplatesViewModelTest {
             budgetCalculator = BudgetCalculator(),
         )
         val saveTransactionUseCase = SaveTransactionUseCase(transactionRepository)
+        val prefs = mockk<UserPreferencesRepository>()
+        every { prefs.getCurrencyCode() } returns currencyCode
         return TemplatesViewModel(
             templateRepository = templateRepository,
             accountRepository = accountRepository,
             categoryRepository = categoryRepository,
             saveTransactionUseCase = saveTransactionUseCase,
             getApplicableBudgetsUseCase = getApplicableBudgetsUseCase,
+            userPreferencesRepository = prefs,
             today = { today },
         )
     }

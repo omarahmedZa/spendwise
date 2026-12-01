@@ -134,7 +134,7 @@ fun AppNavGraph(
                         Routes.transactionForm(
                             type = req.type.name,
                             accountId = req.accountId,
-                            amount = req.amountMinor.formatPlain(),
+                            amount = req.amountInput,
                             categoryId = req.categoryId,
                             transferToAccountId = req.transferToAccountId,
                             note = req.note,

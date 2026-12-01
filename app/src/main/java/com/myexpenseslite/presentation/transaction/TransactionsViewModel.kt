@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
@@ -43,10 +45,13 @@ class TransactionsViewModel(
         { LocalDate.now() },
     )
 
+    private val currencyCode: String = userPreferencesRepository.getCurrencyCode()
+    private val fractionDigits: Int = CurrencyCatalog.get(currencyCode).fractionDigits
+
     private val _uiState = MutableStateFlow(
         TransactionsUiState(
             date = today(),
-            currencyCode = userPreferencesRepository.getCurrencyCode(),
+            currencyCode = currencyCode,
         ),
     )
     val uiState: StateFlow<TransactionsUiState> = _uiState.asStateFlow()
@@ -112,7 +117,7 @@ class TransactionsViewModel(
             it.copy(
                 editingTransactionId = transaction.id,
                 type = transaction.type,
-                amountInput = transaction.amountMinor.formatPlain(),
+                amountInput = MoneyFormatter.formatPlain(transaction.amountMinor, CurrencyCatalog.get(currencyCode)),
                 date = transaction.date,
                 accountId = transaction.accountId,
                 categoryId = transaction.categoryId,
@@ -377,18 +382,6 @@ class TransactionsViewModel(
         )
     }
 
-    private fun parseAmount(input: String): MoneyMinor? {
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) return null
-        val match = Regex("""^(\d+)(?:\.(\d{0,2}))?$""").matchEntire(trimmed) ?: return null
-        val whole = match.groupValues[1].toLongOrNull() ?: return null
-        val fracPart = match.groupValues[2]
-        val frac = when (fracPart.length) {
-            0 -> 0L
-            1 -> (fracPart.toLongOrNull() ?: return null) * 10
-            2 -> fracPart.toLongOrNull() ?: return null
-            else -> return null
-        }
-        return MoneyMinor(whole * 100 + frac)
-    }
+    private fun parseAmount(input: String): MoneyMinor? =
+        MoneyFormatter.parseToMinor(input, fractionDigits)
 }

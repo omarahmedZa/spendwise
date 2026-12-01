@@ -46,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.model.RecurrenceFrequency
 import com.myexpenseslite.domain.model.Template
 import com.myexpenseslite.domain.model.TemplateDefaultAction
@@ -102,6 +104,7 @@ fun TemplatesScreen(
                 state.templates.forEach { template ->
                     TemplateCard(
                         template = template,
+                        currencyCode = state.currencyCode,
                         onApply = { viewModel.applyTemplate(template) },
                         onEdit = { viewModel.startEdit(template) },
                         onDelete = { viewModel.deleteTemplate(template) },
@@ -134,6 +137,7 @@ fun TemplatesScreen(
 @Composable
 private fun TemplateCard(
     template: Template,
+    currencyCode: String,
     onApply: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -151,7 +155,7 @@ private fun TemplateCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(template.title, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "${template.type} • ${template.amountMinor.formatPlain()}",
+                        "${template.type} • ${MoneyFormatter.formatPlain(template.amountMinor, CurrencyCatalog.get(currencyCode))}",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

@@ -13,6 +13,7 @@ import java.time.LocalDate
 data class TemplateEditApplyRequest(
     val type: TransactionType,
     val amountMinor: MoneyMinor,
+    val amountInput: String,
     val accountId: Long,
     val categoryId: Long?,
     val transferToAccountId: Long?,
@@ -23,6 +24,7 @@ data class TemplatesUiState(
     val templates: List<Template> = emptyList(),
     val accounts: List<Account> = emptyList(),
     val categories: List<Category> = emptyList(),
+    val currencyCode: String = "USD",
     // form
     val isFormOpen: Boolean = false,
     val editingTemplateId: Long? = null,

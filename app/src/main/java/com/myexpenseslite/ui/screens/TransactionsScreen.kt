@@ -44,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
@@ -100,7 +102,7 @@ fun TransactionsSummaryContent(
         else -> state.accounts.firstOrNull()?.name ?: "No account"
     }
 
-    val format: (MoneyMinor) -> String = { it.formatPlain() }
+    val format: (MoneyMinor) -> String = { MoneyFormatter.formatPlain(it, CurrencyCatalog.get(state.currencyCode)) }
 
     val displayedTransactions = state.scopedTransactions
         .let { list -> if (sortNewestFirst) list else list.sortedWith(compareBy<Transaction> { it.date }.thenBy { it.id }) }
@@ -439,8 +441,9 @@ fun TransactionFormContent(
             Text(if (state.editingTransactionId == null) "Add transaction" else "Save transaction")
         }
 
+        val format: (MoneyMinor) -> String = { MoneyFormatter.formatPlain(it, CurrencyCatalog.get(state.currencyCode)) }
         state.transactions.forEach { tx ->
-            TransactionCard(tx = tx, accountName = accountsById[tx.accountId]?.name, categoryName = tx.categoryId?.let { categoriesById[it]?.displayName() }, transferToName = tx.transferToAccountId?.let { accountsById[it]?.name }, onEdit = { onEdit(tx); dateInput = tx.date.toString() }, onDelete = { onDelete(tx) })
+            TransactionCard(tx = tx, accountName = accountsById[tx.accountId]?.name, categoryName = tx.categoryId?.let { categoriesById[it]?.displayName() }, transferToName = tx.transferToAccountId?.let { accountsById[it]?.name }, format = format, onEdit = { onEdit(tx); dateInput = tx.date.toString() }, onDelete = { onDelete(tx) })
         }
     }
 }
@@ -451,12 +454,13 @@ private fun TransactionCard(
     accountName: String?,
     categoryName: String?,
     transferToName: String?,
+    format: (MoneyMinor) -> String,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("${tx.type} ${tx.amountMinor.formatPlain()}", style = MaterialTheme.typography.titleMedium)
+            Text("${tx.type} ${format(tx.amountMinor)}", style = MaterialTheme.typography.titleMedium)
             Text("${tx.date} • ${accountName ?: "Account ${tx.accountId}"}")
             when (tx.type) {
                 TransactionType.TRANSFER -> Text("To: ${transferToName ?: tx.transferToAccountId}")

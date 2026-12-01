@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.presentation.dashboard.DashboardUiState
 import com.myexpenseslite.presentation.dashboard.DashboardViewModel
@@ -128,11 +130,11 @@ fun DashboardContent(
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "Expenses: ${state.monthExpenseTotal.formatPlain()} ${state.currencyCode}",
+                    "Expenses: ${MoneyFormatter.formatPlain(state.monthExpenseTotal, CurrencyCatalog.get(state.currencyCode))} ${state.currencyCode}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    "Income: ${state.monthIncomeTotal.formatPlain()} ${state.currencyCode}",
+                    "Income: ${MoneyFormatter.formatPlain(state.monthIncomeTotal, CurrencyCatalog.get(state.currencyCode))} ${state.currencyCode}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -147,7 +149,7 @@ fun DashboardContent(
             )
         } else {
             state.budgetItems.take(3).forEach { item ->
-                BudgetStatusSummaryCard(item = item)
+                BudgetStatusSummaryCard(item = item, currencyCode = state.currencyCode)
             }
             if (state.budgetItems.size > 3) {
                 OutlinedButton(onClick = onBudgets, modifier = Modifier.fillMaxWidth()) {
@@ -172,7 +174,7 @@ fun DashboardContent(
                 }
                 Card(
                     modifier = Modifier.fillMaxWidth().semantics {
-                        contentDescription = "${tx.type.name} ${tx.amountMinor.formatPlain()} on ${tx.date}"
+                        contentDescription = "${tx.type.name} ${MoneyFormatter.formatPlain(tx.amountMinor, CurrencyCatalog.get(state.currencyCode))} on ${tx.date}"
                     },
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -182,7 +184,7 @@ fun DashboardContent(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             Text(
-                                text = "$sign${tx.amountMinor.formatPlain()}",
+                                text = "$sign${MoneyFormatter.formatPlain(tx.amountMinor, CurrencyCatalog.get(state.currencyCode))}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (tx.type == TransactionType.EXPENSE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                             )

@@ -2,8 +2,11 @@ package com.myexpenseslite.presentation.budget
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Budget
 import com.myexpenseslite.domain.model.BudgetPeriodType
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.RolloverMode
 import com.myexpenseslite.domain.repository.BudgetRepository
@@ -24,6 +27,7 @@ import kotlinx.coroutines.launch
 class BudgetEditorViewModel(
     private val budgetRepository: BudgetRepository,
     private val categoryRepository: CategoryRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
     private val today: () -> LocalDate,
 ) : ViewModel() {
 
@@ -31,9 +35,15 @@ class BudgetEditorViewModel(
     constructor(
         budgetRepository: BudgetRepository,
         categoryRepository: CategoryRepository,
-    ) : this(budgetRepository, categoryRepository, { LocalDate.now() })
+        userPreferencesRepository: UserPreferencesRepository,
+    ) : this(budgetRepository, categoryRepository, userPreferencesRepository, { LocalDate.now() })
 
-    private val _uiState = MutableStateFlow(BudgetEditorUiState(startDate = defaultStart(today())))
+    private val currencyCode: String = userPreferencesRepository.getCurrencyCode()
+    private val fractionDigits: Int = CurrencyCatalog.get(currencyCode).fractionDigits
+
+    private val _uiState = MutableStateFlow(
+        BudgetEditorUiState(startDate = defaultStart(today()), currencyCode = currencyCode),
+    )
     val uiState: StateFlow<BudgetEditorUiState> = _uiState.asStateFlow()
 
     init {
@@ -44,7 +54,7 @@ class BudgetEditorViewModel(
         _uiState.update {
             it.copy(
                 budgetId = budget.id,
-                amountInput = budget.amountMinor.formatPlain(),
+                amountInput = MoneyFormatter.formatPlain(budget.amountMinor, CurrencyCatalog.get(currencyCode)),
                 selectedCategoryId = budget.categoryId,
                 periodType = budget.periodType,
                 startDate = budget.startDate,
@@ -193,20 +203,8 @@ class BudgetEditorViewModel(
         )
     }
 
-    private fun parseAmount(input: String): MoneyMinor? {
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) return null
-        val match = Regex("""^(\d+)(?:\.(\d{0,2}))?$""").matchEntire(trimmed) ?: return null
-        val whole = match.groupValues[1].toLongOrNull() ?: return null
-        val fracPart = match.groupValues[2]
-        val frac = when (fracPart.length) {
-            0 -> 0L
-            1 -> (fracPart.toLongOrNull() ?: return null) * 10
-            2 -> fracPart.toLongOrNull() ?: return null
-            else -> return null
-        }
-        return MoneyMinor(whole * 100 + frac)
-    }
+    private fun parseAmount(input: String): MoneyMinor? =
+        MoneyFormatter.parseToMinor(input, fractionDigits)
 
     companion object {
         private fun defaultStart(today: LocalDate): LocalDate = today.withDayOfMonth(1)

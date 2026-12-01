@@ -2,8 +2,11 @@ package com.myexpenseslite.presentation.expense
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.BudgetImpact
 import com.myexpenseslite.domain.model.BudgetScope
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
@@ -28,6 +31,7 @@ class AddExpenseViewModel(
     private val saveTransactionUseCase: SaveTransactionUseCase,
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
     private val today: () -> LocalDate,
 ) : ViewModel() {
 
@@ -37,16 +41,25 @@ class AddExpenseViewModel(
         saveTransactionUseCase: SaveTransactionUseCase,
         accountRepository: AccountRepository,
         categoryRepository: CategoryRepository,
+        userPreferencesRepository: UserPreferencesRepository,
     ) : this(
         getApplicableBudgetsUseCase,
         saveTransactionUseCase,
         accountRepository,
         categoryRepository,
+        userPreferencesRepository,
         { LocalDate.now() },
     )
 
+    private val currencyCode: String = userPreferencesRepository.getCurrencyCode()
+    private val fractionDigits: Int = CurrencyCatalog.get(currencyCode).fractionDigits
+
     private val _uiState = MutableStateFlow(
-        AddExpenseUiState(date = today(), dateInput = today().toString()),
+        AddExpenseUiState(
+            date = today(),
+            dateInput = today().toString(),
+            currencyCode = currencyCode,
+        ),
     )
     val uiState: StateFlow<AddExpenseUiState> = _uiState.asStateFlow()
 
@@ -176,9 +189,9 @@ class AddExpenseViewModel(
         val primaryImpact = draft?.let { primary?.impactFor(it) }
         val secondaryImpact = draft?.let { secondary?.impactFor(it) }
         val warning = primaryImpact?.takeIf { it.isOverBudget }?.let { impact ->
-            "Over budget by ${impact.overBy.formatPlain()}"
+            "Over budget by ${MoneyFormatter.formatPlain(impact.overBy, CurrencyCatalog.get(currencyCode))}"
         } ?: secondaryImpact?.takeIf { it.isOverBudget }?.let { impact ->
-            "Parent budget over by ${impact.overBy.formatPlain()}"
+            "Parent budget over by ${MoneyFormatter.formatPlain(impact.overBy, CurrencyCatalog.get(currencyCode))}"
         }
 
         return copy(
@@ -189,19 +202,6 @@ class AddExpenseViewModel(
         )
     }
 
-    private fun parseAmount(input: String): MoneyMinor? {
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) return null
-        val match = Regex("""^(\d+)(?:\.(\d{0,2}))?$""").matchEntire(trimmed) ?: return null
-        val whole = match.groupValues[1].toLongOrNull() ?: return null
-        val fracPart = match.groupValues[2]
-        val frac = when (fracPart.length) {
-            0 -> 0L
-            1 -> (fracPart.toLongOrNull() ?: return null) * 10
-            2 -> fracPart.toLongOrNull() ?: return null
-            else -> return null
-        }
-        val cents = whole * 100 + frac
-        return MoneyMinor(cents)
-    }
+    private fun parseAmount(input: String): MoneyMinor? =
+        MoneyFormatter.parseToMinor(input, fractionDigits)
 }

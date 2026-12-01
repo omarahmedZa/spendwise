@@ -23,6 +23,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.domain.model.BudgetOverviewItem
 import com.myexpenseslite.domain.model.BudgetStatus
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.presentation.budget.BudgetOverviewUiState
 import com.myexpenseslite.presentation.budget.BudgetOverviewViewModel
 
@@ -74,6 +76,7 @@ fun BudgetOverviewContent(
                     StatusSection(
                         status = status,
                         items = items,
+                        currencyCode = state.currencyCode,
                         onEditBudget = onEditBudget,
                     )
                 }
@@ -86,6 +89,7 @@ fun BudgetOverviewContent(
 private fun StatusSection(
     status: BudgetStatus,
     items: List<BudgetOverviewItem>,
+    currencyCode: String,
     onEditBudget: (Long) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -95,7 +99,7 @@ private fun StatusSection(
             color = status.color(),
         )
         items.forEach { item ->
-            BudgetOverviewCard(item = item, onEditBudget = onEditBudget)
+            BudgetOverviewCard(item = item, currencyCode = currencyCode, onEditBudget = onEditBudget)
         }
     }
 }
@@ -103,8 +107,10 @@ private fun StatusSection(
 @Composable
 private fun BudgetOverviewCard(
     item: BudgetOverviewItem,
+    currencyCode: String,
     onEditBudget: (Long) -> Unit,
 ) {
+    val currency = CurrencyCatalog.get(currencyCode)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -128,13 +134,13 @@ private fun BudgetOverviewCard(
 
             HorizontalDivider()
 
-            AmountRow(label = "Base", value = item.baseMinor.formatPlain())
-            AmountRow(label = "Rollover", value = item.rolloverInMinor.formatPlain())
-            AmountRow(label = "Available (base + rollover)", value = item.availableMinor.formatPlain())
-            AmountRow(label = "Spent", value = item.spentMinor.formatPlain())
+            AmountRow(label = "Base", value = MoneyFormatter.formatPlain(item.baseMinor, currency))
+            AmountRow(label = "Rollover", value = MoneyFormatter.formatPlain(item.rolloverInMinor, currency))
+            AmountRow(label = "Available (base + rollover)", value = MoneyFormatter.formatPlain(item.availableMinor, currency))
+            AmountRow(label = "Spent", value = MoneyFormatter.formatPlain(item.spentMinor, currency))
             AmountRow(
                 label = "Remaining",
-                value = item.remainingMinor.formatPlain(),
+                value = MoneyFormatter.formatPlain(item.remainingMinor, currency),
                 valueColor = if (item.remainingMinor.cents < 0) {
                     MaterialTheme.colorScheme.error
                 } else {

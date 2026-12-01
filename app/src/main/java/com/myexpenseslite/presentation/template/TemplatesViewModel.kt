@@ -2,7 +2,10 @@ package com.myexpenseslite.presentation.template
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.BudgetScope
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.RecurrenceFrequency
 import com.myexpenseslite.domain.model.Template
@@ -33,6 +36,7 @@ class TemplatesViewModel(
     private val categoryRepository: CategoryRepository,
     private val saveTransactionUseCase: SaveTransactionUseCase,
     private val getApplicableBudgetsUseCase: GetApplicableBudgetsUseCase,
+    private val userPreferencesRepository: UserPreferencesRepository,
     private val today: () -> LocalDate,
 ) : ViewModel() {
 
@@ -43,16 +47,23 @@ class TemplatesViewModel(
         categoryRepository: CategoryRepository,
         saveTransactionUseCase: SaveTransactionUseCase,
         getApplicableBudgetsUseCase: GetApplicableBudgetsUseCase,
+        userPreferencesRepository: UserPreferencesRepository,
     ) : this(
         templateRepository = templateRepository,
         accountRepository = accountRepository,
         categoryRepository = categoryRepository,
         saveTransactionUseCase = saveTransactionUseCase,
         getApplicableBudgetsUseCase = getApplicableBudgetsUseCase,
+        userPreferencesRepository = userPreferencesRepository,
         today = { LocalDate.now() },
     )
 
-    private val _uiState = MutableStateFlow(TemplatesUiState(startDate = today()))
+    private val currencyCode: String = userPreferencesRepository.getCurrencyCode()
+    private val fractionDigits: Int = CurrencyCatalog.get(currencyCode).fractionDigits
+
+    private val _uiState = MutableStateFlow(
+        TemplatesUiState(startDate = today(), currencyCode = currencyCode),
+    )
     val uiState: StateFlow<TemplatesUiState> = _uiState.asStateFlow()
 
     init {
@@ -122,7 +133,7 @@ class TemplatesViewModel(
                 editingTemplateId = template.id,
                 editingLastGeneratedDate = template.lastGeneratedDate,
                 titleInput = template.title,
-                amountInput = template.amountMinor.formatPlain(),
+                amountInput = MoneyFormatter.formatPlain(template.amountMinor, CurrencyCatalog.get(currencyCode)),
                 type = template.type,
                 selectedAccountId = template.accountId,
                 selectedCategoryId = template.categoryId,
@@ -242,6 +253,7 @@ class TemplatesViewModel(
                     editApplyRequest = TemplateEditApplyRequest(
                         type = template.type,
                         amountMinor = template.amountMinor,
+                        amountInput = MoneyFormatter.formatPlain(template.amountMinor, CurrencyCatalog.get(currencyCode)),
                         accountId = template.accountId,
                         categoryId = template.categoryId,
                         transferToAccountId = template.transferToAccountId,
@@ -287,9 +299,9 @@ class TemplatesViewModel(
         val primaryImpact = primary?.impactFor(template.amountMinor)
         val secondaryImpact = secondary?.impactFor(template.amountMinor)
         return primaryImpact?.takeIf { it.isOverBudget }?.let { impact ->
-            "Over budget by ${impact.overBy.formatPlain()}"
+            "Over budget by ${MoneyFormatter.formatPlain(impact.overBy, CurrencyCatalog.get(currencyCode))}"
         } ?: secondaryImpact?.takeIf { it.isOverBudget }?.let { impact ->
-            "Parent budget over by ${impact.overBy.formatPlain()}"
+            "Parent budget over by ${MoneyFormatter.formatPlain(impact.overBy, CurrencyCatalog.get(currencyCode))}"
         }
     }
 
@@ -313,18 +325,6 @@ class TemplatesViewModel(
         )
     }
 
-    private fun parseAmount(input: String): MoneyMinor? {
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) return null
-        val match = Regex("""^(\d+)(?:\.(\d{0,2}))?$""").matchEntire(trimmed) ?: return null
-        val whole = match.groupValues[1].toLongOrNull() ?: return null
-        val fracPart = match.groupValues[2]
-        val frac = when (fracPart.length) {
-            0 -> 0L
-            1 -> (fracPart.toLongOrNull() ?: return null) * 10
-            2 -> fracPart.toLongOrNull() ?: return null
-            else -> return null
-        }
-        return MoneyMinor(whole * 100 + frac)
-    }
+    private fun parseAmount(input: String): MoneyMinor? =
+        MoneyFormatter.parseToMinor(input, fractionDigits)
 }

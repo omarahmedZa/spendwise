@@ -37,6 +37,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.domain.model.ApplicableBudget
 import com.myexpenseslite.domain.model.BudgetImpact
 import com.myexpenseslite.domain.model.BudgetScope
+import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.presentation.expense.AddExpenseUiState
 import com.myexpenseslite.presentation.expense.AddExpenseViewModel
 
@@ -138,6 +140,7 @@ fun AddExpenseContent(
                 primaryImpact = state.primaryImpact,
                 secondaryParentImpact = state.secondaryParentImpact,
                 overBudgetWarning = state.overBudgetWarning,
+                currencyCode = state.currencyCode,
             )
         }
 
@@ -202,6 +205,7 @@ private fun BudgetFeedbackBlock(
     primaryImpact: BudgetImpact?,
     secondaryParentImpact: BudgetImpact?,
     overBudgetWarning: String?,
+    currencyCode: String,
 ) {
     val primaryBudget = applicableBudgets.firstOrNull { it.scope == BudgetScope.DIRECT }
         ?: applicableBudgets.firstOrNull { it.scope == BudgetScope.ANCESTOR_ROLLUP }
@@ -222,6 +226,7 @@ private fun BudgetFeedbackBlock(
                 BudgetImpactRow(
                     label = budget.category.displayName(),
                     impact = primaryImpact,
+                    currencyCode = currencyCode,
                 )
             }
 
@@ -230,6 +235,7 @@ private fun BudgetFeedbackBlock(
                     CompactSecondaryImpactLine(
                         label = "Parent: ${budget.category.displayName()}",
                         impact = impact,
+                        currencyCode = currencyCode,
                     )
                 }
             }
@@ -247,24 +253,27 @@ private fun BudgetFeedbackBlock(
 }
 
 @Composable
-private fun BudgetImpactRow(label: String, impact: BudgetImpact?) {
+private fun BudgetImpactRow(label: String, impact: BudgetImpact?, currencyCode: String) {
+    val currency = CurrencyCatalog.get(currencyCode)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(text = label, style = MaterialTheme.typography.bodyMedium)
         if (impact != null) {
+            val remainingNow = MoneyFormatter.formatPlain(impact.remainingNow, currency)
+            val remainingAfter = MoneyFormatter.formatPlain(impact.remainingAfter, currency)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(text = "Remaining now", style = MaterialTheme.typography.bodySmall)
                 Text(
-                    text = impact.remainingNow.formatPlain(),
+                    text = remainingNow,
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.semantics { contentDescription = "Remaining now ${impact.remainingNow.formatPlain()}" },
+                    modifier = Modifier.semantics { contentDescription = "Remaining now $remainingNow" },
                 )
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(text = "After this expense", style = MaterialTheme.typography.bodySmall)
                 Text(
-                    text = impact.remainingAfter.formatPlain(),
+                    text = remainingAfter,
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.semantics { contentDescription = "After this expense ${impact.remainingAfter.formatPlain()}" },
+                    modifier = Modifier.semantics { contentDescription = "After this expense $remainingAfter" },
                 )
             }
         }
@@ -272,9 +281,12 @@ private fun BudgetImpactRow(label: String, impact: BudgetImpact?) {
 }
 
 @Composable
-private fun CompactSecondaryImpactLine(label: String, impact: BudgetImpact) {
+private fun CompactSecondaryImpactLine(label: String, impact: BudgetImpact, currencyCode: String) {
+    val currency = CurrencyCatalog.get(currencyCode)
+    val remainingNow = MoneyFormatter.formatPlain(impact.remainingNow, currency)
+    val remainingAfter = MoneyFormatter.formatPlain(impact.remainingAfter, currency)
     Text(
-        text = "$label: ${impact.remainingNow.formatPlain()} now, ${impact.remainingAfter.formatPlain()} after",
+        text = "$label: $remainingNow now, $remainingAfter after",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

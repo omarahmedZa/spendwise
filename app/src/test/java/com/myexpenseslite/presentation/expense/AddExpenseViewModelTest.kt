@@ -1,5 +1,6 @@
 package com.myexpenseslite.presentation.expense
 
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.Budget
 import com.myexpenseslite.domain.model.BudgetPeriodType
@@ -14,6 +15,8 @@ import com.myexpenseslite.domain.repository.TransactionRepository
 import com.myexpenseslite.domain.service.BudgetCalculator
 import com.myexpenseslite.domain.usecase.GetApplicableBudgetsUseCase
 import com.myexpenseslite.domain.usecase.SaveTransactionUseCase
+import io.mockk.every
+import io.mockk.mockk
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -232,6 +235,7 @@ class AddExpenseViewModelTest {
             ),
         ),
         transactionRepository: FakeTransactionRepository = FakeTransactionRepository(),
+        currencyCode: String = "USD",
     ): AddExpenseViewModel {
         val food = Category(id = foodId, name = "Food", parentId = null)
         val groceries = Category(id = groceriesId, name = "Groceries", parentId = foodId)
@@ -250,12 +254,15 @@ class AddExpenseViewModelTest {
             budgetCalculator = BudgetCalculator(),
         )
         val saveTransactionUseCase = SaveTransactionUseCase(transactionRepository)
+        val prefs = mockk<UserPreferencesRepository>()
+        every { prefs.getCurrencyCode() } returns currencyCode
 
         return AddExpenseViewModel(
             getApplicableBudgetsUseCase = getApplicableBudgetsUseCase,
             saveTransactionUseCase = saveTransactionUseCase,
             accountRepository = accountRepository,
             categoryRepository = categoryRepository,
+            userPreferencesRepository = prefs,
             today = { today },
         )
     }

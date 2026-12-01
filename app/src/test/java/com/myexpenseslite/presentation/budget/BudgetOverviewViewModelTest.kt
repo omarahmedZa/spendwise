@@ -1,5 +1,6 @@
 package com.myexpenseslite.presentation.budget
 
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Budget
 import com.myexpenseslite.domain.model.BudgetPeriodType
 import com.myexpenseslite.domain.model.BudgetStatus
@@ -13,6 +14,8 @@ import com.myexpenseslite.domain.repository.CategoryRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import com.myexpenseslite.domain.service.BudgetCalculator
 import com.myexpenseslite.domain.usecase.ObserveBudgetOverviewUseCase
+import io.mockk.every
+import io.mockk.mockk
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -174,8 +177,11 @@ class BudgetOverviewViewModelTest {
             transactionRepository = transactionRepository,
             budgetCalculator = BudgetCalculator(),
         )
+        val prefs = mockk<UserPreferencesRepository>()
+        every { prefs.getCurrencyCode() } returns "USD"
         return BudgetOverviewViewModel(
             observeBudgetOverviewUseCase = useCase,
+            userPreferencesRepository = prefs,
             today = { today },
         )
     }

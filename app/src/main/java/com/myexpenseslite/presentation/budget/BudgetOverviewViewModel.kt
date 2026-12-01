@@ -2,6 +2,7 @@ package com.myexpenseslite.presentation.budget
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.BudgetStatus
 import com.myexpenseslite.domain.usecase.ObserveBudgetOverviewUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,15 +17,19 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class BudgetOverviewViewModel(
     private val observeBudgetOverviewUseCase: ObserveBudgetOverviewUseCase,
+    private val userPreferencesRepository: UserPreferencesRepository,
     private val today: () -> LocalDate,
 ) : ViewModel() {
 
     @Inject
     constructor(
         observeBudgetOverviewUseCase: ObserveBudgetOverviewUseCase,
-    ) : this(observeBudgetOverviewUseCase, { LocalDate.now() })
+        userPreferencesRepository: UserPreferencesRepository,
+    ) : this(observeBudgetOverviewUseCase, userPreferencesRepository, { LocalDate.now() })
 
-    private val _uiState = MutableStateFlow(BudgetOverviewUiState())
+    private val currencyCode: String = userPreferencesRepository.getCurrencyCode()
+
+    private val _uiState = MutableStateFlow(BudgetOverviewUiState(currencyCode = currencyCode))
     val uiState: StateFlow<BudgetOverviewUiState> = _uiState.asStateFlow()
 
     init {
@@ -33,6 +38,7 @@ class BudgetOverviewViewModel(
                 _uiState.value = BudgetOverviewUiState(
                     items = items,
                     itemsByStatus = items.groupBy { it.status },
+                    currencyCode = currencyCode,
                 )
             }
         }

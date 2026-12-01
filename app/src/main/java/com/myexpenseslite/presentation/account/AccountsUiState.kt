@@ -9,6 +9,7 @@ data class AccountsUiState(
     val initialBalanceInput: String = "0.00",
     val nameError: String? = null,
     val balanceError: String? = null,
+    val currencyCode: String = "USD",
     val canSave: Boolean = false,
     val isSaving: Boolean = false,
 )
