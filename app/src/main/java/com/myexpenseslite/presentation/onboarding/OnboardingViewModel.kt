@@ -6,6 +6,7 @@ import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.Category
 import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,7 +34,7 @@ class OnboardingViewModel @Inject constructor(
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
 
     fun onCurrencySelect(currencyCode: String) {
-        _uiState.update { it.copy(currencyCode = currencyCode) }
+        _uiState.update { it.copy(currencyCode = currencyCode, balanceError = null) }
     }
 
     fun onCurrencySearchQueryChange(query: String) {
@@ -47,6 +48,10 @@ class OnboardingViewModel @Inject constructor(
 
     fun onAccountNameChange(name: String) {
         _uiState.update { it.copy(accountName = name, error = null) }
+    }
+
+    fun onInitialBalanceChange(value: String) {
+        _uiState.update { it.copy(initialBalanceInput = value, balanceError = null, error = null) }
     }
 
     fun onStarterCategoryChange(index: Int, name: String) {
@@ -83,6 +88,15 @@ class OnboardingViewModel @Inject constructor(
 
     fun completeOnboarding() {
         val state = _uiState.value
+        if (state.isSaving) return
+        val balance = MoneyFormatter.parseToMinor(
+            state.initialBalanceInput,
+            CurrencyCatalog.get(state.currencyCode),
+        )
+        if (balance == null) {
+            _uiState.update { it.copy(balanceError = "Invalid amount") }
+            return
+        }
         if (!state.canComplete) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
@@ -95,7 +109,9 @@ class OnboardingViewModel @Inject constructor(
                 val accountName = state.accountName.trim()
                 val existingAccounts = accountRepository.observeAccounts().first()
                 if (existingAccounts.none { it.name.equals(accountName, ignoreCase = true) }) {
-                    accountRepository.upsert(Account(name = accountName))
+                    accountRepository.upsert(
+                        Account(name = accountName, initialBalanceMinor = balance),
+                    )
                 }
 
                 val desiredCategories = state.starterCategories
