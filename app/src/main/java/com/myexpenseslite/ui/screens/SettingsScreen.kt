@@ -71,6 +71,10 @@ fun SettingsScreen(
         contract = ActivityResultContracts.OpenDocumentTree(),
     ) { uri -> if (uri != null) viewModel.onBackupFolderSelected(uri) }
 
+    val restoreFolderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+    ) { uri -> if (uri != null) viewModel.prepareRestoreFromFolder(uri) }
+
     if (pendingRestoreUri != null) {
         AlertDialog(
             onDismissRequest = { pendingRestoreUri = null },
@@ -89,6 +93,25 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pendingRestoreUri = null }) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (state.pendingFolderRestoreUri != null) {
+        AlertDialog(
+            onDismissRequest = viewModel::cancelRestoreFromFolder,
+            title = { Text("Restore backup") },
+            text = {
+                Text(
+                    "Restore ${state.pendingFolderRestoreName ?: "the selected backup"}? " +
+                        "This replaces current local data and requires a restart.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmRestoreFromFolder) { Text("Restore") }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::cancelRestoreFromFolder) { Text("Cancel") }
             },
         )
     }
@@ -121,7 +144,8 @@ fun SettingsScreen(
         onCurrencySearchQueryChange = viewModel::onCurrencySearchQueryChange,
         onExportCsv = { exportLauncher.launch("spendwise-export.csv") },
         onCreateBackup = { backupLauncher.launch("spendwise-backup.zip") },
-        onRestoreBackup = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
+        onRestoreBackup = { restoreLauncher.launch(arrayOf("*/*")) },
+        onRestoreFromFolder = { restoreFolderLauncher.launch(null) },
         onBackupEnabledChange = viewModel::onBackupEnabledChange,
         onBackupFrequencyChange = viewModel::onBackupFrequencyChange,
         onBackupCustomIntervalChange = viewModel::onBackupCustomIntervalChange,
@@ -149,6 +173,7 @@ fun SettingsContent(
     onExportCsv: () -> Unit,
     onCreateBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
+    onRestoreFromFolder: () -> Unit,
     onBackupEnabledChange: (Boolean) -> Unit,
     onBackupFrequencyChange: (BackupFrequency) -> Unit,
     onBackupCustomIntervalChange: (String) -> Unit,
@@ -285,6 +310,12 @@ fun SettingsContent(
             modifier = Modifier.fillMaxWidth(),
         ) { Text(if (state.isRestoring) "Restoring backup..." else "Restore backup") }
 
+        OutlinedButton(
+            onClick = onRestoreFromFolder,
+            enabled = !state.isRestoring,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Restore from backup folder") }
+
         state.message?.let { message ->
             val color = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             Text(message, color = color)
@@ -385,6 +416,13 @@ private fun AutomaticBackupSection(
                         if (state.backupFolderName != null) {
                             TextButton(onClick = onClearFolder) { Text("Clear") }
                         }
+                    }
+                    if (state.backupFolderName == null) {
+                        Text(
+                            "Choose a folder so backups survive uninstalling the app.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
                     }
                 }
 

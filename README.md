@@ -11,13 +11,14 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 - **Charts**: Pie chart (expenses by category) and account history graph, each with Day/Week/Month/Year/Custom period selection.
 - **Expandable add actions**: A bottom-right FAB provides Add expense, Add income, and Add transfer in the current account context; all three open the same transaction form.
 - **Transaction form tools**: Amount field includes a simple calculator; category dropdown includes an Add category shortcut.
-- **Budgets**: Budgets are available as a bottom tab. Category budgets apply across all accounts; transfers excluded, expenses count, refunds reduce spent. Over-budget warns but never blocks saving. Each budget card shows a coloured usage progress bar.
+- **Budgets**: Budgets are available from Settings. Category budgets apply across all accounts; transfers excluded, expenses count, refunds reduce spent. Over-budget warns but never blocks saving. Each budget card shows a coloured usage progress bar.
 - **Savings goals**: Savings screen (from Settings) supports simple goals with name, target, current saved, optional deadline/note, progress bar, and add/edit/delete.
 - **Category tree**: Expandable parent/child tree with per-row actions, search, New category dialog, and full-screen symbol picker.
 - **Templates**: Reusable templates with default action (`SAVE`/`EDIT`) and optional periodic repeat plan; generation is idempotent.
 - **Currency**: Full ISO 4217 catalog; money stored/calculated as integer minor units (`Long`). Currency is locked after any data exists.
 - **Local backup/export**: CSV export and local backup/restore. Backup restore requires an app restart before using data.
-- **Scheduled backups**: Enable daily, weekly, monthly, or custom backups at a chosen time. Each run writes to app-private storage and, when selected, a folder you pick once. Old copies are pruned by a retention count. Android may delay a scheduled run while the device sleeps.
+- **Scheduled backups**: Automatic backups are on by default; choose daily, weekly, monthly, or a custom interval at a chosen time. Each run writes to app-private storage and, when selected, a folder you pick once. Choose a folder to keep copies after uninstalling the app. Old copies are pruned by a retention count. Android may delay a scheduled run while the device sleeps.
+- **Restore options**: Restore the latest app-private backup, restore from a chosen backup folder, or pick any backup file. After a reinstall, re-select the backup folder to restore from it.
 
 ## Privacy
 

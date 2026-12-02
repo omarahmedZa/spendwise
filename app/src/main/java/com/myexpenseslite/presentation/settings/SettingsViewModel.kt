@@ -12,6 +12,7 @@ import com.myexpenseslite.data.backup.BackupIntervalUnit
 import com.myexpenseslite.data.backup.BackupManager
 import com.myexpenseslite.data.backup.BackupPreferences
 import com.myexpenseslite.data.backup.BackupResult
+import com.myexpenseslite.data.backup.BackupRetention
 import com.myexpenseslite.data.backup.BackupRunner
 import com.myexpenseslite.data.backup.RestoreRestartState
 import com.myexpenseslite.data.backup.ScheduledBackupScheduler
@@ -206,6 +207,64 @@ class SettingsViewModel @Inject constructor(
                 it.copy(isBackingUp = false, message = result.message, isError = result.failed)
             }
             refreshBackupState()
+        }
+    }
+
+    fun prepareRestoreFromFolder(treeUri: Uri) {
+        if (_uiState.value.isRestoring || _uiState.value.restartRequired) return
+        viewModelScope.launch {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching { context.contentResolver.takePersistableUriPermission(treeUri, flags) }
+            backupPreferences.folderUri = treeUri.toString()
+            val folder = withContext(Dispatchers.IO) {
+                runCatching { DocumentFile.fromTreeUri(context, treeUri) }.getOrNull()
+            }
+            if (folder == null) {
+                refreshBackupState()
+                _uiState.update {
+                    it.copy(message = "The selected backup folder is not available.", isError = true)
+                }
+                return@launch
+            }
+            val candidate = withContext(Dispatchers.IO) {
+                folder.listFiles()
+                    .filter {
+                        it.isFile &&
+                            it.name?.startsWith(BackupRetention.FILE_PREFIX) == true &&
+                            it.name?.endsWith(BackupRetention.FILE_SUFFIX) == true
+                    }
+                    .maxByOrNull { it.name.orEmpty() }
+            }
+            refreshBackupState()
+            if (candidate == null) {
+                _uiState.update {
+                    it.copy(
+                        message = "No Spendwise backup found in that folder.",
+                        isError = true,
+                    )
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        pendingFolderRestoreName = candidate.name,
+                        pendingFolderRestoreUri = candidate.uri.toString(),
+                    )
+                }
+            }
+        }
+    }
+
+    fun confirmRestoreFromFolder() {
+        val uri = _uiState.value.pendingFolderRestoreUri ?: return
+        _uiState.update {
+            it.copy(pendingFolderRestoreName = null, pendingFolderRestoreUri = null)
+        }
+        restoreBackup(Uri.parse(uri))
+    }
+
+    fun cancelRestoreFromFolder() {
+        _uiState.update {
+            it.copy(pendingFolderRestoreName = null, pendingFolderRestoreUri = null)
         }
     }
 

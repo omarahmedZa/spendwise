@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
@@ -96,7 +95,6 @@ private val bottomTabs = listOf(
     BottomTab(SpendwiseBottomTabs.ACCOUNTS, Icons.Filled.AccountBalance),
     BottomTab(SpendwiseBottomTabs.TRANSACTIONS, Icons.AutoMirrored.Filled.ReceiptLong),
     BottomTab(SpendwiseBottomTabs.TEMPLATES, Icons.Filled.Description),
-    BottomTab(SpendwiseBottomTabs.BUDGETS, Icons.Filled.AccountBalanceWallet),
     BottomTab(SpendwiseBottomTabs.SETTINGS, Icons.Filled.Settings),
 )
 
@@ -272,7 +270,7 @@ private fun MainShell(
                             Text(
                                 text = tab.destination.label,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 9.sp,
+                                fontSize = 11.sp,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis,

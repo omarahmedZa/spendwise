@@ -31,4 +31,6 @@ data class SettingsUiState(
     val backupLastFailed: Boolean = false,
     val hasPrivateBackup: Boolean = false,
     val latestPrivateBackupLabel: String? = null,
+    val pendingFolderRestoreName: String? = null,
+    val pendingFolderRestoreUri: String? = null,
 )
