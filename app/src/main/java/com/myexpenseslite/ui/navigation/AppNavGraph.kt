@@ -1,5 +1,15 @@
 package com.myexpenseslite.ui.navigation
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -65,6 +76,7 @@ import com.myexpenseslite.ui.screens.RestoreBackupScreen
 import com.myexpenseslite.ui.screens.SavingsScreen
 import com.myexpenseslite.ui.screens.SettingsScreen
 import com.myexpenseslite.ui.screens.TemplatesScreen
+import com.myexpenseslite.ui.screens.ThemeSetupScreen
 import com.myexpenseslite.ui.screens.TransactionFormScreen
 import com.myexpenseslite.ui.screens.TransactionsScreen
 
@@ -83,6 +95,8 @@ object Routes {
     const val SAVINGS = "savings"
     const val SETTINGS = "settings"
     const val RESTORE_BACKUP = "restore_backup"
+    const val THEME_SETUP = "theme_setup"
+    const val THEME_SETUP_EDIT = "theme_setup_edit"
 
     fun transactionForm(
         type: String? = null,
@@ -114,7 +128,7 @@ private val bottomTabs = listOf(
     BottomTab(SpendwiseBottomTabs.TRANSACTIONS, Icons.AutoMirrored.Filled.ReceiptLong),
     BottomTab(SpendwiseBottomTabs.TEMPLATES, Icons.Filled.Description),
     BottomTab(SpendwiseBottomTabs.BUDGETS, Icons.Filled.AccountBalanceWallet),
-    BottomTab(SpendwiseBottomTabs.MORE, Icons.Filled.Settings),
+    BottomTab(SpendwiseBottomTabs.MORE, Icons.Filled.MoreHoriz),
 )
 
 @Composable
@@ -122,8 +136,15 @@ fun AppNavGraph(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     onboardingCompleted: Boolean = true,
+    themeChosen: Boolean = true,
 ) {
-    val startDestination = if (onboardingCompleted) Routes.MAIN else Routes.ONBOARDING
+    val startDestination = remember {
+        when {
+            !themeChosen -> Routes.THEME_SETUP
+            onboardingCompleted -> Routes.MAIN
+            else -> Routes.ONBOARDING
+        }
+    }
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -135,9 +156,37 @@ fun AppNavGraph(
                 WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
             ),
         ),
+        enterTransition = {
+            fadeIn(tween(240)) + slideInHorizontally(tween(240)) { width -> width / 14 }
+        },
+        exitTransition = { fadeOut(tween(160)) },
+        popEnterTransition = {
+            fadeIn(tween(240)) + slideInHorizontally(tween(240)) { width -> -width / 14 }
+        },
+        popExitTransition = { fadeOut(tween(160)) },
     ) {
+        composable(Routes.THEME_SETUP) {
+            ThemeSetupScreen(
+                isInitial = true,
+                onDone = {
+                    val next = if (onboardingCompleted) Routes.MAIN else Routes.ONBOARDING
+                    navController.navigate(next) {
+                        popUpTo(Routes.THEME_SETUP) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+        composable(Routes.THEME_SETUP_EDIT) {
+            ThemeSetupScreen(
+                isInitial = false,
+                onBack = { navController.popBackStack() },
+                onDone = { navController.popBackStack() },
+            )
+        }
         composable(Routes.ONBOARDING) {
             OnboardingScreen(
+                onRestoreBackup = { navController.navigate(Routes.RESTORE_BACKUP) },
                 onCompleted = {
                     navController.navigate(Routes.MAIN) {
                         popUpTo(Routes.ONBOARDING) { inclusive = true }
@@ -175,6 +224,7 @@ fun AppNavGraph(
                 onAddBudget = { navController.navigate(Routes.BUDGET_EDITOR) },
                 onEditBudget = { id -> navController.navigate("budget_editor/$id") },
                 onSavings = { navController.navigate(Routes.SAVINGS) },
+                onAppearance = { navController.navigate(Routes.THEME_SETUP_EDIT) },
                 onRestoreBackup = { navController.navigate(Routes.RESTORE_BACKUP) },
             )
         }
@@ -254,6 +304,7 @@ private fun MainShell(
     onAddBudget: () -> Unit,
     onEditBudget: (Long) -> Unit,
     onSavings: () -> Unit,
+    onAppearance: () -> Unit,
     onRestoreBackup: () -> Unit,
 ) {
     val tabNavController = rememberNavController()
@@ -296,6 +347,12 @@ private fun MainShell(
             navController = tabNavController,
             startDestination = Routes.TRANSACTIONS,
             modifier = Modifier.padding(innerPadding),
+            enterTransition = {
+                fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.985f)
+            },
+            exitTransition = { fadeOut(tween(120)) },
+            popEnterTransition = { fadeIn(tween(180)) },
+            popExitTransition = { fadeOut(tween(120)) },
         ) {
             composable(Routes.ACCOUNTS) { AccountsScreen() }
             composable(Routes.TRANSACTIONS) {
@@ -304,7 +361,6 @@ private fun MainShell(
                     onSavedConsumed = onSavedConsumed,
                     onActiveAccountChanged = { currentAccountId = it },
                     onEditTransaction = onEditTransaction,
-                    onRestoreBackup = onRestoreBackup,
                 )
             }
             composable(Routes.TEMPLATES) { TemplatesScreen(onEditApply = onEditTemplateApply) }
@@ -318,6 +374,8 @@ private fun MainShell(
                 SettingsScreen(
                     onCategories = onCategories,
                     onSavings = onSavings,
+                    onAppearance = onAppearance,
+                    onRestoreBackup = onRestoreBackup,
                 )
             }
         }
@@ -342,6 +400,14 @@ private fun SpendwiseBottomBar(
         ) {
             tabs.forEach { tab ->
                 val selected = selectedRoute == tab.destination.route
+                val iconScale by animateFloatAsState(
+                    targetValue = if (selected) 1.08f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                    label = "tab-icon-scale",
+                )
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -371,7 +437,7 @@ private fun SpendwiseBottomBar(
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(20.dp).scale(iconScale),
                         )
                     }
                     Spacer(Modifier.height(1.dp))

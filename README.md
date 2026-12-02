@@ -4,6 +4,7 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 
 ## Features
 
+- **Themes**: Choose Material or Liquid Glass, six color palettes, and System / White / Dark mode on a setup screen before the welcome page. Change it later from More → Theme & colors. The launcher icon switches to the matching palette, and the glass theme adds an animated, translucent background.
 - **Accounts**: Create and manage accounts, view balances, and expandable balance breakdowns (opening, income, expenses, transfers, current) with copy-to-clipboard.
 - **Transactions**: Record expenses, income, and transfers from one form, with an optional time (new entries default to now). The Transactions tab has an account header, a centred Total block, and a day-grouped list with category icons, `Parent > Child` paths, notes, coloured amounts, and time. Each row has an actions menu to edit or delete.
 - **Filters**: The Transactions filter dialog filters by category, amount min/max, notes, and date range. Dates use a calendar picker.
@@ -18,7 +19,7 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 - **Currency**: Full ISO 4217 catalog; money stored/calculated as integer minor units (`Long`). Currency is locked after any data exists.
 - **Local backup/export**: CSV export and import, plus local backup/restore. Backup restore requires an app restart before using data.
 - **Scheduled backups**: Automatic backups are on by default; choose daily, weekly, monthly, or a custom interval at a chosen time. Each run writes to app-private storage and, when selected, a folder you pick once. Choose a folder to keep copies after uninstalling the app. Old copies are pruned by a retention count. Android may delay a scheduled run while the device sleeps.
-- **Restore options**: The Transactions screen (the first screen) has a Restore backup action. Restore the latest app-private backup, restore from a chosen backup folder, or pick any backup file. After a reinstall, re-select the backup folder to restore from it.
+- **Restore options**: Restore backup is on the welcome screen and in More next to Back up now. Restore the latest app-private backup, restore from a chosen backup folder, or pick any backup file. After a reinstall, re-select the backup folder to restore from it.
 - **CSV import**: Import the exported CSV format (`date,type,amount_minor,category,account,time`). Missing accounts and categories are created automatically; transfers are skipped because the export has no destination account.
 
 ## Privacy
@@ -28,7 +29,7 @@ Spendwise is local-only. Financial data is stored in the app's on-device Room da
 ## Tech Stack
 
 - **Language**: Kotlin
-- **UI**: Jetpack Compose, Material 3
+- **UI**: Jetpack Compose, Material 3, animated Material and Liquid Glass themes
 - **Navigation**: Navigation Compose
 - **DI**: Hilt
 - **Persistence**: Room (SQLite)

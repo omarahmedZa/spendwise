@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -22,6 +23,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.data.backup.RestoreRestartState
+import com.myexpenseslite.data.preferences.LauncherIconManager
+import com.myexpenseslite.data.preferences.ThemePreferencesRepository
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.presentation.template.TemplateGenerationViewModel
 import com.myexpenseslite.ui.navigation.AppNavGraph
@@ -37,6 +40,12 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
 
+    @Inject
+    lateinit var themePreferencesRepository: ThemePreferencesRepository
+
+    @Inject
+    lateinit var launcherIconManager: LauncherIconManager
+
     private fun restartApp() {
         val intent = packageManager.getLaunchIntentForPackage(packageName)
             ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -50,7 +59,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            SpendwiseTheme {
+            val themeSettings by themePreferencesRepository.settings.collectAsStateWithLifecycle()
+            LaunchedEffect(themeSettings.palette) {
+                launcherIconManager.apply(themeSettings.palette)
+            }
+            SpendwiseTheme(settings = themeSettings) {
                 val restartRequired by RestoreRestartState.restartRequired.collectAsStateWithLifecycle()
                 val onboardingCompleted by userPreferencesRepository.observeOnboardingCompleted()
                     .collectAsStateWithLifecycle(initialValue = userPreferencesRepository.isOnboardingCompleted())
@@ -86,6 +99,7 @@ class MainActivity : ComponentActivity() {
                     AppNavGraph(
                         modifier = Modifier.fillMaxSize(),
                         onboardingCompleted = onboardingCompleted,
+                        themeChosen = themeSettings.chosen,
                     )
                 }
             }

@@ -90,7 +90,6 @@ fun TransactionsScreen(
     onSavedConsumed: () -> Unit = {},
     onActiveAccountChanged: (Long?) -> Unit = {},
     onEditTransaction: (Long) -> Unit = {},
-    onRestoreBackup: () -> Unit = {},
     viewModel: TransactionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -111,7 +110,6 @@ fun TransactionsScreen(
         onConsumeActionError = viewModel::consumeActionError,
         onEditTransaction = onEditTransaction,
         onDeleteTransaction = viewModel::onDelete,
-        onRestoreBackup = onRestoreBackup,
     )
 }
 
@@ -132,7 +130,6 @@ fun TransactionsSummaryContent(
     onConsumeActionError: () -> Unit = {},
     onEditTransaction: (Long) -> Unit = {},
     onDeleteTransaction: (Transaction) -> Unit = {},
-    onRestoreBackup: () -> Unit = {},
 ) {
     var showSummaryDropdown by remember { mutableStateOf(false) }
     var showOverflow by remember { mutableStateOf(false) }
@@ -287,13 +284,6 @@ fun TransactionsSummaryContent(
                             Icon(Icons.Filled.MoreVert, contentDescription = "More actions")
                         }
                         DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Restore backup") },
-                                onClick = {
-                                    showOverflow = false
-                                    onRestoreBackup()
-                                },
-                            )
                             DropdownMenuItem(text = { Text("Account history graph") }, onClick = { showOverflow = false; showInfoDialog = "graph" })
                             DropdownMenuItem(
                                 text = { Text("Balance / Reconcile account") },
@@ -423,29 +413,12 @@ fun TransactionsSummaryContent(
         }
         if (displayedTransactions.isEmpty()) {
             item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            "No transactions for this scope.",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Text(
-                            "Restoring a backup also restores its accounts and categories.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Button(onClick = onRestoreBackup, modifier = Modifier.fillMaxWidth()) {
-                            Text("Restore backup")
-                        }
-                    }
-                }
+                Text(
+                    "No transactions for this scope.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
             }
         } else {
             displayedTransactions.groupBy { it.date }.forEach { (date, dayTransactions) ->

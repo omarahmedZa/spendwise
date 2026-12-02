@@ -2,6 +2,7 @@ package com.myexpenseslite.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,6 +51,8 @@ import java.time.LocalTime
 fun SettingsScreen(
     onCategories: () -> Unit = {},
     onSavings: () -> Unit = {},
+    onAppearance: () -> Unit = {},
+    onRestoreBackup: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -85,6 +88,8 @@ fun SettingsScreen(
         onChooseBackupFolder = { folderLauncher.launch(null) },
         onClearBackupFolder = viewModel::onClearBackupFolder,
         onBackupNow = viewModel::backupNow,
+        onAppearance = onAppearance,
+        onRestoreBackup = onRestoreBackup,
         onDismissMessage = viewModel::clearMessage,
         onRestartApp = viewModel::restartApp,
         onCategories = onCategories,
@@ -109,6 +114,8 @@ fun SettingsContent(
     onChooseBackupFolder: () -> Unit,
     onClearBackupFolder: () -> Unit,
     onBackupNow: () -> Unit,
+    onAppearance: () -> Unit,
+    onRestoreBackup: () -> Unit,
     onDismissMessage: () -> Unit,
     onRestartApp: () -> Unit,
     modifier: Modifier = Modifier,
@@ -195,6 +202,11 @@ fun SettingsContent(
             return@Column
         }
 
+        Text("Appearance", style = MaterialTheme.typography.titleMedium)
+        OutlinedButton(onClick = onAppearance, modifier = Modifier.fillMaxWidth()) {
+            Text("Theme & colors")
+        }
+
         Text("Manage", style = MaterialTheme.typography.titleMedium)
         OutlinedButton(onClick = onCategories, modifier = Modifier.fillMaxWidth()) { Text("Categories") }
         OutlinedButton(onClick = onSavings, modifier = Modifier.fillMaxWidth()) { Text("Savings goals") }
@@ -211,6 +223,7 @@ fun SettingsContent(
             onChooseFolder = onChooseBackupFolder,
             onClearFolder = onClearBackupFolder,
             onBackupNow = onBackupNow,
+            onRestoreBackup = onRestoreBackup,
         )
 
         Text("Export & import", style = MaterialTheme.typography.titleMedium)
@@ -269,8 +282,9 @@ private fun AutomaticBackupSection(
     onChooseFolder: () -> Unit,
     onClearFolder: () -> Unit,
     onBackupNow: () -> Unit,
+    onRestoreBackup: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth().animateContentSize()) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -401,6 +415,12 @@ private fun AutomaticBackupSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+
+            OutlinedButton(
+                onClick = onRestoreBackup,
+                enabled = !state.restartRequired,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Restore backup") }
         }
     }
 }

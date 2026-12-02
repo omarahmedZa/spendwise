@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -53,6 +55,7 @@ import com.myexpenseslite.presentation.onboarding.OnboardingViewModel
 @Composable
 fun OnboardingScreen(
     onCompleted: () -> Unit,
+    onRestoreBackup: () -> Unit = {},
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -61,6 +64,7 @@ fun OnboardingScreen(
     }
     OnboardingContent(
         state = state,
+        onRestoreBackup = onRestoreBackup,
         onCurrencySelect = viewModel::onCurrencySelect,
         onCurrencySearchQueryChange = viewModel::onCurrencySearchQueryChange,
         onAccountNameChange = viewModel::onAccountNameChange,
@@ -86,6 +90,7 @@ fun OnboardingContent(
     onAddStarterCategory: () -> Unit,
     onComplete: () -> Unit,
     modifier: Modifier = Modifier,
+    onRestoreBackup: () -> Unit = {},
 ) {
     var currencyPickerOpen by rememberSaveable { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
@@ -102,7 +107,14 @@ fun OnboardingContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Welcome to Spendwise", style = MaterialTheme.typography.headlineSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Welcome to Spendwise",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onRestoreBackup) { Text("Restore") }
+        }
         Text(
             "Set up your currency, default account, and starter categories to get started.",
             style = MaterialTheme.typography.bodyMedium,
