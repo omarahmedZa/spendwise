@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.myexpenseslite.data.backup.ScheduledBackupScheduler
+import com.myexpenseslite.data.local.db.LegacyDatabaseRename
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -12,7 +13,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp
-class MyExpensesLiteApp : Application(), Configuration.Provider {
+class SpendwiseApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
@@ -29,6 +30,7 @@ class MyExpensesLiteApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        LegacyDatabaseRename.migrate(this)
         appScope.launch {
             runCatching { scheduledBackupScheduler.ensureScheduled() }
         }

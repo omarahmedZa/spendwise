@@ -21,7 +21,7 @@ import java.util.zip.ZipOutputStream
 class BackupManager(
     private val context: Context,
     private val database: RoomDatabase,
-    private val dbName: String = "myexpenses-lite.db",
+    private val dbName: String = "spendwise.db",
 ) {
 
     fun createBackup(outputUri: Uri): BackupResult {

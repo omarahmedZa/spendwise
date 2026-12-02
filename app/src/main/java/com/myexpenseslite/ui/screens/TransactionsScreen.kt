@@ -40,6 +40,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -334,14 +335,26 @@ fun TransactionsSummaryContent(
                 val selectedIndex = when {
                     state.isGrandTotalSelected -> tabs.lastIndex
                     else -> state.accounts.indexOfFirst { it.id == state.selectedScopeAccountId }.takeIf { it >= 0 } ?: 0
-                }
-                ScrollableTabRow(selectedTabIndex = selectedIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)), edgePadding = 0.dp) {
-                    tabs.forEachIndexed { index, (label, onClick) ->
-                        Tab(
-                            selected = index == selectedIndex,
-                            onClick = onClick,
-                            text = { Text(label, maxLines = 1) },
-                        )
+                }.coerceIn(0, (tabs.size - 1).coerceAtLeast(0))
+                if (tabs.size <= 4) {
+                    TabRow(selectedTabIndex = selectedIndex) {
+                        tabs.forEachIndexed { index, (label, onClick) ->
+                            Tab(
+                                selected = index == selectedIndex,
+                                onClick = onClick,
+                                text = { Text(label, maxLines = 1) },
+                            )
+                        }
+                    }
+                } else {
+                    ScrollableTabRow(selectedTabIndex = selectedIndex, edgePadding = 0.dp) {
+                        tabs.forEachIndexed { index, (label, onClick) ->
+                            Tab(
+                                selected = index == selectedIndex,
+                                onClick = onClick,
+                                text = { Text(label, maxLines = 1) },
+                            )
+                        }
                     }
                 }
             }

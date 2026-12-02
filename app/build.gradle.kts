@@ -1,3 +1,5 @@
+import java.io.File
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -10,6 +12,14 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Sign local and CI debug builds with the same key so an APK can install
+// over an already installed copy. CI decodes the key into a temp file and
+// points SPENDWISE_DEBUG_KEYSTORE at it.
+val stableDebugKeystore = System.getenv("SPENDWISE_DEBUG_KEYSTORE")
+    ?: File(System.getProperty("user.home"), ".android/debug.keystore")
+        .takeIf { it.exists() }
+        ?.absolutePath
+
 android {
     namespace = "com.myexpenseslite"
     compileSdk = 35
@@ -18,13 +28,29 @@ android {
         applicationId = "com.myexpenseslite"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.5.1"
 
         testInstrumentationRunner = "com.myexpenseslite.HiltTestRunner"
     }
 
+    signingConfigs {
+        if (stableDebugKeystore != null) {
+            create("stableDebug") {
+                storeFile = file(stableDebugKeystore)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (stableDebugKeystore != null) {
+                signingConfig = signingConfigs.getByName("stableDebug")
+            }
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

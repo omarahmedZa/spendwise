@@ -37,7 +37,7 @@ Spendwise is local-only. Financial data is stored in the app's on-device Room da
 
 ## Project Details
 
-- **Application ID / namespace**: `com.myexpenseslite` (user-facing app name: Spendwise)
+- **Application ID / namespace**: `com.myexpenseslite` (kept for update compatibility; the user-facing app name is Spendwise)
 - **Min SDK**: 26
 - **Target / Compile SDK**: 35
 - **Java**: 17
@@ -79,7 +79,9 @@ Run connected instrumented tests when an Android device or emulator is available
 
 ## APK / Release Workflow
 
-The GitHub Actions workflow `.github/workflows/release-apk.yml` builds a debug APK when a GitHub Release is published. It sets up Java 17 and Android SDK components, runs `./gradlew :app:assembleDebug`, renames the APK to `spendwise-<tag>-debug.apk`, and uploads it to the published release.
+The GitHub Actions workflow `.github/workflows/release-apk.yml` builds a debug APK when a GitHub Release is published. It sets up Java 17 and Android SDK components, runs `./gradlew :app:assembleDebug`, renames the APK to `spendwise-<tag>-debug.apk`, and uploads it to the published release. A `workflow_dispatch` trigger can rebuild an existing tag if the release event does not fire.
+
+CI signs debug APKs with a stable debug keystore from the `SPENDWISE_DEBUG_KEYSTORE_BASE64` repository secret, so a new build can install over an existing installation. Local builds use `~/.android/debug.keystore`.
 
 ## Data and Money Model Notes
 

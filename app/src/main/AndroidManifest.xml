@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application
-        android:name=".MyExpensesLiteApp"
+        android:name=".SpendwiseApp"
         android:allowBackup="false"
         tools:ignore="DataExtractionRules"
         android:icon="@mipmap/ic_launcher"

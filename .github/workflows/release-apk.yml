@@ -43,7 +43,19 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Decode stable debug signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SPENDWISE_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "SPENDWISE_DEBUG_KEYSTORE_BASE64 is not configured." >&2
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/debug.keystore"
+
       - name: Build debug APK
+        env:
+          SPENDWISE_DEBUG_KEYSTORE: ${{ runner.temp }}/debug.keystore
         run: ./gradlew :app:assembleDebug
 
       - name: Rename APK

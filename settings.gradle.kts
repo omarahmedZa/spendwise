@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MyExpensesLite"
+rootProject.name = "Spendwise"
 include(":app")
