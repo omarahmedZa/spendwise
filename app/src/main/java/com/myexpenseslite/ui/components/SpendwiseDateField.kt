@@ -21,14 +21,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.unit.dp
 import android.text.format.DateFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -53,6 +56,11 @@ fun SpendwiseDateField(
     enabled: Boolean = true,
 ) {
     var showDialog by remember { mutableStateOf(false) }
+    val displayValue = date?.format(DisplayDateFormatter) ?: "not set"
+    val semanticsText = buildString {
+        append(label).append(", ").append(displayValue)
+        supportingText?.takeIf { it.isNotBlank() }?.let { append(", ").append(it) }
+    }
 
     Box(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -79,7 +87,7 @@ fun SpendwiseDateField(
                     androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
                 },
             ),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
         )
         if (enabled) {
             Box(
@@ -87,7 +95,7 @@ fun SpendwiseDateField(
                     .matchParentSize()
                     .clickable { showDialog = true }
                     .semantics {
-                        contentDescription = label
+                        contentDescription = semanticsText
                         role = Role.Button
                     },
             )
@@ -114,10 +122,15 @@ fun SpendwiseDateField(
                 }) { Text("OK") }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    if (optional) onDateChange(null)
-                    showDialog = false
-                }) { Text(if (optional) "Clear" else "Cancel") }
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                    if (optional) {
+                        TextButton(onClick = {
+                            onDateChange(null)
+                            showDialog = false
+                        }) { Text("Clear") }
+                    }
+                    TextButton(onClick = { showDialog = false }) { Text("Cancel") }
+                }
             },
         ) {
             DatePicker(state = pickerState)
@@ -136,6 +149,8 @@ fun SpendwiseTimeField(
     enabled: Boolean = true,
 ) {
     var showDialog by remember { mutableStateOf(false) }
+    val displayValue = time?.format(DisplayTimeFormatter) ?: "not set"
+    val semanticsText = "$label, $displayValue"
 
     Box(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -151,7 +166,7 @@ fun SpendwiseTimeField(
                 disabledLabelColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                 disabledTrailingIconColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
             ),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
         )
         if (enabled) {
             Box(
@@ -159,7 +174,7 @@ fun SpendwiseTimeField(
                     .matchParentSize()
                     .clickable { showDialog = true }
                     .semantics {
-                        contentDescription = label
+                        contentDescription = semanticsText
                         role = Role.Button
                     },
             )
@@ -184,10 +199,15 @@ fun SpendwiseTimeField(
                 }) { Text("OK") }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    if (optional) onTimeChange(null)
-                    showDialog = false
-                }) { Text(if (optional) "Clear" else "Cancel") }
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                    if (optional) {
+                        TextButton(onClick = {
+                            onTimeChange(null)
+                            showDialog = false
+                        }) { Text("Clear") }
+                    }
+                    TextButton(onClick = { showDialog = false }) { Text("Cancel") }
+                }
             },
         )
     }

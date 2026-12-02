@@ -10,6 +10,7 @@ import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.domain.repository.AccountRepository
+import com.myexpenseslite.domain.repository.TemplateRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 class AccountsViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
     private val transactionRepository: TransactionRepository,
+    private val templateRepository: TemplateRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
@@ -43,13 +45,14 @@ class AccountsViewModel @Inject constructor(
             combine(
                 accountRepository.observeAccounts(),
                 transactionRepository.observeTransactions(),
-            ) { accounts, transactions -> accounts to transactions }
-                .collect { (accounts, transactions) ->
+                templateRepository.observeTemplates(),
+            ) { accounts, transactions, templates -> Triple(accounts, transactions, templates) }
+                .collect { (accounts, transactions, templates) ->
                     _uiState.update {
                         it.copy(
                             accounts = accounts,
                             accountBalances = accounts.map { account ->
-                                account.balanceFrom(transactions)
+                                account.balanceFrom(transactions, templates)
                             },
                         ).validated()
                     }
@@ -147,10 +150,15 @@ class AccountsViewModel @Inject constructor(
     }
 
     fun onDelete(account: Account) {
+        val balance = _uiState.value.accountBalances.firstOrNull { it.accountId == account.id }
+        if ((balance?.transactionCount ?: 0) > 0 || (balance?.templateCount ?: 0) > 0) return
         viewModelScope.launch { accountRepository.delete(account) }
     }
 
-    private fun Account.balanceFrom(transactions: List<Transaction>): AccountBalance {
+    private fun Account.balanceFrom(
+        transactions: List<Transaction>,
+        templates: List<com.myexpenseslite.domain.model.Template>,
+    ): AccountBalance {
         fun List<Transaction>.sumOfType(type: TransactionType): MoneyMinor =
             filter { it.type == type && it.accountId == id }
                 .fold(MoneyMinor.ZERO) { acc, tx -> acc + tx.amountMinor }
@@ -170,6 +178,9 @@ class AccountsViewModel @Inject constructor(
             transferredNet = transfersNet,
             current = initialBalanceMinor + income - expense + transfersNet,
             transactionCount = transactions.count {
+                it.accountId == id || (it.type == TransactionType.TRANSFER && it.transferToAccountId == id)
+            },
+            templateCount = templates.count {
                 it.accountId == id || (it.type == TransactionType.TRANSFER && it.transferToAccountId == id)
             },
         )

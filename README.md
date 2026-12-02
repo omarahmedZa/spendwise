@@ -9,7 +9,7 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 - **Filters**: The Transactions filter dialog filters by category, amount min/max, notes, and date range. Dates use a calendar picker.
 - **Date and time pickers**: Transaction dates, filters, chart ranges, budgets, savings deadlines, and template start/end dates all use pickers; no raw `YYYY-MM-DD` typing.
 - **Charts**: Pie chart (expenses by category) and account history graph, each with Day/Week/Month/Year/Custom period selection.
-- **Expandable add actions**: A bottom-right FAB provides Add expense, Add income, Add transfer, and Add transaction in the current account context.
+- **Expandable add actions**: A bottom-right FAB provides Add expense, Add income, and Add transfer in the current account context; all three open the same transaction form.
 - **Transaction form tools**: Amount field includes a simple calculator; category dropdown includes an Add category shortcut.
 - **Budgets**: Budgets are available as a bottom tab. Category budgets apply across all accounts; transfers excluded, expenses count, refunds reduce spent. Over-budget warns but never blocks saving. Each budget card shows a coloured usage progress bar.
 - **Savings goals**: Savings screen (from Settings) supports simple goals with name, target, current saved, optional deadline/note, progress bar, and add/edit/delete.

@@ -11,4 +11,5 @@ data class AccountBalance(
     val transferredNet: MoneyMinor,
     val current: MoneyMinor,
     val transactionCount: Int = 0,
+    val templateCount: Int = 0,
 )

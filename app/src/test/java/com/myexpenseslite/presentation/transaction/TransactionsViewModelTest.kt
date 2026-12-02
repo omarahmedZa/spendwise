@@ -406,6 +406,45 @@ class TransactionsViewModelTest {
     }
 
     @Test
+    fun `transactions sort by time within and across midnight`() = runTest(dispatcher) {
+        val account = Account(id = 1L, name = "Cash")
+        val beforeMidnight = Transaction(
+            id = 1L,
+            type = TransactionType.EXPENSE,
+            amountMinor = MoneyMinor(10_00),
+            date = LocalDate.of(2026, 12, 1),
+            time = LocalTime.of(23, 59),
+            accountId = account.id,
+            categoryId = 1L,
+        )
+        val afterMidnight = Transaction(
+            id = 2L,
+            type = TransactionType.EXPENSE,
+            amountMinor = MoneyMinor(10_00),
+            date = LocalDate.of(2026, 12, 2),
+            time = LocalTime.of(0, 1),
+            accountId = account.id,
+            categoryId = 1L,
+        )
+        val midnight = Transaction(
+            id = 3L,
+            type = TransactionType.EXPENSE,
+            amountMinor = MoneyMinor(10_00),
+            date = LocalDate.of(2026, 12, 2),
+            time = LocalTime.MIDNIGHT,
+            accountId = account.id,
+            categoryId = 1L,
+        )
+        val vm = buildViewModel(
+            accounts = listOf(account),
+            transactions = listOf(beforeMidnight, afterMidnight, midnight),
+        )
+        advanceUntilIdle()
+
+        assertEquals(listOf(2L, 3L, 1L), vm.uiState.value.scopedTransactions.map { it.id })
+    }
+
+    @Test
     fun `saving an edited template transaction keeps its template link and time`() = runTest(dispatcher) {
         val scheduled = LocalDate.of(2026, 12, 1)
         val existing = Transaction(

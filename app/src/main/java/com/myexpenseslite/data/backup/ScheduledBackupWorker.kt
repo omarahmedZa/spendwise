@@ -21,18 +21,19 @@ class ScheduledBackupWorker @AssistedInject constructor(
         if (!preferences.enabled) return Result.success()
 
         val now = ZonedDateTime.now()
+        val generation = preferences.scheduleGeneration
         if (RestoreRestartState.isRestartRequired()) {
             preferences.recordResult(
                 atMillis = now.toInstant().toEpochMilli(),
                 message = "Skipped: restart the app after restoring a backup.",
                 failed = false,
             )
-            scheduler.enqueueNext(now)
+            if (preferences.scheduleGeneration == generation) scheduler.enqueueNext(now)
             return Result.success()
         }
 
         backupRunner.run(now)
-        scheduler.enqueueNext(now)
+        if (preferences.scheduleGeneration == generation) scheduler.enqueueNext(now)
         return Result.success()
     }
 }

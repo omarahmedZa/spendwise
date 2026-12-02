@@ -337,9 +337,20 @@ class TemplatesViewModel(
             TemplateRepeatPlan.NONE -> true
             TemplateRepeatPlan.PERIODIC -> frequency != null
         }
+        val dateRangeError = if (
+            repeatPlan == TemplateRepeatPlan.PERIODIC &&
+            endDate != null &&
+            endDate.isBefore(startDate)
+        ) {
+            "End date must be on or after the start date"
+        } else {
+            null
+        }
         return copy(
             categoryError = if (!categoryOk) "Category required" else null,
-            canSave = titleOk && amountOk && accountOk && typeOk && repeatOk && !isSaving,
+            dateRangeError = dateRangeError,
+            canSave = titleOk && amountOk && accountOk && typeOk && repeatOk &&
+                dateRangeError == null && !isSaving,
         )
     }
 

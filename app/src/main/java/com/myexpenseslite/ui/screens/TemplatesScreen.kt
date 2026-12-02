@@ -419,6 +419,8 @@ private fun TemplateFormDialog(
                         date = state.endDate,
                         onDateChange = onEndDateChange,
                         optional = true,
+                        isError = state.dateRangeError != null,
+                        supportingText = state.dateRangeError,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(

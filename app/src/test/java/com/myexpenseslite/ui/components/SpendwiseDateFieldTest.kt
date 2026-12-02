@@ -23,6 +23,42 @@ class SpendwiseDateFieldTest {
     val composeRule = createComposeRule()
 
     @Test
+    fun dateField_announcesTheSelectedDate() {
+        composeRule.setContent {
+            SpendwiseDateField(
+                label = "Start date",
+                date = LocalDate.of(2026, 12, 2),
+                onDateChange = {},
+            )
+        }
+
+        composeRule.onNodeWithContentDescription("Start date, Dec 2, 2026").assertIsDisplayed()
+    }
+
+    @Test
+    fun dateField_clearActionClearsAnOptionalDate() {
+        var selected: LocalDate? = LocalDate.of(2026, 12, 2)
+        composeRule.setContent {
+            var date by mutableStateOf(selected)
+            SpendwiseDateField(
+                label = "Deadline",
+                date = date,
+                onDateChange = {
+                    date = it
+                    selected = it
+                },
+                optional = true,
+            )
+        }
+
+        composeRule.onNodeWithContentDescription("Deadline, Dec 2, 2026").performClick()
+        composeRule.onNodeWithText("Clear").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(null, selected)
+    }
+
+    @Test
     fun dateField_opensPickerAndReturnsSelectedDate() {
         var selected: LocalDate? = null
         composeRule.setContent {
@@ -37,7 +73,7 @@ class SpendwiseDateFieldTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("Start date").performClick()
+        composeRule.onNodeWithContentDescription("Start date, not set").performClick()
         composeRule.onNodeWithText("Select date").assertIsDisplayed()
         composeRule.onNodeWithText("OK").performClick()
         composeRule.waitForIdle()

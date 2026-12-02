@@ -1,11 +1,21 @@
 package com.myexpenseslite.presentation.category
 
+import com.myexpenseslite.domain.model.Budget
 import com.myexpenseslite.domain.model.Category
+import com.myexpenseslite.domain.model.MoneyMinor
+import com.myexpenseslite.domain.model.Template
+import com.myexpenseslite.domain.model.Transaction
+import com.myexpenseslite.domain.model.TransactionType
+import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
+import com.myexpenseslite.domain.repository.TemplateRepository
+import com.myexpenseslite.domain.repository.TransactionRepository
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -15,6 +25,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -36,7 +47,7 @@ class CategoriesViewModelTest {
     @Test
     fun `onIconChange updates icon input and save persists icon`() = runTest(dispatcher) {
         val repo = FakeCategoryRepository()
-        val vm = CategoriesViewModel(repo)
+        val vm = buildViewModel(repo)
         advanceUntilIdle()
 
         vm.onNameChange("Food")
@@ -54,7 +65,7 @@ class CategoriesViewModelTest {
         val repo = FakeCategoryRepository(
             initialCategories = listOf(Category(id = 1L, name = "Food", icon = "🍔"))
         )
-        val vm = CategoriesViewModel(repo)
+        val vm = buildViewModel(repo)
         advanceUntilIdle()
 
         vm.startEdit(repo.categories.single())
@@ -65,6 +76,87 @@ class CategoriesViewModelTest {
         advanceUntilIdle()
 
         assertEquals(null, repo.categories.single().icon)
+    }
+
+    @Test
+    fun `category used by a transaction is blocked from deletion`() = runTest(dispatcher) {
+        val food = Category(id = 1L, name = "Food")
+        val repo = FakeCategoryRepository(listOf(food))
+        val vm = CategoriesViewModel(
+            categoryRepository = repo,
+            transactionRepository = FakeTransactionRepository(
+                listOf(
+                    Transaction(
+                        id = 1L,
+                        type = TransactionType.EXPENSE,
+                        amountMinor = MoneyMinor(100),
+                        date = LocalDate.of(2026, 12, 1),
+                        accountId = 1L,
+                        categoryId = food.id,
+                    ),
+                ),
+            ),
+            budgetRepository = FakeBudgetRepository(),
+            templateRepository = FakeTemplateRepository(),
+        )
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.blockedCategoryIds.contains(food.id))
+
+        vm.onDelete(food)
+        advanceUntilIdle()
+
+        assertEquals(1, repo.categories.size)
+    }
+
+    private fun buildViewModel(
+        categoryRepository: FakeCategoryRepository,
+        transactionRepository: TransactionRepository = FakeTransactionRepository(),
+        budgetRepository: BudgetRepository = FakeBudgetRepository(),
+        templateRepository: TemplateRepository = FakeTemplateRepository(),
+    ) = CategoriesViewModel(
+        categoryRepository = categoryRepository,
+        transactionRepository = transactionRepository,
+        budgetRepository = budgetRepository,
+        templateRepository = templateRepository,
+    )
+
+    private class FakeTransactionRepository(
+        private val transactions: List<Transaction> = emptyList(),
+    ) : TransactionRepository {
+        override fun observeById(id: Long): Flow<Transaction?> = flowOf(transactions.firstOrNull { it.id == id })
+        override fun observeTransactions(): Flow<List<Transaction>> = flowOf(transactions)
+        override fun observeTransactionsByCategoryIdsAndDateRange(
+            categoryIds: Set<Long>,
+            start: LocalDate,
+            end: LocalDate,
+        ): Flow<List<Transaction>> = flowOf(emptyList())
+        override fun observeTransactionsForCategoriesInPeriod(
+            categoryIds: Set<Long>,
+            start: LocalDate,
+            end: LocalDate,
+        ): Flow<List<Transaction>> = flowOf(emptyList())
+        override suspend fun upsert(transaction: Transaction): Long = transaction.id
+        override suspend fun recordTemplateOccurrence(
+            transaction: Transaction,
+            templateId: Long,
+            scheduledDate: LocalDate,
+        ): Boolean = false
+        override suspend fun delete(transaction: Transaction) = Unit
+    }
+
+    private class FakeBudgetRepository : BudgetRepository {
+        override fun observeBudgets(): Flow<List<Budget>> = flowOf(emptyList())
+        override fun observeBudgetsForCategory(categoryId: Long): Flow<List<Budget>> = flowOf(emptyList())
+        override suspend fun upsert(budget: Budget): Long = budget.id
+        override suspend fun delete(budget: Budget) = Unit
+    }
+
+    private class FakeTemplateRepository : TemplateRepository {
+        override fun observeTemplates(): Flow<List<Template>> = flowOf(emptyList())
+        override fun observeActivePeriodicTemplates(): Flow<List<Template>> = flowOf(emptyList())
+        override suspend fun upsert(template: Template): Long = template.id
+        override suspend fun delete(template: Template) = Unit
     }
 
     private class FakeCategoryRepository(

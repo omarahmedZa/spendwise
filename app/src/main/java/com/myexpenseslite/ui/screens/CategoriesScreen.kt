@@ -216,20 +216,25 @@ fun CategoriesContent(
     }
 
     pendingDelete?.let { category ->
+        val blocked = category.id in state.blockedCategoryIds
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Delete category") },
+            title = { Text(if (blocked) "Category is in use" else "Delete category") },
             text = {
                 Text(
-                    "Delete ${category.name}? Transactions in this category will become uncategorized. " +
-                        "This cannot be undone.",
+                    if (blocked) {
+                        "${category.name} is used by transactions, templates, budgets, or subcategories. " +
+                            "Delete or move them first, or archive this category instead."
+                    } else {
+                        "Delete ${category.name}? This cannot be undone."
+                    },
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
-                    onDelete(category)
+                    if (blocked) onArchive(category) else onDelete(category)
                     pendingDelete = null
-                }) { Text("Delete") }
+                }) { Text(if (blocked) "Archive" else "Delete") }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }

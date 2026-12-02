@@ -6,6 +6,10 @@ import androidx.work.Configuration
 import com.myexpenseslite.data.backup.ScheduledBackupScheduler
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 @HiltAndroidApp
 class MyExpensesLiteApp : Application(), Configuration.Provider {
@@ -16,6 +20,8 @@ class MyExpensesLiteApp : Application(), Configuration.Provider {
     @Inject
     lateinit var scheduledBackupScheduler: ScheduledBackupScheduler
 
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -23,6 +29,8 @@ class MyExpensesLiteApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        scheduledBackupScheduler.ensureScheduled()
+        appScope.launch {
+            runCatching { scheduledBackupScheduler.ensureScheduled() }
+        }
     }
 }

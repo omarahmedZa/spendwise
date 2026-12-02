@@ -486,7 +486,11 @@ class TransactionsViewModel(
                 tx.type == TransactionType.TRANSFER && tx.transferToAccountId in scopeIds -> true
                 else -> false
             }
-        }.sortedWith(compareByDescending<Transaction> { it.date }.thenByDescending { it.id })
+        }.sortedWith(
+            compareByDescending<Transaction> { it.date }
+                .thenByDescending { it.time ?: LocalTime.MIN }
+                .thenByDescending { it.id },
+        )
 
         val monthTx = transactions.filter { !it.date.isBefore(monthStart) && !it.date.isAfter(monthEnd) }
         val monthIncome = monthTx

@@ -428,6 +428,31 @@ class TemplatesViewModelTest {
         assertNull(vm.uiState.value.actionError)
     }
 
+    @Test
+    fun `periodic template rejects an end date before the start date`() = runTest(dispatcher) {
+        val templateRepo = FakeTemplateRepository()
+        val vm = buildViewModel(templateRepository = templateRepo)
+        advanceUntilIdle()
+
+        vm.startCreate()
+        vm.onTitleChange("Gym")
+        vm.onAmountChange("30")
+        vm.onAccountChange(accountId)
+        vm.onCategoryChange(foodId)
+        vm.onRepeatPlanChange(TemplateRepeatPlan.PERIODIC)
+        vm.onFrequencyChange(RecurrenceFrequency.MONTHLY)
+        vm.onStartDateChange(LocalDate.of(2026, 12, 10))
+        vm.onEndDateChange(LocalDate.of(2026, 12, 1))
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.canSave)
+        assertNotNull(vm.uiState.value.dateRangeError)
+
+        vm.onSaveTemplate()
+        advanceUntilIdle()
+        assertTrue(templateRepo.current().isEmpty())
+    }
+
     private fun buildViewModel(
         templateRepository: FakeTemplateRepository = FakeTemplateRepository(),
         transactionRepository: FakeTransactionRepository = FakeTransactionRepository(),

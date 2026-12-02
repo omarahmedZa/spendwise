@@ -3,19 +3,26 @@ package com.myexpenseslite.presentation.category
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.myexpenseslite.domain.model.Category
+import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
+import com.myexpenseslite.domain.repository.TemplateRepository
+import com.myexpenseslite.domain.repository.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class CategoriesViewModel @Inject constructor(
     private val categoryRepository: CategoryRepository,
+    private val transactionRepository: TransactionRepository,
+    private val budgetRepository: BudgetRepository,
+    private val templateRepository: TemplateRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CategoriesUiState())
@@ -23,8 +30,23 @@ class CategoriesViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            categoryRepository.observeCategories().collectLatest { categories ->
-                _uiState.update { it.copy(categories = categories).validated() }
+            combine(
+                categoryRepository.observeCategories(),
+                transactionRepository.observeTransactions(),
+                budgetRepository.observeBudgets(),
+                templateRepository.observeTemplates(),
+            ) { categories, transactions, budgets, templates ->
+                val referenced = buildSet {
+                    addAll(transactions.mapNotNull { it.categoryId })
+                    addAll(budgets.map { it.categoryId })
+                    addAll(templates.mapNotNull { it.categoryId })
+                    addAll(categories.mapNotNull { it.parentId })
+                }
+                categories to referenced
+            }.collect { (categories, blocked) ->
+                _uiState.update {
+                    it.copy(categories = categories, blockedCategoryIds = blocked).validated()
+                }
             }
         }
     }
@@ -124,6 +146,7 @@ class CategoriesViewModel @Inject constructor(
     }
 
     fun onDelete(category: Category) {
+        if (category.id in _uiState.value.blockedCategoryIds) return
         viewModelScope.launch { categoryRepository.delete(category) }
     }
 

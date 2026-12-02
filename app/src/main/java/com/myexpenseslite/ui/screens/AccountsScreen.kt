@@ -170,14 +170,16 @@ fun AccountsContent(
     }
 
     pendingDelete?.let { account ->
-        val count = balances[account.id]?.transactionCount ?: 0
+        val balance = balances[account.id]
+        val count = (balance?.transactionCount ?: 0) + (balance?.templateCount ?: 0)
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text(if (count > 0) "Account has transactions" else "Delete account") },
+            title = { Text(if (count > 0) "Account is in use" else "Delete account") },
             text = {
                 Text(
                     if (count > 0) {
-                        "${account.name} has $count transaction${if (count == 1) "" else "s"}. " +
+                        "${account.name} has $count linked transaction or template record" +
+                            "${if (count == 1) "" else "s"}. " +
                             "Delete is blocked to protect your history. Archive the account instead?"
                     } else {
                         "Delete ${account.name}? This cannot be undone."

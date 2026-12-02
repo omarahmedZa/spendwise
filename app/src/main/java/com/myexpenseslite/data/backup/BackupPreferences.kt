@@ -65,6 +65,16 @@ class BackupPreferences @Inject constructor(
         get() = prefs.getLong(KEY_ANCHOR, LocalDate.now().toEpochDay())
         set(value) = prefs.edit().putLong(KEY_ANCHOR, value).apply()
 
+    var scheduleGeneration: Long
+        get() = prefs.getLong(KEY_GENERATION, 0L)
+        set(value) = prefs.edit().putLong(KEY_GENERATION, value).apply()
+
+    fun bumpScheduleGeneration(): Long {
+        val next = scheduleGeneration + 1L
+        scheduleGeneration = next
+        return next
+    }
+
     var lastBackupAtMillis: Long
         get() = prefs.getLong(KEY_LAST_AT, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_AT, value).apply()
@@ -111,6 +121,7 @@ class BackupPreferences @Inject constructor(
         private const val KEY_RETENTION = "retention"
         private const val KEY_FOLDER_URI = "folder_uri"
         private const val KEY_ANCHOR = "anchor_epoch_day"
+        private const val KEY_GENERATION = "schedule_generation"
         private const val KEY_LAST_AT = "last_at"
         private const val KEY_LAST_MESSAGE = "last_message"
         private const val KEY_LAST_FAILED = "last_failed"

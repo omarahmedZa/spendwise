@@ -8,9 +8,11 @@ import com.myexpenseslite.data.local.db.AppDatabase
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -70,6 +72,21 @@ class BackupManagerTest {
         assertTrue(message.contains("Unsupported backup schema version 999"))
         assertTrue(db.isOpen)
         assertEquals(false, RestoreRestartState.isRestartRequired())
+    }
+
+    @Test
+    fun `createBackup writes metadata and database entries`() {
+        val manager = BackupManager(context, db, DB_NAME)
+        val file = File(context.cacheDir, "created-backup-${System.nanoTime()}.zip")
+
+        val result = manager.createBackup(file)
+
+        assertTrue(result is BackupResult.Success)
+        ZipFile(file).use { zip ->
+            assertNotNull(zip.getEntry(BackupManager.METADATA_ENTRY))
+            assertNotNull(zip.getEntry(BackupManager.DB_ENTRY))
+        }
+        file.delete()
     }
 
     @Test

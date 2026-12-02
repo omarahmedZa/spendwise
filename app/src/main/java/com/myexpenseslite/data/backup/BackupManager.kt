@@ -51,20 +51,34 @@ class BackupManager(
         if (!dbFile.exists()) {
             return BackupResult.Error("Database file not found.")
         }
-        val metadata = BackupMetadata(
-            schemaVersion = database.openHelper.readableDatabase.version,
-            exportedAt = Instant.now().toString(),
-        )
-        ZipOutputStream(BufferedOutputStream(output)).use { zip ->
-            zip.putNextEntry(ZipEntry(METADATA_ENTRY))
-            zip.write(encodeMetadata(metadata).toByteArray(Charsets.UTF_8))
-            zip.closeEntry()
-
-            writeFileEntry(zip, DB_ENTRY, dbFile)
-            writeOptionalFileEntry(zip, DB_WAL_ENTRY, File(dbFile.path + "-wal"))
-            writeOptionalFileEntry(zip, DB_SHM_ENTRY, File(dbFile.path + "-shm"))
+        val sqlite = database.openHelper.writableDatabase
+        val locked = runCatching {
+            // Hold a write transaction while copying so no other writer can
+            // commit between the DB and WAL reads.
+            sqlite.beginTransactionNonExclusive()
+        }.isSuccess
+        if (!locked) {
+            return BackupResult.Error("Database is busy. Try the backup again.")
         }
-        return BackupResult.Success
+        return try {
+            val metadata = BackupMetadata(
+                schemaVersion = sqlite.version,
+                exportedAt = Instant.now().toString(),
+            )
+            ZipOutputStream(BufferedOutputStream(output)).use { zip ->
+                zip.putNextEntry(ZipEntry(METADATA_ENTRY))
+                zip.write(encodeMetadata(metadata).toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+
+                writeFileEntry(zip, DB_ENTRY, dbFile)
+                writeOptionalFileEntry(zip, DB_WAL_ENTRY, File(dbFile.path + "-wal"))
+                writeOptionalFileEntry(zip, DB_SHM_ENTRY, File(dbFile.path + "-shm"))
+            }
+            sqlite.setTransactionSuccessful()
+            BackupResult.Success
+        } finally {
+            sqlite.endTransaction()
+        }
     }
 
     fun restoreBackup(inputUri: Uri): BackupResult {

@@ -20,18 +20,29 @@ class ScheduledBackupScheduler @Inject constructor(
 
     fun ensureScheduled(now: ZonedDateTime = ZonedDateTime.now()) {
         if (!preferences.enabled) return
-        val workManager = WorkManager.getInstance(context)
-        val pending = runCatching {
-            workManager.getWorkInfosByTag(TAG).get().any { info ->
+        runCatching {
+            val workManager = WorkManager.getInstance(context)
+            val pending = workManager.getWorkInfosByTag(TAG).get().any { info ->
                 !info.state.isFinished
             }
-        }.getOrDefault(false)
-        if (!pending) enqueueNext(now)
+            if (!pending) enqueueNext(now)
+        }
     }
 
     fun reschedule(now: ZonedDateTime = ZonedDateTime.now()) {
-        WorkManager.getInstance(context).cancelAllWorkByTag(TAG)
-        if (preferences.enabled) enqueueNext(now)
+        preferences.bumpScheduleGeneration()
+        val workManager = WorkManager.getInstance(context)
+        val cancellation = runCatching { workManager.cancelAllWorkByTag(TAG) }.getOrNull()
+        if (cancellation == null) {
+            if (preferences.enabled) enqueueNext(now)
+        } else {
+            // Enqueue only after the old chain is cancelled, otherwise the
+            // cancellation can race with and remove the new request.
+            cancellation.result.addListener(
+                { if (preferences.enabled) enqueueNext(now) },
+                androidx.core.content.ContextCompat.getMainExecutor(context),
+            )
+        }
     }
 
     fun enqueueNext(now: ZonedDateTime = ZonedDateTime.now()) {
@@ -54,7 +65,7 @@ class ScheduledBackupScheduler @Inject constructor(
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
             "$UNIQUE_PREFIX${next.toInstant().toEpochMilli()}",
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.REPLACE,
             request,
         )
     }
