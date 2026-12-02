@@ -1,7 +1,12 @@
 package com.myexpenseslite.presentation.settings
 
 import android.content.Context
-import com.myexpenseslite.data.local.db.AppDatabase
+import com.myexpenseslite.data.backup.BackupFrequency
+import com.myexpenseslite.data.backup.BackupIntervalUnit
+import com.myexpenseslite.data.backup.BackupManager
+import com.myexpenseslite.data.backup.BackupPreferences
+import com.myexpenseslite.data.backup.BackupRunner
+import com.myexpenseslite.data.backup.ScheduledBackupScheduler
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.Budget
@@ -21,6 +26,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
+import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -142,7 +148,20 @@ class SettingsViewModelTest {
         userPreferencesRepository: UserPreferencesRepository? = null,
     ): SettingsViewModel {
         val context = mockk<Context>(relaxed = true)
-        val database = mockk<AppDatabase>(relaxed = true)
+        every { context.filesDir } returns File(System.getProperty("java.io.tmpdir"), "spendwise-settings-test")
+        val backupPrefs = mockk<BackupPreferences>(relaxed = true).also {
+            every { it.enabled } returns false
+            every { it.frequency } returns BackupFrequency.DAILY
+            every { it.customInterval } returns 3
+            every { it.customUnit } returns BackupIntervalUnit.DAYS
+            every { it.hour } returns 2
+            every { it.minute } returns 0
+            every { it.retention } returns 7
+            every { it.lastBackupAtMillis } returns 0L
+            every { it.lastBackupMessage } returns null
+            every { it.lastBackupFailed } returns false
+            every { it.folderUri } returns null
+        }
         val prefs = userPreferencesRepository ?: mockk<UserPreferencesRepository>().also {
             every { it.getCurrencyCode() } returns currencyCode
             every { it.setCurrencyCode(any()) } just runs
@@ -155,7 +174,10 @@ class SettingsViewModelTest {
             budgetRepository = FakeBudgetRepository(budgets),
             templateRepository = FakeTemplateRepository(templates),
             userPreferencesRepository = prefs,
-            database = database,
+            backupManager = mockk<BackupManager>(relaxed = true),
+            backupPreferences = backupPrefs,
+            backupRunner = mockk<BackupRunner>(relaxed = true),
+            backupScheduler = mockk<ScheduledBackupScheduler>(relaxed = true),
             context = context,
         )
     }

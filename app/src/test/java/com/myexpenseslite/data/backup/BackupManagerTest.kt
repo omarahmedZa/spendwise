@@ -73,6 +73,22 @@ class BackupManagerTest {
     }
 
     @Test
+    fun `restoreBackup accepts an older schema version`() {
+        val manager = BackupManager(context, db, DB_NAME)
+        val backupUri = writeBackupZip(
+            schemaVersion = db.openHelper.readableDatabase.version - 1,
+            dbBytes = "older-db".toByteArray(),
+            walBytes = null,
+            shmBytes = null,
+        )
+
+        val result = manager.restoreBackup(backupUri)
+
+        assertTrue(result is BackupResult.Success)
+        assertTrue(RestoreRestartState.isRestartRequired())
+    }
+
+    @Test
     fun `restoreBackup rolls back db when mid-restore write fails`() {
         val manager = BackupManager(context, db, DB_NAME)
 

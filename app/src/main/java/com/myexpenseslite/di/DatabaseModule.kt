@@ -13,6 +13,7 @@ import com.myexpenseslite.data.local.db.MIGRATION_2_3
 import com.myexpenseslite.data.local.db.MIGRATION_3_4
 import com.myexpenseslite.data.local.db.MIGRATION_4_5
 import com.myexpenseslite.data.local.db.MIGRATION_5_6
+import com.myexpenseslite.data.backup.BackupManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,6 +31,13 @@ object DatabaseModule {
         Room.databaseBuilder(context, AppDatabase::class.java, "myexpenses-lite.db")
             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
+
+    @Provides
+    @Singleton
+    fun provideBackupManager(
+        @ApplicationContext context: Context,
+        db: AppDatabase,
+    ): BackupManager = BackupManager(context, db)
 
     @Provides
     fun provideAccountDao(db: AppDatabase): AccountDao = db.accountDao()

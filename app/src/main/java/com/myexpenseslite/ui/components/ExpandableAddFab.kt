@@ -34,7 +34,6 @@ fun ExpandableAddFab(
     onAddExpense: () -> Unit,
     onAddIncome: () -> Unit,
     onAddTransfer: () -> Unit,
-    onAddTransaction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -63,11 +62,6 @@ fun ExpandableAddFab(
                     label = "Add transfer",
                     icon = Icons.Filled.SwapHoriz,
                     onClick = { expanded = false; onAddTransfer() },
-                )
-                FabAction(
-                    label = "Add transaction",
-                    icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                    onClick = { expanded = false; onAddTransaction() },
                 )
             }
         }

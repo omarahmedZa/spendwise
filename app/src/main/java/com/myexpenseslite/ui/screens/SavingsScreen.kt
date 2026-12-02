@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -43,12 +44,18 @@ import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.SavingsGoal
 import com.myexpenseslite.presentation.savings.SavingsUiState
 import com.myexpenseslite.presentation.savings.SavingsViewModel
+import com.myexpenseslite.ui.components.SpendwiseDateField
+import java.time.LocalDate
 
 @Composable
-fun SavingsScreen(viewModel: SavingsViewModel = hiltViewModel()) {
+fun SavingsScreen(
+    onBack: () -> Unit = {},
+    viewModel: SavingsViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     SavingsContent(
         state = state,
+        onBack = onBack,
         onStartCreate = viewModel::startCreate,
         onEdit = viewModel::startEdit,
         onDelete = viewModel::onDelete,
@@ -65,6 +72,7 @@ fun SavingsScreen(viewModel: SavingsViewModel = hiltViewModel()) {
 @Composable
 fun SavingsContent(
     state: SavingsUiState,
+    onBack: () -> Unit,
     onStartCreate: () -> Unit,
     onEdit: (SavingsGoal) -> Unit,
     onDelete: (SavingsGoal) -> Unit,
@@ -79,13 +87,21 @@ fun SavingsContent(
 ) {
     val currency = CurrencyCatalog.get(state.currencyCode)
     val format: (MoneyMinor) -> String = { MoneyFormatter.formatPlain(it, currency) }
+    var pendingDelete by remember { mutableStateOf<SavingsGoal?>(null) }
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Savings goals", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+            Text(
+                "Savings goals",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+            )
             IconButton(onClick = onStartCreate) { Icon(Icons.Filled.Add, contentDescription = "New goal") }
         }
 
@@ -97,9 +113,26 @@ fun SavingsContent(
             )
         } else {
             state.goals.forEach { goal ->
-                SavingsGoalCard(goal = goal, format = format, onEdit = onEdit, onDelete = onDelete)
+                SavingsGoalCard(goal = goal, format = format, onEdit = onEdit, onDelete = { pendingDelete = it })
             }
         }
+    }
+
+    pendingDelete?.let { goal ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete savings goal") },
+            text = { Text("Delete \"${goal.name}\"? This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDelete(goal)
+                    pendingDelete = null
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+            },
+        )
     }
 
     if (state.isEditorOpen) {
@@ -192,15 +225,27 @@ private fun SavingsGoalDialog(
         onDismissRequest = onCancel,
         title = { Text(if (isEditing) "Edit goal" else "New savings goal") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(value = state.nameInput, onValueChange = onNameChange, label = { Text("Goal name") }, isError = state.nameError != null, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 state.nameError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 OutlinedTextField(value = state.targetInput, onValueChange = onTargetChange, label = { Text("Target amount") }, isError = state.targetError != null, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 state.targetError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 OutlinedTextField(value = state.savedInput, onValueChange = onSavedChange, label = { Text("Current saved") }, isError = state.savedError != null, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 state.savedError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(value = state.deadlineInput, onValueChange = onDeadlineChange, label = { Text("Deadline (YYYY-MM-DD, optional)") }, isError = state.deadlineError != null, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                state.deadlineError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                val deadline = state.deadlineInput.trim().takeIf { it.isNotEmpty() }
+                    ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                SpendwiseDateField(
+                    label = "Deadline (optional)",
+                    date = deadline,
+                    onDateChange = { onDeadlineChange(it?.toString().orEmpty()) },
+                    optional = true,
+                    isError = state.deadlineError != null,
+                    supportingText = state.deadlineError,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 OutlinedTextField(value = state.noteInput, onValueChange = onNoteChange, label = { Text("Note (optional)") }, modifier = Modifier.fillMaxWidth())
             }
         },

@@ -14,10 +14,12 @@ import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import com.myexpenseslite.domain.service.BudgetCalculator
+import com.myexpenseslite.domain.usecase.GetApplicableBudgetsUseCase
 import com.myexpenseslite.domain.usecase.ObserveBudgetOverviewUseCase
 import io.mockk.every
 import io.mockk.mockk
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -363,19 +365,119 @@ class TransactionsViewModelTest {
         accounts: List<Account> = emptyList(),
         transactions: List<Transaction> = emptyList(),
         categories: List<Category> = listOf(Category(id = 1L, name = "Food")),
+        budgets: List<Budget> = emptyList(),
         today: LocalDate = LocalDate.of(2026, 12, 15),
+        nowTime: LocalTime = LocalTime.of(12, 0),
         transactionRepository: FakeTransactionRepository = FakeTransactionRepository(transactions),
         accountRepository: FakeAccountRepository = FakeAccountRepository(accounts),
     ): TransactionsViewModel {
         val prefs = mockk<UserPreferencesRepository>()
         every { prefs.getCurrencyCode() } returns "USD"
+        val categoryRepository = FakeCategoryRepository(categories)
+        val budgetRepository = FakeBudgetRepository(budgets)
         return TransactionsViewModel(
             transactionRepository = transactionRepository,
             accountRepository = accountRepository,
-            categoryRepository = FakeCategoryRepository(categories),
+            categoryRepository = categoryRepository,
             userPreferencesRepository = prefs,
+            getApplicableBudgetsUseCase = GetApplicableBudgetsUseCase(
+                categoryRepository = categoryRepository,
+                budgetRepository = budgetRepository,
+                transactionRepository = transactionRepository,
+                budgetCalculator = BudgetCalculator(),
+            ),
             today = { today },
+            nowTime = { nowTime },
         )
+    }
+
+    @Test
+    fun `new transaction defaults to the current time`() = runTest(dispatcher) {
+        val vm = buildViewModel(
+            accounts = listOf(Account(id = 1L, name = "Cash")),
+            nowTime = LocalTime.of(14, 30),
+        )
+        advanceUntilIdle()
+
+        vm.startCreate(type = TransactionType.EXPENSE, accountId = 1L, categoryId = 1L)
+        advanceUntilIdle()
+
+        assertEquals(LocalTime.of(14, 30), vm.uiState.value.time)
+    }
+
+    @Test
+    fun `saving an edited template transaction keeps its template link and time`() = runTest(dispatcher) {
+        val scheduled = LocalDate.of(2026, 12, 1)
+        val existing = Transaction(
+            id = 100L,
+            type = TransactionType.EXPENSE,
+            amountMinor = MoneyMinor(25_00),
+            date = scheduled,
+            time = LocalTime.of(9, 15),
+            accountId = 1L,
+            categoryId = 1L,
+            note = "Rent",
+            templateId = 7L,
+            templateScheduledDate = scheduled,
+        )
+        val txRepo = FakeTransactionRepository(listOf(existing))
+        val vm = buildViewModel(
+            accounts = listOf(Account(id = 1L, name = "Cash")),
+            transactions = listOf(existing),
+            transactionRepository = txRepo,
+        )
+        advanceUntilIdle()
+
+        vm.startEdit(existing)
+        advanceUntilIdle()
+        vm.onSave()
+        advanceUntilIdle()
+
+        val saved = txRepo.observeTransactions().first().single { it.id == 100L }
+        assertEquals(7L, saved.templateId)
+        assertEquals(scheduled, saved.templateScheduledDate)
+        assertEquals(LocalTime.of(9, 15), saved.time)
+    }
+
+    @Test
+    fun `expense form reports an over-budget warning`() = runTest(dispatcher) {
+        val foodId = 1L
+        val vm = buildViewModel(
+            accounts = listOf(Account(id = 1L, name = "Cash")),
+            categories = listOf(Category(id = foodId, name = "Food")),
+            budgets = listOf(
+                Budget(
+                    id = 10L,
+                    categoryId = foodId,
+                    amountMinor = MoneyMinor(100_00),
+                    periodType = BudgetPeriodType.MONTHLY,
+                    startDate = LocalDate.of(2026, 12, 1),
+                    rolloverMode = RolloverMode.NONE,
+                ),
+            ),
+            transactions = listOf(
+                Transaction(
+                    id = 1L,
+                    type = TransactionType.EXPENSE,
+                    amountMinor = MoneyMinor(90_00),
+                    date = LocalDate.of(2026, 12, 2),
+                    accountId = 1L,
+                    categoryId = foodId,
+                ),
+            ),
+        )
+        advanceUntilIdle()
+
+        vm.startCreate(
+            type = TransactionType.EXPENSE,
+            accountId = 1L,
+            amountInput = "20",
+            categoryId = foodId,
+        )
+        advanceUntilIdle()
+
+        assertNotNull(vm.uiState.value.overBudgetWarning)
+        assertTrue(vm.uiState.value.canSave)
     }
 
     private class FakeCategoryRepository(categories: List<Category>) : CategoryRepository {

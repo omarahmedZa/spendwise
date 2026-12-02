@@ -169,6 +169,9 @@ class AccountsViewModel @Inject constructor(
             expense = expense,
             transferredNet = transfersNet,
             current = initialBalanceMinor + income - expense + transfersNet,
+            transactionCount = transactions.count {
+                it.accountId == id || (it.type == TransactionType.TRANSFER && it.transferToAccountId == id)
+            },
         )
     }
 

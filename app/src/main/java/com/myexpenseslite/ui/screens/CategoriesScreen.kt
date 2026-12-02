@@ -94,6 +94,7 @@ fun CategoriesContent(
 ) {
     var showSearch by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    var pendingDelete by remember { mutableStateOf<Category?>(null) }
     val expanded = remember { mutableStateMapOf<Long, Boolean>() }
 
     val byId = state.categories.associateBy { it.id }
@@ -165,7 +166,7 @@ fun CategoriesContent(
                     onAddSubcategory = { onStartCreate(category.id) },
                     onArchive = onArchive,
                     onUnarchive = onUnarchive,
-                    onDelete = onDelete,
+                    onDelete = { pendingDelete = it },
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             }
@@ -191,7 +192,7 @@ fun CategoriesContent(
                     onAddSubcategory = { onStartCreate(category.id) },
                     onArchive = onArchive,
                     onUnarchive = onUnarchive,
-                    onDelete = onDelete,
+                    onDelete = { pendingDelete = it },
                 )
                 if (isExpanded) {
                     children.forEach { child ->
@@ -205,13 +206,35 @@ fun CategoriesContent(
                             onAddSubcategory = { onStartCreate(child.id) },
                             onArchive = onArchive,
                             onUnarchive = onUnarchive,
-                            onDelete = onDelete,
+                            onDelete = { pendingDelete = it },
                         )
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             }
         }
+    }
+
+    pendingDelete?.let { category ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete category") },
+            text = {
+                Text(
+                    "Delete ${category.name}? Transactions in this category will become uncategorized. " +
+                        "This cannot be undone.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDelete(category)
+                    pendingDelete = null
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+            },
+        )
     }
 
     if (state.isEditorOpen) {

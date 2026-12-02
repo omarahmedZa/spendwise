@@ -17,13 +17,12 @@ class ExpandableAddFabTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun fab_expandsToFourActions() {
+    fun fab_expandsToThreeActions() {
         composeRule.setContent {
             ExpandableAddFab(
                 onAddExpense = {},
                 onAddIncome = {},
                 onAddTransfer = {},
-                onAddTransaction = {},
             )
         }
 
@@ -33,6 +32,5 @@ class ExpandableAddFabTest {
         composeRule.onNodeWithText("Add expense", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Add income", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Add transfer", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Add transaction", useUnmergedTree = true).assertIsDisplayed()
     }
 }

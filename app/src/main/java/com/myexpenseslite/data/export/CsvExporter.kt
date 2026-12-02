@@ -18,6 +18,8 @@ class CsvExporter {
             sb.append(escape(row.category))
             sb.append(',')
             sb.append(escape(row.account))
+            sb.append(',')
+            sb.append(row.time?.format(TIME_FORMATTER).orEmpty())
         }
         sb.append('\n')
         return sb.toString()
@@ -31,6 +33,7 @@ class CsvExporter {
     }
 
     companion object {
-        const val HEADER = "date,type,amount_minor,category,account"
+        const val HEADER = "date,type,amount_minor,category,account,time"
+        private val TIME_FORMATTER = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
     }
 }

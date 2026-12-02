@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
+import com.myexpenseslite.domain.model.BudgetScope
 import com.myexpenseslite.domain.model.CurrencyCatalog
 import com.myexpenseslite.domain.model.MoneyFormatter
 import com.myexpenseslite.domain.model.MoneyMinor
@@ -12,9 +13,12 @@ import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
+import com.myexpenseslite.domain.usecase.GetApplicableBudgetsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
+import java.time.LocalTime
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,7 +33,9 @@ class TransactionsViewModel(
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val getApplicableBudgetsUseCase: GetApplicableBudgetsUseCase,
     private val today: () -> LocalDate,
+    private val nowTime: () -> LocalTime,
 ) : ViewModel() {
 
     @Inject
@@ -38,12 +44,15 @@ class TransactionsViewModel(
         accountRepository: AccountRepository,
         categoryRepository: CategoryRepository,
         userPreferencesRepository: UserPreferencesRepository,
+        getApplicableBudgetsUseCase: GetApplicableBudgetsUseCase,
     ) : this(
         transactionRepository,
         accountRepository,
         categoryRepository,
         userPreferencesRepository,
+        getApplicableBudgetsUseCase,
         { LocalDate.now() },
+        { LocalTime.now() },
     )
 
     private val currencyCode: String = userPreferencesRepository.getCurrencyCode()
@@ -56,6 +65,8 @@ class TransactionsViewModel(
         ),
     )
     val uiState: StateFlow<TransactionsUiState> = _uiState.asStateFlow()
+
+    private var budgetsJob: Job? = null
 
     init {
         observeTransactions()
@@ -98,9 +109,12 @@ class TransactionsViewModel(
         _uiState.update {
             it.copy(
                 editingTransactionId = null,
+                editingTemplateId = null,
+                editingTemplateScheduledDate = null,
                 type = type,
                 amountInput = amountInput,
                 date = today(),
+                time = nowTime(),
                 accountId = accountId ?: it.activeAccountId ?: it.accountId,
                 categoryId = if (type == TransactionType.TRANSFER) null else categoryId,
                 transferToAccountId = if (type == TransactionType.TRANSFER) transferToAccountId else null,
@@ -111,15 +125,19 @@ class TransactionsViewModel(
                 transferError = null,
             ).withDefaults().validated()
         }
+        subscribeBudgetsForForm()
     }
 
     fun startEdit(transaction: Transaction) {
         _uiState.update {
             it.copy(
                 editingTransactionId = transaction.id,
+                editingTemplateId = transaction.templateId,
+                editingTemplateScheduledDate = transaction.templateScheduledDate,
                 type = transaction.type,
                 amountInput = MoneyFormatter.formatPlain(transaction.amountMinor, CurrencyCatalog.get(currencyCode)),
                 date = transaction.date,
+                time = transaction.time,
                 accountId = transaction.accountId,
                 categoryId = transaction.categoryId,
                 transferToAccountId = transaction.transferToAccountId,
@@ -130,6 +148,7 @@ class TransactionsViewModel(
                 transferError = null,
             ).validated()
         }
+        subscribeBudgetsForForm()
     }
 
     fun loadForEdit(transactionId: Long) {
@@ -150,12 +169,22 @@ class TransactionsViewModel(
                 transferError = null,
             ).validated()
         }
+        if (type == TransactionType.EXPENSE) subscribeBudgetsForForm() else clearBudgetFeedback()
     }
 
-    fun onAmountChange(value: String) { _uiState.update { it.copy(amountInput = value, amountError = null).validated() } }
-    fun onDateChange(value: LocalDate) { _uiState.update { it.copy(date = value).validated() } }
+    fun onAmountChange(value: String) {
+        _uiState.update { it.copy(amountInput = value, amountError = null).validated().withImpacts(value) }
+    }
+    fun onTimeChange(value: LocalTime?) { _uiState.update { it.copy(time = value) } }
+    fun onDateChange(value: LocalDate) {
+        _uiState.update { it.copy(date = value).validated() }
+        subscribeBudgetsForForm()
+    }
     fun onAccountChange(id: Long) { _uiState.update { it.copy(accountId = id, accountError = null).validated() } }
-    fun onCategoryChange(id: Long?) { _uiState.update { it.copy(categoryId = id, categoryError = null).validated() } }
+    fun onCategoryChange(id: Long?) {
+        _uiState.update { it.copy(categoryId = id, categoryError = null).validated() }
+        subscribeBudgetsForForm()
+    }
     fun onTransferToAccountChange(id: Long?) { _uiState.update { it.copy(transferToAccountId = id, transferError = null).validated() } }
     fun onNoteChange(value: String) { _uiState.update { it.copy(noteInput = value) } }
 
@@ -170,10 +199,13 @@ class TransactionsViewModel(
             type = validated.type,
             amountMinor = amount,
             date = validated.date,
+            time = validated.time,
             accountId = accountId,
             categoryId = if (validated.type == TransactionType.TRANSFER) null else validated.categoryId,
             transferToAccountId = if (validated.type == TransactionType.TRANSFER) validated.transferToAccountId else null,
             note = validated.noteInput.trim().ifEmpty { null },
+            templateId = validated.editingTemplateId,
+            templateScheduledDate = validated.editingTemplateScheduledDate,
         )
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
@@ -182,7 +214,10 @@ class TransactionsViewModel(
                 _uiState.update {
                     it.copy(
                         editingTransactionId = null,
+                        editingTemplateId = null,
+                        editingTemplateScheduledDate = null,
                         amountInput = "",
+                        time = null,
                         noteInput = "",
                         categoryId = null,
                         transferToAccountId = null,
@@ -190,6 +225,10 @@ class TransactionsViewModel(
                         accountError = null,
                         categoryError = null,
                         transferError = null,
+                        applicableBudgets = emptyList(),
+                        primaryImpact = null,
+                        secondaryParentImpact = null,
+                        overBudgetWarning = null,
                         isSaving = false,
                         transactionSaved = true,
                     ).withDefaults().validated().recomputed()
@@ -249,6 +288,7 @@ class TransactionsViewModel(
             type = adjustmentType,
             amountMinor = adjustmentAmount,
             date = today(),
+            time = nowTime(),
             accountId = accountId,
             categoryId = null,
             transferToAccountId = null,
@@ -362,6 +402,65 @@ class TransactionsViewModel(
                 }
             }
         }
+    }
+
+    private fun subscribeBudgetsForForm() {
+        budgetsJob?.cancel()
+        val state = _uiState.value
+        val categoryId = state.categoryId
+        if (state.type != TransactionType.EXPENSE || categoryId == null) {
+            clearBudgetFeedback()
+            return
+        }
+        budgetsJob = viewModelScope.launch {
+            getApplicableBudgetsUseCase.execute(categoryId, state.date).collectLatest { budgets ->
+                _uiState.update { current ->
+                    current.copy(applicableBudgets = budgets).withImpacts(current.amountInput)
+                }
+            }
+        }
+    }
+
+    private fun clearBudgetFeedback() {
+        budgetsJob?.cancel()
+        _uiState.update {
+            it.copy(
+                applicableBudgets = emptyList(),
+                primaryImpact = null,
+                secondaryParentImpact = null,
+                overBudgetWarning = null,
+            )
+        }
+    }
+
+    private fun TransactionsUiState.withImpacts(input: String): TransactionsUiState {
+        if (type != TransactionType.EXPENSE) {
+            return copy(
+                primaryImpact = null,
+                secondaryParentImpact = null,
+                overBudgetWarning = null,
+            )
+        }
+        val draft = parseAmount(input)
+        val primary = applicableBudgets.firstOrNull { it.scope == BudgetScope.DIRECT }
+            ?: applicableBudgets.firstOrNull { it.scope == BudgetScope.ANCESTOR_ROLLUP }
+        val secondary = if (primary?.scope == BudgetScope.DIRECT) {
+            applicableBudgets.firstOrNull { it.scope == BudgetScope.ANCESTOR_ROLLUP }
+        } else {
+            null
+        }
+        val primaryImpact = draft?.let { primary?.impactFor(it) }
+        val secondaryImpact = draft?.let { secondary?.impactFor(it) }
+        val warning = primaryImpact?.takeIf { it.isOverBudget }?.let { impact ->
+            "Over budget by ${MoneyFormatter.formatPlain(impact.overBy, CurrencyCatalog.get(currencyCode))}"
+        } ?: secondaryImpact?.takeIf { it.isOverBudget }?.let { impact ->
+            "Parent budget over by ${MoneyFormatter.formatPlain(impact.overBy, CurrencyCatalog.get(currencyCode))}"
+        }
+        return copy(
+            primaryImpact = primaryImpact,
+            secondaryParentImpact = secondaryImpact,
+            overBudgetWarning = warning,
+        )
     }
 
     private fun TransactionsUiState.withDefaults(): TransactionsUiState =

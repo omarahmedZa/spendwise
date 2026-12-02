@@ -47,7 +47,7 @@ class AccountsContentTest {
         composeRule.onNodeWithText("Expenses").assertIsDisplayed()
         composeRule.onNodeWithText("Current balance").assertIsDisplayed()
         composeRule.onNodeWithText("Copy to clipboard").assertIsDisplayed()
-        composeRule.onNodeWithText("New balance").assertIsDisplayed()
+        composeRule.onNodeWithText("Edit account").assertIsDisplayed()
     }
 
     @Test

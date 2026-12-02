@@ -23,9 +23,4 @@ class SpendwiseBottomNavTest {
         assertEquals(Routes.SETTINGS, SpendwiseBottomTabs.SETTINGS.route)
     }
 
-    @Test
-    fun addExpenseRoute_includesAccountContext() {
-        assertEquals("add_expense?accountId=42", Routes.addExpense(42L))
-        assertEquals("add_expense?accountId=", Routes.addExpense(null))
-    }
 }

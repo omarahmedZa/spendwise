@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -69,10 +68,10 @@ data class PieSlice(val label: String, val value: MoneyMinor, val color: Color)
 fun ChartPeriodSelector(
     period: ChartPeriod,
     onPeriodChange: (ChartPeriod) -> Unit,
-    customFrom: String,
-    customTo: String,
-    onCustomFromChange: (String) -> Unit,
-    onCustomToChange: (String) -> Unit,
+    customFrom: LocalDate?,
+    customTo: LocalDate?,
+    onCustomFromChange: (LocalDate?) -> Unit,
+    onCustomToChange: (LocalDate?) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
@@ -86,19 +85,19 @@ fun ChartPeriodSelector(
         }
         if (period == ChartPeriod.CUSTOM) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = customFrom,
-                    onValueChange = onCustomFromChange,
-                    label = { Text("From (YYYY-MM-DD)") },
+                SpendwiseDateField(
+                    label = "From",
+                    date = customFrom,
+                    onDateChange = onCustomFromChange,
+                    optional = true,
                     modifier = Modifier.weight(1f),
-                    singleLine = true,
                 )
-                OutlinedTextField(
-                    value = customTo,
-                    onValueChange = onCustomToChange,
-                    label = { Text("To (YYYY-MM-DD)") },
+                SpendwiseDateField(
+                    label = "To",
+                    date = customTo,
+                    onDateChange = onCustomToChange,
+                    optional = true,
                     modifier = Modifier.weight(1f),
-                    singleLine = true,
                 )
             }
         }
@@ -110,10 +109,10 @@ fun PieChartDialog(
     slices: List<PieSlice>,
     period: ChartPeriod,
     onPeriodChange: (ChartPeriod) -> Unit,
-    customFrom: String,
-    customTo: String,
-    onCustomFromChange: (String) -> Unit,
-    onCustomToChange: (String) -> Unit,
+    customFrom: LocalDate?,
+    customTo: LocalDate?,
+    onCustomFromChange: (LocalDate?) -> Unit,
+    onCustomToChange: (LocalDate?) -> Unit,
     format: (MoneyMinor) -> String,
     onDismiss: () -> Unit,
 ) {
@@ -175,10 +174,10 @@ fun HistoryGraphDialog(
     points: List<BalancePoint>,
     period: ChartPeriod,
     onPeriodChange: (ChartPeriod) -> Unit,
-    customFrom: String,
-    customTo: String,
-    onCustomFromChange: (String) -> Unit,
-    onCustomToChange: (String) -> Unit,
+    customFrom: LocalDate?,
+    customTo: LocalDate?,
+    onCustomFromChange: (LocalDate?) -> Unit,
+    onCustomToChange: (LocalDate?) -> Unit,
     format: (MoneyMinor) -> String,
     onDismiss: () -> Unit,
 ) {

@@ -11,8 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -73,10 +74,13 @@ import com.myexpenseslite.ui.components.HistoryGraphDialog
 import com.myexpenseslite.ui.components.PieChartDialog
 import com.myexpenseslite.ui.components.PieSlice
 import com.myexpenseslite.ui.components.RowSwatch
+import com.myexpenseslite.ui.components.SpendwiseDateField
 import com.myexpenseslite.ui.components.amountColor
 import com.myexpenseslite.ui.components.chartPeriodRange
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun TransactionsScreen(
@@ -137,11 +141,11 @@ fun TransactionsSummaryContent(
     var filterAmountMin by remember { mutableStateOf("") }
     var filterAmountMax by remember { mutableStateOf("") }
     var filterNote by remember { mutableStateOf("") }
-    var filterDateFrom by remember { mutableStateOf("") }
-    var filterDateTo by remember { mutableStateOf("") }
+    var filterDateFrom by remember { mutableStateOf<LocalDate?>(null) }
+    var filterDateTo by remember { mutableStateOf<LocalDate?>(null) }
     var chartPeriod by remember { mutableStateOf(ChartPeriod.MONTH) }
-    var chartCustomFrom by remember { mutableStateOf("") }
-    var chartCustomTo by remember { mutableStateOf("") }
+    var chartCustomFrom by remember { mutableStateOf<LocalDate?>(null) }
+    var chartCustomTo by remember { mutableStateOf<LocalDate?>(null) }
     var pendingDelete by remember { mutableStateOf<Transaction?>(null) }
 
     LaunchedEffect(state.actionMessage) {
@@ -168,13 +172,24 @@ fun TransactionsSummaryContent(
         ?.let { MoneyFormatter.parseToMinor(it, currency.fractionDigits)?.cents }
     val maxAmountCents = filterAmountMax.trim().takeIf { it.isNotEmpty() }
         ?.let { MoneyFormatter.parseToMinor(it, currency.fractionDigits)?.cents }
-    val dateFrom = filterDateFrom.trim().takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-    val dateTo = filterDateTo.trim().takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val dateFrom = filterDateFrom
+    val dateTo = filterDateTo
     val hasActiveFilters = filterCategoryId != null || filterNote.isNotBlank() || filterAmountMin.isNotBlank() ||
-        filterAmountMax.isNotBlank() || filterDateFrom.isNotBlank() || filterDateTo.isNotBlank()
+        filterAmountMax.isNotBlank() || filterDateFrom != null || filterDateTo != null
 
     val displayedTransactions = state.scopedTransactions
-        .let { list -> if (sortNewestFirst) list else list.sortedWith(compareBy<Transaction> { it.date }.thenBy { it.id }) }
+        .let { list ->
+            val comparator = if (sortNewestFirst) {
+                compareByDescending<Transaction> { it.date }
+                    .thenByDescending { it.time ?: LocalTime.MIN }
+                    .thenByDescending { it.id }
+            } else {
+                compareBy<Transaction> { it.date }
+                    .thenBy { it.time ?: LocalTime.MIN }
+                    .thenBy { it.id }
+            }
+            list.sortedWith(comparator)
+        }
         .filter { tx ->
             val categoryOk = filterCategoryId == null || tx.categoryId == filterCategoryId
             val noteOk = filterNote.isBlank() || tx.note.orEmpty().contains(filterNote, ignoreCase = true)
@@ -185,171 +200,189 @@ fun TransactionsSummaryContent(
             categoryOk && noteOk && amountOk && dateOk
         }
 
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 96.dp),
     ) {
         if (saved) {
-            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Saved", color = MaterialTheme.colorScheme.primary)
+                        OutlinedButton(onClick = onSavedConsumed) { Text("Dismiss") }
+                    }
+                }
+            }
+        }
+        item {
+            Box(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Saved", color = MaterialTheme.colorScheme.primary)
-                    OutlinedButton(onClick = onSavedConsumed) { Text("Dismiss") }
-                }
-            }
-        }
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AccountAvatar(name = selectedAccountName)
-                Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text(
-                        text = selectedAccountName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "= ${format(state.currentBalance)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                IconButton(onClick = { showSummaryDropdown = true }) {
-                    Icon(Icons.Filled.ArrowDropDown, contentDescription = "Account summary")
-                }
-                IconButton(onClick = { showFilterDialog = true }) {
-                    Icon(
-                        Icons.Filled.FilterList,
-                        contentDescription = "Filter transactions",
-                        tint = if (hasActiveFilters) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = { showInfoDialog = "pie" }) {
-                    Icon(Icons.Filled.PieChart, contentDescription = "Pie chart")
-                }
-                Box {
-                    IconButton(onClick = { showOverflow = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "More actions")
-                    }
-                    DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
-                        DropdownMenuItem(text = { Text("Account history graph") }, onClick = { showOverflow = false; showInfoDialog = "graph" })
-                        DropdownMenuItem(
-                            text = { Text("Balance / Reconcile account") },
-                            onClick = {
-                                showOverflow = false
-                                onClearReconcileError()
-                                reconcileInput = ""
-                                showReconcileDialog = true
-                            },
-                            enabled = !state.isGrandTotalSelected && state.selectedScopeAccountId != null,
+                    AccountAvatar(name = selectedAccountName)
+                    Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
+                        Text(
+                            text = selectedAccountName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        DropdownMenuItem(text = { Text(if (sortNewestFirst) "Sort: oldest first" else "Sort: newest first") }, onClick = {
-                            sortNewestFirst = !sortNewestFirst
-                            showOverflow = false
-                        })
-                        val activeAccount = (state.selectedScopeAccountId ?: state.activeAccountId)?.let { accountsById[it] }
-                        val archiveLabel = if (activeAccount?.isArchived == true) "Unarchive account" else "Archive account"
-                        DropdownMenuItem(
-                            text = { Text(archiveLabel) },
-                            onClick = {
-                                showOverflow = false
-                                showArchiveConfirm = true
-                            },
-                            enabled = activeAccount != null,
+                        Text(
+                            text = "= ${format(state.currentBalance)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
+                    IconButton(onClick = { showSummaryDropdown = true }) {
+                        Icon(Icons.Filled.ArrowDropDown, contentDescription = "Account summary")
+                    }
+                    IconButton(onClick = { showFilterDialog = true }) {
+                        Icon(
+                            Icons.Filled.FilterList,
+                            contentDescription = "Filter transactions",
+                            tint = if (hasActiveFilters) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = { showInfoDialog = "pie" }) {
+                        Icon(Icons.Filled.PieChart, contentDescription = "Pie chart")
+                    }
+                    Box {
+                        IconButton(onClick = { showOverflow = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "More actions")
+                        }
+                        DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
+                            DropdownMenuItem(text = { Text("Account history graph") }, onClick = { showOverflow = false; showInfoDialog = "graph" })
+                            DropdownMenuItem(
+                                text = { Text("Balance / Reconcile account") },
+                                onClick = {
+                                    showOverflow = false
+                                    onClearReconcileError()
+                                    reconcileInput = ""
+                                    showReconcileDialog = true
+                                },
+                                enabled = !state.isGrandTotalSelected && state.selectedScopeAccountId != null,
+                            )
+                            DropdownMenuItem(text = { Text(if (sortNewestFirst) "Sort: oldest first" else "Sort: newest first") }, onClick = {
+                                sortNewestFirst = !sortNewestFirst
+                                showOverflow = false
+                            })
+                            val activeAccount = (state.selectedScopeAccountId ?: state.activeAccountId)?.let { accountsById[it] }
+                            val archiveLabel = if (activeAccount?.isArchived == true) "Unarchive account" else "Archive account"
+                            DropdownMenuItem(
+                                text = { Text(archiveLabel) },
+                                onClick = {
+                                    showOverflow = false
+                                    showArchiveConfirm = true
+                                },
+                                enabled = activeAccount != null,
+                            )
+                        }
+                    }
                 }
+                AccountSummaryDropdown(
+                    expanded = showSummaryDropdown,
+                    onDismissRequest = { showSummaryDropdown = false },
+                    openingBalance = state.openingBalance,
+                    income = state.allTimeIncome,
+                    expenses = state.allTimeExpense,
+                    currentBalance = state.currentBalance,
+                    format = format,
+                )
             }
-            AccountSummaryDropdown(
-                expanded = showSummaryDropdown,
-                onDismissRequest = { showSummaryDropdown = false },
-                openingBalance = state.openingBalance,
-                income = state.allTimeIncome,
-                expenses = state.allTimeExpense,
-                currentBalance = state.currentBalance,
-                format = format,
-            )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        item {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        }
 
         if (hasActiveFilters) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = "Filters active",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = {
-                    filterCategoryId = null
-                    filterAmountMin = ""
-                    filterAmountMax = ""
-                    filterNote = ""
-                    filterDateFrom = ""
-                    filterDateTo = ""
-                }) { Text("Clear") }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = "Filters active",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = {
+                        filterCategoryId = null
+                        filterAmountMin = ""
+                        filterAmountMax = ""
+                        filterNote = ""
+                        filterDateFrom = null
+                        filterDateTo = null
+                    }) { Text("Clear") }
+                }
             }
         }
 
         if (state.showGrandTotal) {
-            val tabs: List<Pair<String, () -> Unit>> = state.accounts.map { acct ->
-                acct.name to { onSelectScopeAccount(acct.id) }
-            } + ("Grand Total" to { onSelectGrandTotal() })
-            val selectedIndex = when {
-                state.isGrandTotalSelected -> tabs.lastIndex
-                else -> state.accounts.indexOfFirst { it.id == state.selectedScopeAccountId }.takeIf { it >= 0 } ?: 0
-            }
-            ScrollableTabRow(selectedTabIndex = selectedIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)), edgePadding = 0.dp) {
-                tabs.forEachIndexed { index, (label, onClick) ->
-                    Tab(
-                        selected = index == selectedIndex,
-                        onClick = onClick,
-                        text = { Text(label, maxLines = 1) },
-                    )
+            item {
+                val tabs: List<Pair<String, () -> Unit>> = state.accounts.map { acct ->
+                    acct.name to { onSelectScopeAccount(acct.id) }
+                } + ("Grand Total" to { onSelectGrandTotal() })
+                val selectedIndex = when {
+                    state.isGrandTotalSelected -> tabs.lastIndex
+                    else -> state.accounts.indexOfFirst { it.id == state.selectedScopeAccountId }.takeIf { it >= 0 } ?: 0
+                }
+                ScrollableTabRow(selectedTabIndex = selectedIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)), edgePadding = 0.dp) {
+                    tabs.forEachIndexed { index, (label, onClick) ->
+                        Tab(
+                            selected = index == selectedIndex,
+                            onClick = onClick,
+                            text = { Text(label, maxLines = 1) },
+                        )
+                    }
                 }
             }
         }
 
-        TotalHeader(
-            openingBalance = state.openingBalance,
-            income = state.allTimeIncome,
-            expense = state.allTimeExpense,
-            transferred = state.allTimeTransferred,
-            currentBalance = state.currentBalance,
-            monthIncome = state.monthIncome,
-            monthExpense = state.monthExpense,
-            monthNet = state.monthNet,
-            leftToday = state.leftToday,
-            format = format,
-        )
-
-        Text(
-            "Transactions",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-        if (displayedTransactions.isEmpty()) {
-            Text(
-                "No transactions for this scope.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp),
+        item {
+            TotalHeader(
+                openingBalance = state.openingBalance,
+                income = state.allTimeIncome,
+                expense = state.allTimeExpense,
+                transferred = state.allTimeTransferred,
+                currentBalance = state.currentBalance,
+                monthIncome = state.monthIncome,
+                monthExpense = state.monthExpense,
+                monthNet = state.monthNet,
+                leftToday = state.leftToday,
+                format = format,
             )
+        }
+
+        item {
+            Text(
+                "Transactions",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+        if (displayedTransactions.isEmpty()) {
+            item {
+                Text(
+                    "No transactions for this scope.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
         } else {
-            Column {
-                displayedTransactions.forEach { tx ->
+            displayedTransactions.groupBy { it.date }.forEach { (date, dayTransactions) ->
+                item(key = "day-$date") { DayHeader(date) }
+                items(dayTransactions, key = { "tx-${it.id}" }) { tx ->
                     val category = tx.categoryId?.let { categoriesById[it] }
                     val categoryPath = category?.let { cat ->
                         val parent = cat.parentId?.let { categoriesById[it]?.name }
@@ -373,9 +406,7 @@ fun TransactionsSummaryContent(
 
     if (showInfoDialog == "pie" || showInfoDialog == "graph") {
         val today = LocalDate.now()
-        val customFromDate = chartCustomFrom.trim().takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        val customToDate = chartCustomTo.trim().takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        val (rangeStart, rangeEnd) = chartPeriodRange(chartPeriod, today, customFromDate, customToDate)
+        val (rangeStart, rangeEnd) = chartPeriodRange(chartPeriod, today, chartCustomFrom, chartCustomTo)
         val scopeIds: Set<Long>? = if (state.isGrandTotalSelected) null else state.selectedScopeAccountId?.let { setOf(it) }
         fun inScope(accountId: Long): Boolean = scopeIds == null || accountId in scopeIds
         fun Transaction.deltaForScope(): MoneyMinor = when (type) {
@@ -588,8 +619,8 @@ fun TransactionsSummaryContent(
                     filterAmountMin = ""
                     filterAmountMax = ""
                     filterNote = ""
-                    filterDateFrom = ""
-                    filterDateTo = ""
+                    filterDateFrom = null
+                    filterDateTo = null
                     showFilterDialog = false
                 }) { Text("Clear all") }
             },
@@ -647,19 +678,19 @@ fun TransactionsSummaryContent(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
-                    OutlinedTextField(
-                        value = filterDateFrom,
-                        onValueChange = { filterDateFrom = it },
-                        label = { Text("Date from (YYYY-MM-DD)") },
+                    SpendwiseDateField(
+                        label = "Date from",
+                        date = filterDateFrom,
+                        onDateChange = { filterDateFrom = it },
+                        optional = true,
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
                     )
-                    OutlinedTextField(
-                        value = filterDateTo,
-                        onValueChange = { filterDateTo = it },
-                        label = { Text("Date to (YYYY-MM-DD)") },
+                    SpendwiseDateField(
+                        label = "Date to",
+                        date = filterDateTo,
+                        onDateChange = { filterDateTo = it },
+                        optional = true,
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
                     )
                 }
             },
@@ -866,11 +897,13 @@ private fun TransactionRow(
                 fontWeight = FontWeight.SemiBold,
                 color = color,
             )
-            Text(
-                text = tx.date.format(RowDateFormatter),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (tx.time != null) {
+                Text(
+                    text = tx.time.format(RowTimeFormatter),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         Box {
             IconButton(onClick = { menuOpen = true }) {
@@ -894,353 +927,21 @@ private fun TransactionRow(
     }
 }
 
-private val RowDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy")
-
-// --- Form screen kept for TRANSACTION_FORM route ---
+private val RowTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+private val DayHeaderFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy")
 
 @Composable
-fun TransactionFormScreen(
-    initialType: TransactionType? = null,
-    initialAccountId: Long? = null,
-    initialAmountInput: String = "",
-    initialCategoryId: Long? = null,
-    initialTransferToAccountId: Long? = null,
-    initialNote: String = "",
-    editTransactionId: Long? = null,
-    onSaved: (() -> Unit)? = null,
-    onAddCategory: () -> Unit = {},
-    viewModel: TransactionsViewModel = hiltViewModel(),
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(editTransactionId) {
-        if (editTransactionId != null) viewModel.loadForEdit(editTransactionId)
+private fun DayHeader(date: LocalDate) {
+    val today = LocalDate.now()
+    val label = when (date) {
+        today -> "Today"
+        today.minusDays(1) -> "Yesterday"
+        else -> date.format(DayHeaderFormatter)
     }
-    LaunchedEffect(initialType, initialAccountId, initialAmountInput, initialCategoryId, initialTransferToAccountId, initialNote, editTransactionId) {
-        if (editTransactionId == null && initialType != null) {
-            viewModel.startCreate(
-                type = initialType,
-                accountId = initialAccountId,
-                amountInput = initialAmountInput,
-                categoryId = initialCategoryId,
-                transferToAccountId = initialTransferToAccountId,
-                noteInput = initialNote,
-            )
-        }
-    }
-    LaunchedEffect(state.transactionSaved) {
-        if (state.transactionSaved) {
-            viewModel.consumeTransactionSaved()
-            onSaved?.invoke()
-        }
-    }
-    TransactionFormContent(
-        state = state,
-        onTypeChange = viewModel::onTypeChange,
-        onAmountChange = viewModel::onAmountChange,
-        onDateChange = viewModel::onDateChange,
-        onAccountChange = viewModel::onAccountChange,
-        onCategoryChange = viewModel::onCategoryChange,
-        onTransferToAccountChange = viewModel::onTransferToAccountChange,
-        onNoteChange = viewModel::onNoteChange,
-        onSave = viewModel::onSave,
-        onStartCreate = { viewModel.startCreate() },
-        onAddCategory = onAddCategory,
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TransactionFormContent(
-    state: TransactionsUiState,
-    onTypeChange: (TransactionType) -> Unit,
-    onAmountChange: (String) -> Unit,
-    onDateChange: (LocalDate) -> Unit,
-    onAccountChange: (Long) -> Unit,
-    onCategoryChange: (Long?) -> Unit,
-    onTransferToAccountChange: (Long?) -> Unit,
-    onNoteChange: (String) -> Unit,
-    onSave: () -> Unit,
-    onStartCreate: () -> Unit,
-    onAddCategory: () -> Unit = {},
-    modifier: Modifier = Modifier,
-) {
-    val accountsById = state.accounts.associateBy { it.id }
-    val categoriesById = state.categories.associateBy { it.id }
-    var typeExpanded by remember { mutableStateOf(false) }
-    var accountExpanded by remember { mutableStateOf(false) }
-    var categoryExpanded by remember { mutableStateOf(false) }
-    var transferExpanded by remember { mutableStateOf(false) }
-    var dateInput by remember(state.editingTransactionId, state.date) { mutableStateOf(state.date.toString()) }
-    var showCalculator by remember { mutableStateOf(false) }
-
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("Transactions", style = MaterialTheme.typography.headlineSmall)
-        OutlinedButton(onClick = { onStartCreate(); dateInput = LocalDate.now().toString() }) { Text("New transaction") }
-
-        ExposedDropdownMenuBox(expanded = typeExpanded, onExpandedChange = { typeExpanded = it }) {
-            OutlinedTextField(value = state.type.name, onValueChange = {}, readOnly = true, label = { Text("Type") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(typeExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
-            ExposedDropdownMenu(expanded = typeExpanded, onDismissRequest = { typeExpanded = false }) {
-                TransactionType.entries.forEach { type ->
-                    DropdownMenuItem(text = { Text(type.name) }, onClick = { onTypeChange(type); typeExpanded = false })
-                }
-            }
-        }
-
-        OutlinedTextField(
-            value = state.amountInput,
-            onValueChange = onAmountChange,
-            label = { Text("Amount") },
-            isError = state.amountError != null,
-            modifier = Modifier.fillMaxWidth(),
-            trailingIcon = {
-                IconButton(onClick = { showCalculator = true }) {
-                    Icon(Icons.Filled.Calculate, contentDescription = "Calculator")
-                }
-            },
-        )
-        state.amountError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
-        OutlinedTextField(
-            value = dateInput,
-            onValueChange = {
-                dateInput = it
-                runCatching { LocalDate.parse(it.trim()) }.getOrNull()?.let(onDateChange)
-            },
-            label = { Text("Date (YYYY-MM-DD)") },
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        ExposedDropdownMenuBox(expanded = accountExpanded, onExpandedChange = { accountExpanded = it }) {
-            OutlinedTextField(value = state.accountId?.let { accountsById[it]?.name } ?: "Select account", onValueChange = {}, readOnly = true, label = { Text("Account") }, isError = state.accountError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(accountExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
-            ExposedDropdownMenu(expanded = accountExpanded, onDismissRequest = { accountExpanded = false }) {
-                state.accounts.filter { !it.isArchived || it.id == state.accountId }.forEach { account ->
-                    val label = if (account.isArchived) "${account.name} (Archived)" else account.name
-                    DropdownMenuItem(text = { Text(label) }, onClick = { onAccountChange(account.id); accountExpanded = false })
-                }
-            }
-        }
-        state.accountError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
-        if (state.type != TransactionType.TRANSFER) {
-            ExposedDropdownMenuBox(expanded = categoryExpanded, onExpandedChange = { categoryExpanded = it }) {
-                OutlinedTextField(value = state.categoryId?.let { categoriesById[it]?.displayName() } ?: "Select category", onValueChange = {}, readOnly = true, label = { Text("Category") }, isError = state.categoryError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoryExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
-                ExposedDropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
-                    state.categories.filter { !it.isArchived || it.id == state.categoryId }.forEach { category ->
-                        val label = buildString {
-                            category.icon?.let { append(it).append(' ') }
-                            append(category.name)
-                            if (category.isArchived) append(" (Archived)")
-                        }
-                        DropdownMenuItem(text = { Text(label) }, onClick = { onCategoryChange(category.id); categoryExpanded = false })
-                    }
-                }
-            }
-            state.categoryError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            OutlinedButton(onClick = onAddCategory, modifier = Modifier.fillMaxWidth()) {
-                Text("Add category")
-            }
-        } else {
-            ExposedDropdownMenuBox(expanded = transferExpanded, onExpandedChange = { transferExpanded = it }) {
-                OutlinedTextField(value = state.transferToAccountId?.let { accountsById[it]?.name } ?: "Select destination", onValueChange = {}, readOnly = true, label = { Text("Transfer to") }, isError = state.transferError != null, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(transferExpanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
-                ExposedDropdownMenu(expanded = transferExpanded, onDismissRequest = { transferExpanded = false }) {
-                    state.accounts
-                        .filter { it.id != state.accountId && (!it.isArchived || it.id == state.transferToAccountId) }
-                        .forEach { account ->
-                            val label = if (account.isArchived) "${account.name} (Archived)" else account.name
-                            DropdownMenuItem(text = { Text(label) }, onClick = { onTransferToAccountChange(account.id); transferExpanded = false })
-                        }
-                }
-            }
-            state.transferError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        }
-
-        OutlinedTextField(value = state.noteInput, onValueChange = onNoteChange, label = { Text("Note (optional)") }, modifier = Modifier.fillMaxWidth())
-
-        Button(onClick = onSave, enabled = state.canSave && !state.isSaving, modifier = Modifier.fillMaxWidth()) {
-            Text(if (state.editingTransactionId == null) "Add transaction" else "Save transaction")
-        }
-    }
-
-    if (showCalculator) {
-        AmountCalculatorDialog(
-            initialValue = state.amountInput,
-            onDismiss = { showCalculator = false },
-            onApply = { value ->
-                onAmountChange(value)
-                showCalculator = false
-            },
-        )
-    }
-}
-
-@Composable
-private fun AmountCalculatorDialog(
-    initialValue: String,
-    onDismiss: () -> Unit,
-    onApply: (String) -> Unit,
-) {
-    var expression by remember { mutableStateOf(initialValue.ifBlank { "" }) }
-
-    fun evaluateExpression(raw: String): String? {
-        val s = raw.trim().replace(',', '.')
-        if (s.isEmpty()) return null
-        // Simple left-to-right? No, better standard precedence. Tiny evaluator.
-        return try {
-            val tokens = tokenizeCalc(s) ?: return null
-            val value = evalCalc(tokens) ?: return null
-            if (value.isNaN() || value.isInfinite() || value < 0) return null
-            // format without trailing .0 where possible, keep up to 6 decimals
-            val asLong = value.toLong()
-            if (value == asLong.toDouble()) asLong.toString()
-            else {
-                val scaled = kotlin.math.round(value * 1_000_000.0) / 1_000_000.0
-                if (scaled == scaled.toLong().toDouble()) scaled.toLong().toString()
-                else scaled.toString().trimEnd('0').trimEnd('.')
-            }
-        } catch (_: Throwable) {
-            null
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Calculator") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = expression,
-                    onValueChange = { expression = it },
-                    label = { Text("Expression") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-                val keys = listOf(
-                    listOf("7", "8", "9", "/"),
-                    listOf("4", "5", "6", "*"),
-                    listOf("1", "2", "3", "-"),
-                    listOf("0", ".", "C", "+"),
-                )
-                keys.forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        row.forEach { key ->
-                            OutlinedButton(
-                                onClick = {
-                                    expression = when (key) {
-                                        "C" -> ""
-                                        else -> expression + key
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                            ) { Text(key) }
-                        }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(
-                        onClick = {
-                            if (expression.isNotEmpty()) expression = expression.dropLast(1)
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) { Text("⌫") }
-                    OutlinedButton(
-                        onClick = {
-                            evaluateExpression(expression)?.let { expression = it }
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) { Text("=") }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val result = evaluateExpression(expression) ?: expression.trim()
-                if (result.isNotEmpty()) onApply(result)
-                else onDismiss()
-            }) { Text("Apply") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
-}
-
-private fun tokenizeCalc(input: String): List<String>? {
-    val tokens = mutableListOf<String>()
-    var i = 0
-    while (i < input.length) {
-        val c = input[i]
-        when {
-            c.isWhitespace() -> i++
-            c.isDigit() || c == '.' -> {
-                val start = i
-                var dots = 0
-                while (i < input.length && (input[i].isDigit() || input[i] == '.')) {
-                    if (input[i] == '.') dots++
-                    i++
-                }
-                if (dots > 1) return null
-                tokens.add(input.substring(start, i))
-            }
-            c == '+' || c == '*' || c == '/' -> {
-                tokens.add(c.toString()); i++
-            }
-            c == '-' -> {
-                // unary minus if at start or after operator
-                val prev = tokens.lastOrNull()
-                if (prev == null || prev in setOf("+", "-", "*", "/", "(")) {
-                    // read negative number
-                    val start = i
-                    i++
-                    var dots = 0
-                    var hasDigit = false
-                    while (i < input.length && (input[i].isDigit() || input[i] == '.')) {
-                        if (input[i] == '.') dots++ else hasDigit = true
-                        i++
-                    }
-                    if (!hasDigit) { tokens.add("-") } // binary minus
-                    else if (dots > 1) return null
-                    else tokens.add(input.substring(start, i))
-                } else {
-                    tokens.add("-"); i++
-                }
-            }
-            else -> return null
-        }
-    }
-    return tokens
-}
-
-private fun evalCalc(tokens: List<String>): Double? {
-    // Shunting-yard to RPN, then eval
-    val output = mutableListOf<String>()
-    val ops = ArrayDeque<String>()
-    fun prec(op: String) = when (op) { "+", "-" -> 1; "*", "/" -> 2; else -> 0 }
-    for (t in tokens) {
-        if (t.toDoubleOrNull() != null) output.add(t)
-        else if (t in setOf("+", "-", "*", "/")) {
-            while (ops.isNotEmpty() && prec(ops.last()) >= prec(t)) output.add(ops.removeLast())
-            ops.addLast(t)
-        } else return null
-    }
-    while (ops.isNotEmpty()) output.add(ops.removeLast())
-    val stack = ArrayDeque<Double>()
-    for (t in output) {
-        val n = t.toDoubleOrNull()
-        if (n != null) { stack.addLast(n); continue }
-        if (stack.size < 2) return null
-        val b = stack.removeLast()
-        val a = stack.removeLast()
-        val r = when (t) {
-            "+" -> a + b
-            "-" -> a - b
-            "*" -> a * b
-            "/" -> if (b == 0.0) return null else a / b
-            else -> return null
-        }
-        stack.addLast(r)
-    }
-    return if (stack.size == 1) stack.last() else null
 }

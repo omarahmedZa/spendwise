@@ -1,15 +1,22 @@
 package com.myexpenseslite.presentation.settings
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.myexpenseslite.data.backup.BackupFileNames
+import com.myexpenseslite.data.backup.BackupFrequency
+import com.myexpenseslite.data.backup.BackupIntervalUnit
 import com.myexpenseslite.data.backup.BackupManager
+import com.myexpenseslite.data.backup.BackupPreferences
 import com.myexpenseslite.data.backup.BackupResult
+import com.myexpenseslite.data.backup.BackupRunner
 import com.myexpenseslite.data.backup.RestoreRestartState
+import com.myexpenseslite.data.backup.ScheduledBackupScheduler
 import com.myexpenseslite.data.export.CsvExportRow
 import com.myexpenseslite.data.export.CsvExporter
-import com.myexpenseslite.data.local.db.AppDatabase
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.CurrencyCatalog
 import com.myexpenseslite.domain.repository.AccountRepository
@@ -19,6 +26,10 @@ import com.myexpenseslite.domain.repository.TemplateRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,12 +49,14 @@ class SettingsViewModel @Inject constructor(
     private val budgetRepository: BudgetRepository,
     private val templateRepository: TemplateRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val database: AppDatabase,
+    private val backupManager: BackupManager,
+    private val backupPreferences: BackupPreferences,
+    private val backupRunner: BackupRunner,
+    private val backupScheduler: ScheduledBackupScheduler,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val csvExporter = CsvExporter()
-    private val backupManager = BackupManager(context, database)
 
     private val _uiState = MutableStateFlow(
         SettingsUiState(
@@ -55,6 +68,7 @@ class SettingsViewModel @Inject constructor(
 
     init {
         observeCurrencyLock()
+        refreshBackupState()
     }
 
     private fun observeCurrencyLock() {
@@ -109,6 +123,163 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun onBackupEnabledChange(enabled: Boolean) {
+        backupPreferences.enabled = enabled
+        if (enabled) backupPreferences.resetAnchor()
+        backupScheduler.reschedule()
+        refreshBackupState()
+        _uiState.update {
+            it.copy(
+                message = if (enabled) "Automatic backups enabled." else "Automatic backups disabled.",
+                isError = false,
+            )
+        }
+    }
+
+    fun onBackupFrequencyChange(frequency: BackupFrequency) {
+        backupPreferences.frequency = frequency
+        backupPreferences.resetAnchor()
+        backupScheduler.reschedule()
+        refreshBackupState()
+    }
+
+    fun onBackupCustomIntervalChange(value: String) {
+        val interval = value.toIntOrNull() ?: return
+        if (interval <= 0) return
+        backupPreferences.customInterval = interval
+        backupPreferences.resetAnchor()
+        backupScheduler.reschedule()
+        refreshBackupState()
+    }
+
+    fun onBackupCustomUnitChange(unit: BackupIntervalUnit) {
+        backupPreferences.customUnit = unit
+        backupPreferences.resetAnchor()
+        backupScheduler.reschedule()
+        refreshBackupState()
+    }
+
+    fun onBackupTimeChange(hour: Int, minute: Int) {
+        backupPreferences.hour = hour
+        backupPreferences.minute = minute
+        backupPreferences.resetAnchor()
+        backupScheduler.reschedule()
+        refreshBackupState()
+    }
+
+    fun onBackupRetentionChange(retention: Int) {
+        backupPreferences.retention = retention
+        refreshBackupState()
+    }
+
+    fun onBackupFolderSelected(uri: Uri) {
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
+        backupPreferences.folderUri = uri.toString()
+        refreshBackupState()
+        _uiState.update {
+            it.copy(
+                message = if (it.backupFolderName != null) {
+                    "Backup folder set to ${it.backupFolderName}."
+                } else {
+                    "Backup folder set."
+                },
+                isError = false,
+            )
+        }
+    }
+
+    fun onClearBackupFolder() {
+        backupPreferences.folderUri = null
+        refreshBackupState()
+        _uiState.update {
+            it.copy(message = "Backup folder cleared. Backups stay in app storage.", isError = false)
+        }
+    }
+
+    fun backupNow() {
+        if (_uiState.value.isBackingUp || _uiState.value.restartRequired) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBackingUp = true, message = null, isError = false) }
+            val result = backupRunner.run()
+            _uiState.update {
+                it.copy(isBackingUp = false, message = result.message, isError = result.failed)
+            }
+            refreshBackupState()
+        }
+    }
+
+    fun restoreLatestPrivateBackup() {
+        if (_uiState.value.isRestoring || _uiState.value.restartRequired) return
+        val file = BackupFileNames.latestPrivateBackup(context.filesDir)
+        if (file == null) {
+            _uiState.update {
+                it.copy(message = "No app backup found to restore.", isError = true)
+            }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRestoring = true, message = null, isError = false) }
+            val result = withContext(Dispatchers.IO) { backupManager.restoreBackup(file) }
+            when (result) {
+                BackupResult.Success -> {
+                    RestoreRestartState.markRestartRequired()
+                    _uiState.update {
+                        it.copy(
+                            isRestoring = false,
+                            message = "Backup restored. Restart is required before using the app.",
+                            isError = false,
+                            restartRequired = true,
+                        )
+                    }
+                }
+                is BackupResult.Error -> {
+                    val restartRequired = RestoreRestartState.isRestartRequired()
+                    _uiState.update {
+                        it.copy(
+                            isRestoring = false,
+                            message = result.message,
+                            isError = !restartRequired,
+                            restartRequired = restartRequired,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun refreshBackupState() {
+        val lastAt = backupPreferences.lastBackupAtMillis
+        val lastLabel = if (lastAt > 0L) {
+            Instant.ofEpochMilli(lastAt)
+                .atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
+        } else {
+            null
+        }
+        val latest = BackupFileNames.latestPrivateBackup(context.filesDir)
+        val folderName = backupPreferences.folderUri?.let { raw ->
+            runCatching { DocumentFile.fromTreeUri(context, Uri.parse(raw))?.name }.getOrNull()
+        }
+        _uiState.update {
+            it.copy(
+                backupEnabled = backupPreferences.enabled,
+                backupFrequency = backupPreferences.frequency,
+                backupCustomInterval = backupPreferences.customInterval,
+                backupCustomUnit = backupPreferences.customUnit,
+                backupHour = backupPreferences.hour,
+                backupMinute = backupPreferences.minute,
+                backupRetention = backupPreferences.retention,
+                backupFolderName = folderName,
+                backupLastRunLabel = lastLabel,
+                backupLastMessage = backupPreferences.lastBackupMessage,
+                backupLastFailed = backupPreferences.lastBackupFailed,
+                hasPrivateBackup = latest != null,
+                latestPrivateBackupLabel = latest?.name,
+            )
+        }
+    }
+
     fun clearMessage() {
         if (_uiState.value.restartRequired) return
         _uiState.update { it.copy(message = null, isError = false) }
@@ -134,6 +305,7 @@ class SettingsViewModel @Inject constructor(
                 val rows = transactions.map { tx ->
                     CsvExportRow(
                         date = tx.date,
+                        time = tx.time,
                         type = tx.type.name,
                         amountMinor = tx.amountMinor.cents,
                         category = tx.categoryId?.let { categories[it]?.name }.orEmpty(),

@@ -10,4 +10,5 @@ data class AccountBalance(
     val expense: MoneyMinor,
     val transferredNet: MoneyMinor,
     val current: MoneyMinor,
+    val transactionCount: Int = 0,
 )

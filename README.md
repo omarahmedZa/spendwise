@@ -5,8 +5,9 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 ## Features
 
 - **Accounts**: Create and manage accounts, view balances, and expandable balance breakdowns (opening, income, expenses, transfers, current) with copy-to-clipboard.
-- **Transactions**: Record expenses, income, and transfers. The Transactions tab has an account header, a centred Total block, and a dense transaction list with category icons, `Parent > Child` paths, notes, coloured amounts and dates. Each row has an actions menu to edit or delete.
-- **Filters**: The Transactions filter dialog filters by category, amount min/max, notes, and date range.
+- **Transactions**: Record expenses, income, and transfers from one form, with an optional time (new entries default to now). The Transactions tab has an account header, a centred Total block, and a day-grouped list with category icons, `Parent > Child` paths, notes, coloured amounts, and time. Each row has an actions menu to edit or delete.
+- **Filters**: The Transactions filter dialog filters by category, amount min/max, notes, and date range. Dates use a calendar picker.
+- **Date and time pickers**: Transaction dates, filters, chart ranges, budgets, savings deadlines, and template start/end dates all use pickers; no raw `YYYY-MM-DD` typing.
 - **Charts**: Pie chart (expenses by category) and account history graph, each with Day/Week/Month/Year/Custom period selection.
 - **Expandable add actions**: A bottom-right FAB provides Add expense, Add income, Add transfer, and Add transaction in the current account context.
 - **Transaction form tools**: Amount field includes a simple calculator; category dropdown includes an Add category shortcut.
@@ -16,10 +17,11 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 - **Templates**: Reusable templates with default action (`SAVE`/`EDIT`) and optional periodic repeat plan; generation is idempotent.
 - **Currency**: Full ISO 4217 catalog; money stored/calculated as integer minor units (`Long`). Currency is locked after any data exists.
 - **Local backup/export**: CSV export and local backup/restore. Backup restore requires an app restart before using data.
+- **Scheduled backups**: Enable daily, weekly, monthly, or custom backups at a chosen time. Each run writes to app-private storage and, when selected, a folder you pick once. Old copies are pruned by a retention count. Android may delay a scheduled run while the device sleeps.
 
 ## Privacy
 
-Spendwise is local-only. Financial data is stored in the app's on-device Room database. The app does not include cloud sync or bank import. CSV export and backup/restore are user-initiated local file operations.
+Spendwise is local-only. Financial data is stored in the app's on-device Room database. Android cloud auto-backup is disabled. The app does not include cloud sync or bank import. CSV export and backup/restore are local file operations; scheduled backups write to app storage and an optional folder you choose.
 
 ## Tech Stack
 
@@ -28,6 +30,7 @@ Spendwise is local-only. Financial data is stored in the app's on-device Room da
 - **Navigation**: Navigation Compose
 - **DI**: Hilt
 - **Persistence**: Room (SQLite)
+- **Background work**: WorkManager (scheduled backups)
 - **Async**: Kotlin Coroutines / Flow
 - **Build**: Android Gradle Plugin, Gradle Kotlin DSL, KSP
 - **Testing**: JUnit4, MockK, Turbine, Robolectric, AndroidX test, Compose UI test
@@ -38,7 +41,7 @@ Spendwise is local-only. Financial data is stored in the app's on-device Room da
 - **Min SDK**: 26
 - **Target / Compile SDK**: 35
 - **Java**: 17
-- **Room schema**: version 5, exported schemas in `app/schemas/com.myexpenseslite.data.local.db.AppDatabase/`
+- **Room schema**: version 6, exported schemas in `app/schemas/com.myexpenseslite.data.local.db.AppDatabase/`
 - **Migrations**: Room migrations are included for schema evolution; existing local data is preserved through migrations where present.
 
 ## Setup

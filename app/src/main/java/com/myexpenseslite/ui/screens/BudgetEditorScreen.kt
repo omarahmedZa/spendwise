@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -39,6 +43,7 @@ import com.myexpenseslite.domain.model.BudgetPeriodType
 import com.myexpenseslite.domain.model.RolloverMode
 import com.myexpenseslite.presentation.budget.BudgetEditorUiState
 import com.myexpenseslite.presentation.budget.BudgetEditorViewModel
+import com.myexpenseslite.ui.components.SpendwiseDateField
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -47,6 +52,7 @@ import java.time.ZoneOffset
 fun BudgetEditorScreen(
     budgetId: Long? = null,
     onSaved: () -> Unit = {},
+    onBack: () -> Unit = {},
     viewModel: BudgetEditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -67,6 +73,7 @@ fun BudgetEditorScreen(
         onEndDateChange = viewModel::onEndDateChange,
         onRolloverModeSelect = viewModel::onRolloverModeSelect,
         onSave = viewModel::onSave,
+        onBack = onBack,
     )
 }
 
@@ -82,6 +89,7 @@ fun BudgetEditorContent(
     onRolloverModeSelect: (RolloverMode) -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -90,10 +98,16 @@ fun BudgetEditorContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = if (state.budgetId == null) "Add budget" else "Edit budget",
-            style = MaterialTheme.typography.headlineSmall,
-        )
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+            Text(
+                text = if (state.budgetId == null) "Add budget" else "Edit budget",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+        }
 
         OutlinedTextField(
             value = state.amountInput,
@@ -124,19 +138,21 @@ fun BudgetEditorContent(
             onSelect = { onPeriodTypeSelect(BudgetPeriodType.valueOf(it)) },
         )
 
-        DateField(
+        SpendwiseDateField(
             label = "Start date",
             date = state.startDate,
-            onDateChange = onStartDateChange,
+            onDateChange = { it?.let(onStartDateChange) },
+            modifier = Modifier.fillMaxWidth(),
         )
 
         if (state.periodType == BudgetPeriodType.CUSTOM_RANGE) {
-            DateField(
+            SpendwiseDateField(
                 label = "End date",
                 date = state.endDate ?: state.startDate,
-                onDateChange = onEndDateChange,
+                onDateChange = { it?.let(onEndDateChange) },
                 isError = state.dateRangeError != null,
                 supportingText = state.dateRangeError,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 
@@ -209,55 +225,6 @@ private fun <T> EnumSelector(
                     },
                 )
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DateField(
-    label: String,
-    date: LocalDate,
-    onDateChange: (LocalDate) -> Unit,
-    isError: Boolean = false,
-    supportingText: String? = null,
-) {
-    var showDialog by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = date.toString(),
-        onValueChange = {},
-        readOnly = true,
-        label = { Text(label) },
-        modifier = Modifier.fillMaxWidth(),
-        isError = isError,
-        supportingText = supportingText?.let { { Text(it) } },
-        trailingIcon = {
-            TextButton(onClick = { showDialog = true }) { Text("Pick") }
-        },
-    )
-
-    if (showDialog) {
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        )
-        DatePickerDialog(
-            onDismissRequest = { showDialog = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    val millis = pickerState.selectedDateMillis
-                    if (millis != null) {
-                        onDateChange(
-                            Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate(),
-                        )
-                    }
-                    showDialog = false
-                }) { Text("OK") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDialog = false }) { Text("Cancel") }
-            },
-        ) {
-            DatePicker(state = pickerState)
         }
     }
 }

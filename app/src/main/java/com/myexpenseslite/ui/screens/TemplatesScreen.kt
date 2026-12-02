@@ -56,6 +56,8 @@ import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.presentation.template.TemplateEditApplyRequest
 import com.myexpenseslite.presentation.template.TemplatesUiState
 import com.myexpenseslite.presentation.template.TemplatesViewModel
+import com.myexpenseslite.ui.components.SpendwiseDateField
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +67,7 @@ fun TemplatesScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var pendingDelete by remember { mutableStateOf<Template?>(null) }
 
     LaunchedEffect(state.editApplyRequest) {
         val req = state.editApplyRequest ?: return@LaunchedEffect
@@ -113,11 +116,32 @@ fun TemplatesScreen(
                         currencyCode = state.currencyCode,
                         onApply = { viewModel.applyTemplate(template) },
                         onEdit = { viewModel.startEdit(template) },
-                        onDelete = { viewModel.deleteTemplate(template) },
+                        onDelete = { pendingDelete = template },
                     )
                 }
             }
         }
+    }
+
+    pendingDelete?.let { template ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete template") },
+            text = {
+                Text(
+                    "Delete \"${template.title}\"? Transactions already created from it stay in your history.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteTemplate(template)
+                    pendingDelete = null
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+            },
+        )
     }
 
     if (state.isFormOpen) {
@@ -135,6 +159,8 @@ fun TemplatesScreen(
             onRepeatPlanChange = viewModel::onRepeatPlanChange,
             onFrequencyChange = viewModel::onFrequencyChange,
             onActiveChange = viewModel::onActiveChange,
+            onStartDateChange = viewModel::onStartDateChange,
+            onEndDateChange = viewModel::onEndDateChange,
             onSave = viewModel::onSaveTemplate,
         )
     }
@@ -217,6 +243,8 @@ private fun TemplateFormDialog(
     onRepeatPlanChange: (TemplateRepeatPlan) -> Unit,
     onFrequencyChange: (RecurrenceFrequency?) -> Unit,
     onActiveChange: (Boolean) -> Unit,
+    onStartDateChange: (LocalDate) -> Unit,
+    onEndDateChange: (LocalDate?) -> Unit,
     onSave: () -> Unit,
 ) {
     val accountsById = state.accounts.associateBy { it.id }
@@ -380,6 +408,19 @@ private fun TemplateFormDialog(
                             }
                         }
                     }
+                    SpendwiseDateField(
+                        label = "Start date",
+                        date = state.startDate,
+                        onDateChange = { it?.let(onStartDateChange) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    SpendwiseDateField(
+                        label = "End date (optional)",
+                        date = state.endDate,
+                        onDateChange = onEndDateChange,
+                        optional = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,

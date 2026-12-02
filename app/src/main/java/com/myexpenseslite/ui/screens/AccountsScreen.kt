@@ -86,6 +86,7 @@ fun AccountsContent(
     val format: (MoneyMinor) -> String = { MoneyFormatter.formatPlain(it, currency) }
     val balances = state.accountBalances.associateBy { it.accountId }
     val expanded = remember { mutableStateMapOf<Long, Boolean>() }
+    var pendingDelete by remember { mutableStateOf<Account?>(null) }
     val clipboard = LocalClipboardManager.current
     val active = state.accounts.filterNot { it.isArchived }
     val archived = state.accounts.filter { it.isArchived }
@@ -127,7 +128,7 @@ fun AccountsContent(
                     onEdit = onEdit,
                     onArchive = onArchive,
                     onUnarchive = onUnarchive,
-                    onDelete = onDelete,
+                    onDelete = { pendingDelete = it },
                     onCopy = {
                         clipboard.setText(
                             AnnotatedString(
@@ -153,7 +154,7 @@ fun AccountsContent(
                     onEdit = onEdit,
                     onArchive = onArchive,
                     onUnarchive = onUnarchive,
-                    onDelete = onDelete,
+                    onDelete = { pendingDelete = it },
                     onCopy = {
                         clipboard.setText(
                             AnnotatedString(
@@ -166,6 +167,33 @@ fun AccountsContent(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             }
         }
+    }
+
+    pendingDelete?.let { account ->
+        val count = balances[account.id]?.transactionCount ?: 0
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(if (count > 0) "Account has transactions" else "Delete account") },
+            text = {
+                Text(
+                    if (count > 0) {
+                        "${account.name} has $count transaction${if (count == 1) "" else "s"}. " +
+                            "Delete is blocked to protect your history. Archive the account instead?"
+                    } else {
+                        "Delete ${account.name}? This cannot be undone."
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (count > 0) onArchive(account) else onDelete(account)
+                    pendingDelete = null
+                }) { Text(if (count > 0) "Archive" else "Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+            },
+        )
     }
 
     if (state.isEditorOpen) {
@@ -311,7 +339,7 @@ private fun AccountRow(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = onCopy) { Text("Copy to clipboard") }
-                    TextButton(onClick = { onEdit(account) }) { Text("New balance") }
+                    TextButton(onClick = { onEdit(account) }) { Text("Edit account") }
                 }
             }
         }

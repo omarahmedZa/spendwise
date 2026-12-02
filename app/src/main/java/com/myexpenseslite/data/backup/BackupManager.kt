@@ -9,6 +9,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -25,30 +26,45 @@ class BackupManager(
 
     fun createBackup(outputUri: Uri): BackupResult {
         return try {
-            checkpoint()
-            val dbFile = context.getDatabasePath(dbName)
-            if (!dbFile.exists()) {
-                return BackupResult.Error("Database file not found.")
-            }
-            val metadata = BackupMetadata(
-                schemaVersion = database.openHelper.readableDatabase.version,
-                exportedAt = Instant.now().toString(),
-            )
-            context.contentResolver.openOutputStream(outputUri)?.use { rawOut ->
-                ZipOutputStream(BufferedOutputStream(rawOut)).use { zip ->
-                    zip.putNextEntry(ZipEntry(METADATA_ENTRY))
-                    zip.write(encodeMetadata(metadata).toByteArray(Charsets.UTF_8))
-                    zip.closeEntry()
-
-                    writeFileEntry(zip, DB_ENTRY, dbFile)
-                    writeOptionalFileEntry(zip, DB_WAL_ENTRY, File(dbFile.path + "-wal"))
-                    writeOptionalFileEntry(zip, DB_SHM_ENTRY, File(dbFile.path + "-shm"))
-                }
-            } ?: return BackupResult.Error("Unable to open backup destination.")
-            BackupResult.Success
+            val stream = context.contentResolver.openOutputStream(outputUri)
+                ?: return BackupResult.Error("Unable to open backup destination.")
+            stream.use { createBackupToStream(it) }
         } catch (t: Throwable) {
             BackupResult.Error(userMessage("Failed to create backup", t))
         }
+    }
+
+    fun createBackup(file: File): BackupResult {
+        return try {
+            file.parentFile?.mkdirs()
+            FileOutputStream(file).use { createBackupToStream(it) }
+        } catch (t: Throwable) {
+            BackupResult.Error(userMessage("Failed to create backup", t))
+        }
+    }
+
+    fun restoreBackup(file: File): BackupResult = restoreBackup(Uri.fromFile(file))
+
+    private fun createBackupToStream(output: OutputStream): BackupResult {
+        checkpoint()
+        val dbFile = context.getDatabasePath(dbName)
+        if (!dbFile.exists()) {
+            return BackupResult.Error("Database file not found.")
+        }
+        val metadata = BackupMetadata(
+            schemaVersion = database.openHelper.readableDatabase.version,
+            exportedAt = Instant.now().toString(),
+        )
+        ZipOutputStream(BufferedOutputStream(output)).use { zip ->
+            zip.putNextEntry(ZipEntry(METADATA_ENTRY))
+            zip.write(encodeMetadata(metadata).toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+
+            writeFileEntry(zip, DB_ENTRY, dbFile)
+            writeOptionalFileEntry(zip, DB_WAL_ENTRY, File(dbFile.path + "-wal"))
+            writeOptionalFileEntry(zip, DB_SHM_ENTRY, File(dbFile.path + "-shm"))
+        }
+        return BackupResult.Success
     }
 
     fun restoreBackup(inputUri: Uri): BackupResult {
@@ -62,9 +78,10 @@ class BackupManager(
                 ?: return BackupResult.Error("Backup database is missing.")
 
             val supportedVersion = database.openHelper.readableDatabase.version
-            if (metadata.schemaVersion != supportedVersion) {
+            if (metadata.schemaVersion > supportedVersion) {
                 return BackupResult.Error(
-                    "Unsupported backup schema version ${metadata.schemaVersion}. Expected $supportedVersion."
+                    "Unsupported backup schema version ${metadata.schemaVersion}. " +
+                        "This backup was created by a newer app version (supported: $supportedVersion)."
                 )
             }
 

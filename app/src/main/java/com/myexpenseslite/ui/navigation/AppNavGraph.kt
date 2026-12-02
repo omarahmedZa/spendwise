@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -25,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -39,7 +42,6 @@ import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.presentation.template.TemplateEditApplyRequest
 import com.myexpenseslite.ui.components.ExpandableAddFab
 import com.myexpenseslite.ui.screens.AccountsScreen
-import com.myexpenseslite.ui.screens.AddExpenseScreen
 import com.myexpenseslite.ui.screens.BudgetEditorScreen
 import com.myexpenseslite.ui.screens.BudgetOverviewScreen
 import com.myexpenseslite.ui.screens.CategoriesScreen
@@ -53,8 +55,6 @@ import com.myexpenseslite.ui.screens.TransactionsScreen
 object Routes {
     const val ONBOARDING = "onboarding"
     const val MAIN = "main"
-    const val HOME = "home"
-    const val ADD_EXPENSE = "add_expense?accountId={accountId}"
     const val ACCOUNTS = "accounts"
     const val CATEGORIES = "categories"
     const val TRANSACTIONS = "transactions"
@@ -66,11 +66,6 @@ object Routes {
     const val BUDGET_EDITOR_EDIT = "budget_editor/{budgetId}"
     const val SAVINGS = "savings"
     const val SETTINGS = "settings"
-
-    fun addExpense(accountId: Long? = null): String {
-        val accountPart = accountId?.toString() ?: ""
-        return "add_expense?accountId=$accountPart"
-    }
 
     fun transactionForm(
         type: String? = null,
@@ -141,9 +136,6 @@ fun AppNavGraph(
             MainShell(
                 saved = saved,
                 onSavedConsumed = { backStackEntry.savedStateHandle["expense_saved"] = false },
-                onAddExpense = { accountId ->
-                    navController.navigate(Routes.addExpense(accountId))
-                },
                 onAddTransactionType = { type, accountId ->
                     navController.navigate(Routes.transactionForm(type.name, accountId))
                 },
@@ -167,24 +159,6 @@ fun AppNavGraph(
                 onAddBudget = { navController.navigate(Routes.BUDGET_EDITOR) },
                 onEditBudget = { id -> navController.navigate("budget_editor/$id") },
                 onSavings = { navController.navigate(Routes.SAVINGS) },
-            )
-        }
-        composable(
-            route = Routes.ADD_EXPENSE,
-            arguments = listOf(
-                navArgument("accountId") {
-                    type = NavType.StringType
-                    defaultValue = ""
-                },
-            ),
-        ) { backStackEntry ->
-            val accountIdArg = backStackEntry.arguments?.getString("accountId").orEmpty().toLongOrNull()
-            AddExpenseScreen(
-                initialAccountId = accountIdArg,
-                onSaved = {
-                    navController.previousBackStackEntry?.savedStateHandle?.set("expense_saved", true)
-                    navController.popBackStack()
-                },
             )
         }
         composable(
@@ -219,6 +193,7 @@ fun AppNavGraph(
                     navController.previousBackStackEntry?.savedStateHandle?.set("expense_saved", true)
                     navController.popBackStack()
                 },
+                onBack = { navController.popBackStack() },
                 onAddCategory = { navController.navigate(Routes.CATEGORIES) },
             )
         }
@@ -232,16 +207,25 @@ fun AppNavGraph(
             )
         }
         composable(Routes.BUDGET_EDITOR) {
-            BudgetEditorScreen(onSaved = { navController.popBackStack() })
+            BudgetEditorScreen(
+                onSaved = { navController.popBackStack() },
+                onBack = { navController.popBackStack() },
+            )
         }
         composable(
             route = Routes.BUDGET_EDITOR_EDIT,
             arguments = listOf(navArgument("budgetId") { type = NavType.LongType }),
         ) { backStackEntry ->
             val budgetId = backStackEntry.arguments?.getLong("budgetId")
-            BudgetEditorScreen(budgetId = budgetId, onSaved = { navController.popBackStack() })
+            BudgetEditorScreen(
+                budgetId = budgetId,
+                onSaved = { navController.popBackStack() },
+                onBack = { navController.popBackStack() },
+            )
         }
-        composable(Routes.SAVINGS) { SavingsScreen() }
+        composable(Routes.SAVINGS) {
+            SavingsScreen(onBack = { navController.popBackStack() })
+        }
     }
 }
 
@@ -249,7 +233,6 @@ fun AppNavGraph(
 private fun MainShell(
     saved: Boolean,
     onSavedConsumed: () -> Unit,
-    onAddExpense: (Long?) -> Unit,
     onAddTransactionType: (TransactionType, Long?) -> Unit,
     onEditTransaction: (Long) -> Unit,
     onEditTemplateApply: (TemplateEditApplyRequest) -> Unit,
@@ -285,7 +268,16 @@ private fun MainShell(
                             }
                         },
                         icon = { Icon(tab.icon, contentDescription = tab.destination.label) },
-                        label = { Text(tab.destination.label) },
+                        label = {
+                            Text(
+                                text = tab.destination.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                     )
                 }
             }
@@ -293,10 +285,9 @@ private fun MainShell(
         floatingActionButton = {
             if (showFab) {
                 ExpandableAddFab(
-                    onAddExpense = { onAddExpense(currentAccountId) },
+                    onAddExpense = { onAddTransactionType(TransactionType.EXPENSE, currentAccountId) },
                     onAddIncome = { onAddTransactionType(TransactionType.INCOME, currentAccountId) },
                     onAddTransfer = { onAddTransactionType(TransactionType.TRANSFER, currentAccountId) },
-                    onAddTransaction = { onAddTransactionType(TransactionType.EXPENSE, currentAccountId) },
                 )
             }
         },
