@@ -5,6 +5,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.myexpenseslite.domain.model.TransactionType
 import java.time.LocalDate
+import java.time.LocalTime
 
 @Entity(
     tableName = "transactions",
@@ -21,6 +22,7 @@ data class TransactionEntity(
     val type: TransactionType,
     val amountMinor: Long,
     val date: LocalDate,
+    val time: LocalTime? = null,
     val accountId: Long,
     val categoryId: Long? = null,
     val transferToAccountId: Long? = null,

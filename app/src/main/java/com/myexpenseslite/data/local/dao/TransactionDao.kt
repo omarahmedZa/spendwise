@@ -16,7 +16,7 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     fun observeById(id: Long): Flow<TransactionEntity?>
 
-    @Query("SELECT * FROM transactions ORDER BY date DESC, id DESC")
+    @Query("SELECT * FROM transactions ORDER BY date DESC, time DESC, id DESC")
     fun observeTransactions(): Flow<List<TransactionEntity>>
 
     @Query(
@@ -25,7 +25,7 @@ interface TransactionDao {
         WHERE categoryId IN (:categoryIds)
           AND date >= :start
           AND date <= :end
-        ORDER BY date ASC, id ASC
+        ORDER BY date ASC, time ASC, id ASC
         """
     )
     fun transactionsForCategoriesInRange(
@@ -40,7 +40,7 @@ interface TransactionDao {
         WHERE categoryId IN (:categoryIds)
           AND date >= :start
           AND date <= :end
-        ORDER BY date ASC, id ASC
+        ORDER BY date ASC, time ASC, id ASC
         """
     )
     fun observeTransactionsByCategoryIdsAndDateRange(

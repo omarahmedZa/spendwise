@@ -1,6 +1,7 @@
 package com.myexpenseslite.domain.model
 
 import java.time.LocalDate
+import java.time.LocalTime
 
 enum class TransactionType {
     EXPENSE,
@@ -13,6 +14,7 @@ data class Transaction(
     val type: TransactionType,
     val amountMinor: MoneyMinor,
     val date: LocalDate,
+    val time: LocalTime? = null,
     val accountId: Long,
     val categoryId: Long? = null,
     val transferToAccountId: Long? = null,

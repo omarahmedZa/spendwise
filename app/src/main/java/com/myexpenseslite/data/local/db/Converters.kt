@@ -8,6 +8,7 @@ import com.myexpenseslite.domain.model.TemplateDefaultAction
 import com.myexpenseslite.domain.model.TemplateRepeatPlan
 import com.myexpenseslite.domain.model.TransactionType
 import java.time.LocalDate
+import java.time.LocalTime
 
 class Converters {
     @TypeConverter
@@ -15,6 +16,12 @@ class Converters {
 
     @TypeConverter
     fun localDateToEpochDay(value: LocalDate?): Long? = value?.toEpochDay()
+
+    @TypeConverter
+    fun fromNanoOfDay(value: Long?): LocalTime? = value?.let(LocalTime::ofNanoOfDay)
+
+    @TypeConverter
+    fun localTimeToNanoOfDay(value: LocalTime?): Long? = value?.toNanoOfDay()
 
     @TypeConverter
     fun fromTransactionType(value: String?): TransactionType? = value?.let(TransactionType::valueOf)
