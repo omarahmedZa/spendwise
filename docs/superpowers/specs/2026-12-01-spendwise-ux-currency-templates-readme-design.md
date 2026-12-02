@@ -2,7 +2,7 @@
 
 ## Intent and why
 
-Spendwise (currently `MyExpenses-lite` in code/name) is a local-only Android personal expense tracker with category budgets and live budget feedback. The user wants the app to feel polished and clear instead of template-like: a strong Material Design 3 experience, better navigation, clearer financial summary, richer category identity, global currency support, and a useful GitHub README.
+Spendwise is a local-only Android personal expense tracker with category budgets and live budget feedback. The user wants the app to feel polished and clear instead of template-like: a strong Material Design 3 experience, better navigation, clearer financial summary, richer category identity, global currency support, and a useful GitHub README.
 
 This design covers the requested product changes: rename/rebrand to Spendwise, UI/UX overhaul, category/subcategory icons, expandable add-action FAB, top account summary, bottom-tab navigation, Templates replacing Recurring, full ISO 4217 currency support with correct fraction digits, and README content.
 

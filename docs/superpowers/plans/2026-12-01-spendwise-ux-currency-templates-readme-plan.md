@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Rebrand MyExpenses-lite as Spendwise and deliver a Material Design 3 UX overhaul with full ISO currency support, category icons, expandable add-action FAB, redesigned Transactions summary/tabs, Templates replacing Recurring, and a complete README.
+**Goal:** Deliver the Spendwise identity and a Material Design 3 UX overhaul with full ISO currency support, category icons, expandable add-action FAB, redesigned Transactions summary/tabs, Templates replacing Recurring, and a complete README.
 
 **Architecture:** Keep the existing Kotlin/Compose/Room/Hilt layered app, but evolve the domain/data model around a currency-aware money formatter/parser, category icons, and a Template model that replaces RecurringRule while preserving generation idempotency. Rebuild navigation into 4 bottom tabs (Accounts, Transactions, Templates, Settings) and concentrate dashboard behavior into the Transactions tab.
 
@@ -96,7 +96,7 @@ Expected: FAIL or assertion mismatch if title expectation added.
 
 - [ ] **Step 3: Implement minimal branding/theme changes**
 
-Set `app_name` to `Spendwise`. Update visible titles from MyExpenses-lite to Spendwise. Replace default Purple/Pink template palette with a Spendwise MD3 palette (light/dark), keep `dynamicColor` support. Keep typography readable and slightly more intentional than template defaults.
+Set `app_name` to `Spendwise`. Update visible titles to Spendwise. Replace default Purple/Pink template palette with a Spendwise MD3 palette (light/dark), keep `dynamicColor` support. Keep typography readable and slightly more intentional than template defaults.
 
 - [ ] **Step 4: Run test to verify it passes**
 
