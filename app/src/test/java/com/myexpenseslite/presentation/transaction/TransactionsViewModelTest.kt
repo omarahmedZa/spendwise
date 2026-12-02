@@ -274,6 +274,26 @@ class TransactionsViewModelTest {
     }
 
     @Test
+    fun `reconcile rejects an archived account`() = runTest(dispatcher) {
+        val archived = Account(id = 1L, name = "Old", isArchived = true)
+        val txRepo = FakeTransactionRepository(emptyList())
+        val vm = buildViewModel(
+            accounts = listOf(archived),
+            categories = listOf(Category(id = 1L, name = "Food")),
+            today = LocalDate.of(2026, 12, 15),
+            transactionRepository = txRepo,
+        )
+        advanceUntilIdle()
+
+        vm.selectScopeAccount(archived.id)
+        vm.onReconcile("150.00")
+        advanceUntilIdle()
+
+        assertTrue(txRepo.observeTransactions().first().isEmpty())
+        assertTrue(vm.uiState.value.reconcileError?.contains("Unarchive") == true)
+    }
+
+    @Test
     fun `reconcile reports already balanced and does not save transaction`() = runTest(dispatcher) {
         val a1 = Account(id = 1L, name = "Cash", initialBalanceMinor = MoneyMinor(100_00))
         val txRepo = FakeTransactionRepository(emptyList())

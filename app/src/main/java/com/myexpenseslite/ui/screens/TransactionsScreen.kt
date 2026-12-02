@@ -303,7 +303,9 @@ fun TransactionsSummaryContent(
                                     reconcileInput = ""
                                     showReconcileDialog = true
                                 },
-                                enabled = !state.isGrandTotalSelected && state.selectedScopeAccountId != null,
+                                enabled = !state.isGrandTotalSelected &&
+                                    state.selectedScopeAccountId != null &&
+                                    accountsById[state.selectedScopeAccountId]?.isArchived != true,
                             )
                             DropdownMenuItem(text = { Text(if (sortNewestFirst) "Sort: oldest first" else "Sort: newest first") }, onClick = {
                                 sortNewestFirst = !sortNewestFirst

@@ -278,6 +278,12 @@ class TransactionsViewModel(
             _uiState.update { it.copy(reconcileError = "Select a specific account to reconcile.") }
             return
         }
+        if (state.accounts.firstOrNull { it.id == accountId }?.isArchived == true) {
+            _uiState.update {
+                it.copy(reconcileError = "Unarchive the account before reconciling it.")
+            }
+            return
+        }
         val target = parseAmount(targetInput)
         if (target == null) {
             _uiState.update { it.copy(reconcileError = "Enter a valid target balance.") }
