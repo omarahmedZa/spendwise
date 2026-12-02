@@ -392,6 +392,27 @@ class TransactionsViewModelTest {
     }
 
     @Test
+    fun `new transaction ignores an archived account`() = runTest(dispatcher) {
+        val archived = Account(id = 1L, name = "Old account", isArchived = true)
+        val active = Account(id = 2L, name = "Current account")
+        val vm = buildViewModel(
+            accounts = listOf(archived, active),
+            categories = listOf(Category(id = 1L, name = "Food")),
+        )
+        advanceUntilIdle()
+
+        vm.startCreate(
+            type = TransactionType.EXPENSE,
+            accountId = archived.id,
+            categoryId = 1L,
+            amountInput = "10",
+        )
+        advanceUntilIdle()
+
+        assertEquals(active.id, vm.uiState.value.accountId)
+    }
+
+    @Test
     fun `new transaction defaults to the current time`() = runTest(dispatcher) {
         val vm = buildViewModel(
             accounts = listOf(Account(id = 1L, name = "Cash")),

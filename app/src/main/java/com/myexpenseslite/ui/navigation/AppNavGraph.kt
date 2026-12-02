@@ -1,31 +1,47 @@
 package com.myexpenseslite.ui.navigation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -45,6 +61,7 @@ import com.myexpenseslite.ui.screens.BudgetEditorScreen
 import com.myexpenseslite.ui.screens.BudgetOverviewScreen
 import com.myexpenseslite.ui.screens.CategoriesScreen
 import com.myexpenseslite.ui.screens.OnboardingScreen
+import com.myexpenseslite.ui.screens.RestoreBackupScreen
 import com.myexpenseslite.ui.screens.SavingsScreen
 import com.myexpenseslite.ui.screens.SettingsScreen
 import com.myexpenseslite.ui.screens.TemplatesScreen
@@ -65,6 +82,7 @@ object Routes {
     const val BUDGET_EDITOR_EDIT = "budget_editor/{budgetId}"
     const val SAVINGS = "savings"
     const val SETTINGS = "settings"
+    const val RESTORE_BACKUP = "restore_backup"
 
     fun transactionForm(
         type: String? = null,
@@ -95,7 +113,8 @@ private val bottomTabs = listOf(
     BottomTab(SpendwiseBottomTabs.ACCOUNTS, Icons.Filled.AccountBalance),
     BottomTab(SpendwiseBottomTabs.TRANSACTIONS, Icons.AutoMirrored.Filled.ReceiptLong),
     BottomTab(SpendwiseBottomTabs.TEMPLATES, Icons.Filled.Description),
-    BottomTab(SpendwiseBottomTabs.SETTINGS, Icons.Filled.Settings),
+    BottomTab(SpendwiseBottomTabs.BUDGETS, Icons.Filled.AccountBalanceWallet),
+    BottomTab(SpendwiseBottomTabs.MORE, Icons.Filled.Settings),
 )
 
 @Composable
@@ -153,10 +172,10 @@ fun AppNavGraph(
                     )
                 },
                 onCategories = { navController.navigate(Routes.CATEGORIES) },
-                onBudgets = { navController.navigate(Routes.BUDGET_OVERVIEW) },
                 onAddBudget = { navController.navigate(Routes.BUDGET_EDITOR) },
                 onEditBudget = { id -> navController.navigate("budget_editor/$id") },
                 onSavings = { navController.navigate(Routes.SAVINGS) },
+                onRestoreBackup = { navController.navigate(Routes.RESTORE_BACKUP) },
             )
         }
         composable(
@@ -198,11 +217,8 @@ fun AppNavGraph(
         composable(Routes.CATEGORIES) {
             CategoriesScreen(onBack = { navController.popBackStack() })
         }
-        composable(Routes.BUDGET_OVERVIEW) {
-            BudgetOverviewScreen(
-                onAddBudget = { navController.navigate(Routes.BUDGET_EDITOR) },
-                onEditBudget = { id -> navController.navigate("budget_editor/$id") },
-            )
+        composable(Routes.RESTORE_BACKUP) {
+            RestoreBackupScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.BUDGET_EDITOR) {
             BudgetEditorScreen(
@@ -235,10 +251,10 @@ private fun MainShell(
     onEditTransaction: (Long) -> Unit,
     onEditTemplateApply: (TemplateEditApplyRequest) -> Unit,
     onCategories: () -> Unit,
-    onBudgets: () -> Unit,
     onAddBudget: () -> Unit,
     onEditBudget: (Long) -> Unit,
     onSavings: () -> Unit,
+    onRestoreBackup: () -> Unit,
 ) {
     val tabNavController = rememberNavController()
     val navBackStackEntry by tabNavController.currentBackStackEntryAsState()
@@ -251,34 +267,19 @@ private fun MainShell(
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                bottomTabs.forEach { tab ->
-                    val selected = currentDestination?.hierarchy?.any { it.route == tab.destination.route } == true
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            tabNavController.navigate(tab.destination.route) {
-                                popUpTo(tabNavController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(tab.icon, contentDescription = tab.destination.label) },
-                        label = {
-                            Text(
-                                text = tab.destination.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                    )
-                }
-            }
+            SpendwiseBottomBar(
+                tabs = bottomTabs,
+                selectedRoute = selectedRoute,
+                onSelect = { tab ->
+                    tabNavController.navigate(tab.destination.route) {
+                        popUpTo(tabNavController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+            )
         },
         floatingActionButton = {
             if (showFab) {
@@ -303,6 +304,7 @@ private fun MainShell(
                     onSavedConsumed = onSavedConsumed,
                     onActiveAccountChanged = { currentAccountId = it },
                     onEditTransaction = onEditTransaction,
+                    onRestoreBackup = onRestoreBackup,
                 )
             }
             composable(Routes.TEMPLATES) { TemplatesScreen(onEditApply = onEditTemplateApply) }
@@ -315,9 +317,78 @@ private fun MainShell(
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     onCategories = onCategories,
-                    onBudgets = onBudgets,
                     onSavings = onSavings,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpendwiseBottomBar(
+    tabs: List<BottomTab>,
+    selectedRoute: String?,
+    onSelect: (BottomTab) -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 3.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(68.dp),
+        ) {
+            tabs.forEach { tab ->
+                val selected = selectedRoute == tab.destination.route
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable { onSelect(tab) }
+                        .padding(vertical = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                if (selected) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    Color.Transparent
+                                },
+                            )
+                            .padding(horizontal = 12.dp, vertical = 3.dp),
+                    ) {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = tab.destination.label,
+                            tint = if (selected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(1.dp))
+                    Text(
+                        text = tab.destination.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 9.sp,
+                        letterSpacing = 0.sp,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         }
     }

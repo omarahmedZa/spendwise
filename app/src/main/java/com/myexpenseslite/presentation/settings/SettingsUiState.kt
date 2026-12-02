@@ -7,6 +7,7 @@ import com.myexpenseslite.domain.model.CurrencyInfo
 
 data class SettingsUiState(
     val isExporting: Boolean = false,
+    val isImporting: Boolean = false,
     val isBackingUp: Boolean = false,
     val isRestoring: Boolean = false,
     val message: String? = null,

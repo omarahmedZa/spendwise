@@ -107,6 +107,12 @@ class TransactionsViewModel(
         noteInput: String = "",
     ) {
         _uiState.update {
+            val requested = accountId ?: it.activeAccountId ?: it.accountId
+            val selected = it.accounts.firstOrNull { account ->
+                account.id == requested && !account.isArchived
+            } ?: it.accounts.firstOrNull { account -> !account.isArchived }
+                ?: it.accounts.firstOrNull { account -> account.id == requested }
+                ?: it.accounts.firstOrNull()
             it.copy(
                 editingTransactionId = null,
                 editingTemplateId = null,
@@ -115,7 +121,7 @@ class TransactionsViewModel(
                 amountInput = amountInput,
                 date = today(),
                 time = nowTime(),
-                accountId = accountId ?: it.activeAccountId ?: it.accountId,
+                accountId = selected?.id ?: accountId,
                 categoryId = if (type == TransactionType.TRANSFER) null else categoryId,
                 transferToAccountId = if (type == TransactionType.TRANSFER) transferToAccountId else null,
                 noteInput = noteInput,
@@ -364,8 +370,11 @@ class TransactionsViewModel(
         viewModelScope.launch {
             accountRepository.observeAccounts().collectLatest { accounts ->
                 _uiState.update { state ->
-                    val formSelected = state.accountId?.takeIf { id -> accounts.any { it.id == id } }
-                        ?: accounts.firstOrNull { !it.isArchived }?.id
+                    val formSelected = state.accountId?.takeIf { id ->
+                        accounts.any {
+                            it.id == id && (!it.isArchived || state.editingTransactionId != null)
+                        }
+                    } ?: accounts.firstOrNull { !it.isArchived }?.id
                         ?: accounts.firstOrNull()?.id
 
                     val activeReal = state.activeAccountId?.takeIf { id -> accounts.any { it.id == id } }

@@ -238,7 +238,10 @@ fun TransactionFormContent(
             SelectorField(
                 label = "Account",
                 options = state.accounts
-                    .filter { !it.isArchived || it.id == state.accountId }
+                    .filter {
+                        !it.isArchived ||
+                            (state.editingTransactionId != null && it.id == state.accountId)
+                    }
                     .map { it.id to if (it.isArchived) "${it.name} (Archived)" else it.name },
                 selectedId = state.accountId,
                 onSelect = onAccountChange,

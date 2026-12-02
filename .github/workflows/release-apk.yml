@@ -31,12 +31,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Install Android SDK components
+      - name: Ensure Android SDK components
         run: |
-          SDKMANAGER="${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -d "$SDK/platforms/android-35" ] && [ -d "$SDK/build-tools/35.0.0" ]; then
+            echo "Using preinstalled Android SDK components."
+            exit 0
           fi
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDKMANAGER" ]; then
             SDKMANAGER="$(command -v sdkmanager)"
           fi
@@ -56,7 +58,7 @@ jobs:
       - name: Build debug APK
         env:
           SPENDWISE_DEBUG_KEYSTORE: ${{ runner.temp }}/debug.keystore
-        run: ./gradlew :app:assembleDebug
+        run: ./gradlew :app:assembleDebug --build-cache --configuration-cache --parallel
 
       - name: Rename APK
         env:

@@ -84,8 +84,12 @@ class TemplatesViewModel(
         viewModelScope.launch {
             accountRepository.observeAccounts().collectLatest { accounts ->
                 _uiState.update { state ->
-                    val selected = state.selectedAccountId?.takeIf { id -> accounts.any { it.id == id } }
-                        ?: accounts.firstOrNull { !it.isArchived }?.id
+                    val selected = state.selectedAccountId?.takeIf { id ->
+                        accounts.any {
+                            it.id == id && (!it.isArchived || state.editingTemplateId != null)
+                        }
+                    } ?: accounts.firstOrNull { !it.isArchived }?.id
+                        ?: accounts.firstOrNull()?.id
                     state.copy(accounts = accounts, selectedAccountId = selected).validated()
                 }
             }
@@ -119,8 +123,7 @@ class TemplatesViewModel(
                 startDate = today(),
                 endDate = null,
                 categoryError = null,
-                selectedAccountId = state.selectedAccountId
-                    ?: state.accounts.firstOrNull { !it.isArchived }?.id
+                selectedAccountId = state.accounts.firstOrNull { !it.isArchived }?.id
                     ?: state.accounts.firstOrNull()?.id,
             ).validated()
         }
@@ -256,6 +259,15 @@ class TemplatesViewModel(
     }
 
     fun applyTemplate(template: Template) {
+        val account = _uiState.value.accounts.firstOrNull { it.id == template.accountId }
+        if (account == null || account.isArchived) {
+            _uiState.update {
+                it.copy(
+                    actionError = "This template uses an archived account. Edit the template first.",
+                )
+            }
+            return
+        }
         if (template.defaultAction == TemplateDefaultAction.EDIT) {
             _uiState.update {
                 it.copy(

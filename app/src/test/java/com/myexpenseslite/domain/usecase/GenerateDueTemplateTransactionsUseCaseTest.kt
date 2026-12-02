@@ -1,5 +1,6 @@
 package com.myexpenseslite.domain.usecase
 
+import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.RecurrenceFrequency
 import com.myexpenseslite.domain.model.Template
@@ -7,6 +8,7 @@ import com.myexpenseslite.domain.model.TemplateDefaultAction
 import com.myexpenseslite.domain.model.TemplateRepeatPlan
 import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
+import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.TemplateRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import java.time.LocalDate
@@ -14,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -52,7 +55,7 @@ class GenerateDueTemplateTransactionsUseCaseTest {
         val template = periodicTemplate()
         val templateRepo = FakeTemplateRepository(listOf(template))
         val txRepo = FakeTransactionRepository(templateRepo)
-        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo)
+        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo, FakeAccountRepository())
 
         val results = awaitAll(
             async { useCase.execute(LocalDate.of(2026, 11, 30)) },
@@ -69,7 +72,7 @@ class GenerateDueTemplateTransactionsUseCaseTest {
         val template = periodicTemplate()
         val templateRepo = FakeTemplateRepository(listOf(template))
         val txRepo = FakeTransactionRepository(templateRepo)
-        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo)
+        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo, FakeAccountRepository())
 
         val first = useCase.execute(LocalDate.of(2026, 11, 30))
         val second = useCase.execute(LocalDate.of(2026, 11, 30))
@@ -96,7 +99,7 @@ class GenerateDueTemplateTransactionsUseCaseTest {
                 templateScheduledDate = LocalDate.of(2026, 11, 1),
             )
         )
-        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo)
+        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo, FakeAccountRepository())
 
         val generated = useCase.execute(LocalDate.of(2026, 11, 30))
 
@@ -110,7 +113,7 @@ class GenerateDueTemplateTransactionsUseCaseTest {
         val template = periodicTemplate().copy(repeatPlan = TemplateRepeatPlan.NONE)
         val templateRepo = FakeTemplateRepository(listOf(template))
         val txRepo = FakeTransactionRepository(templateRepo)
-        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo)
+        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo, FakeAccountRepository())
 
         val generated = useCase.execute(LocalDate.of(2026, 11, 30))
 
@@ -132,6 +135,21 @@ class GenerateDueTemplateTransactionsUseCaseTest {
         lastGeneratedDate = null,
         isActive = true,
     )
+
+    @Test
+    fun `archived account templates are skipped`() = runTest {
+        val template = periodicTemplate()
+        val templateRepo = FakeTemplateRepository(listOf(template))
+        val txRepo = FakeTransactionRepository(templateRepo)
+        val useCase = GenerateDueTemplateTransactionsUseCase(
+            templateRepo,
+            txRepo,
+            FakeAccountRepository(listOf(Account(id = 1L, name = "Cash", isArchived = true))),
+        )
+
+        assertEquals(0, useCase.execute(LocalDate.of(2026, 11, 30)))
+        assertEquals(0, txRepo.saved.size)
+    }
 
     private class FakeTemplateRepository(initial: List<Template>) : TemplateRepository {
         private val state = MutableStateFlow(initial)
@@ -207,4 +225,13 @@ class GenerateDueTemplateTransactionsUseCaseTest {
             state.value = saved.toList()
         }
     }
+}
+
+private class FakeAccountRepository(
+    private val accounts: List<Account> = listOf(Account(id = 1L, name = "Cash")),
+) : AccountRepository {
+    override fun observeAccounts(): Flow<List<Account>> = flowOf(accounts)
+    override fun observeAccount(id: Long): Flow<Account?> = flowOf(accounts.firstOrNull { it.id == id })
+    override suspend fun upsert(account: Account): Long = account.id
+    override suspend fun delete(account: Account) = Unit
 }

@@ -4,6 +4,8 @@ import com.myexpenseslite.domain.model.RecurrenceFrequency
 import com.myexpenseslite.domain.model.Template
 import com.myexpenseslite.domain.model.TemplateRepeatPlan
 import com.myexpenseslite.domain.model.Transaction
+import com.myexpenseslite.domain.model.TransactionType
+import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.TemplateRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import java.time.LocalDate
@@ -15,13 +17,21 @@ import kotlinx.coroutines.sync.withLock
 class GenerateDueTemplateTransactionsUseCase @Inject constructor(
     private val templateRepository: TemplateRepository,
     private val transactionRepository: TransactionRepository,
+    private val accountRepository: AccountRepository,
 ) {
     private val mutex = Mutex()
 
     suspend fun execute(today: LocalDate): Int = mutex.withLock {
         val activeTemplates = templateRepository.observeActivePeriodicTemplates().first()
+        val accounts = accountRepository.observeAccounts().first().associateBy { it.id }
         var generated = 0
         for (template in activeTemplates) {
+            val account = accounts[template.accountId] ?: continue
+            if (account.isArchived) continue
+            if (template.type == TransactionType.TRANSFER) {
+                val destination = template.transferToAccountId?.let { accounts[it] }
+                if (destination == null || destination.isArchived) continue
+            }
             generated += generateForTemplate(template, today)
         }
         generated

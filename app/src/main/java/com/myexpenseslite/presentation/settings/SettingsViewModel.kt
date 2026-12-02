@@ -18,8 +18,13 @@ import com.myexpenseslite.data.backup.RestoreRestartState
 import com.myexpenseslite.data.backup.ScheduledBackupScheduler
 import com.myexpenseslite.data.export.CsvExportRow
 import com.myexpenseslite.data.export.CsvExporter
+import com.myexpenseslite.data.export.CsvImporter
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
+import com.myexpenseslite.domain.model.Account
+import com.myexpenseslite.domain.model.Category
 import com.myexpenseslite.domain.model.CurrencyCatalog
+import com.myexpenseslite.domain.model.MoneyMinor
+import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
@@ -58,6 +63,7 @@ class SettingsViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val csvExporter = CsvExporter()
+    private val csvImporter = CsvImporter()
 
     private val _uiState = MutableStateFlow(
         SettingsUiState(
@@ -385,6 +391,97 @@ class SettingsViewModel @Inject constructor(
                     it.copy(
                         isExporting = false,
                         message = t.message?.takeIf { msg -> msg.isNotBlank() } ?: "Failed to export CSV.",
+                        isError = true,
+                    )
+                }
+            }
+        }
+    }
+
+    fun importCsv(uri: Uri) {
+        if (_uiState.value.isImporting || _uiState.value.restartRequired) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isImporting = true, message = null, isError = false) }
+            try {
+                val text = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)
+                        ?.bufferedReader()
+                        ?.use { it.readText() }
+                        ?: error("Unable to open the CSV file.")
+                }
+                val parsed = csvImporter.parse(text)
+                if (parsed.rows.isEmpty()) {
+                    val detail = parsed.errors.take(3).joinToString(" ")
+                    _uiState.update {
+                        it.copy(
+                            isImporting = false,
+                            message = "No valid rows found. $detail".trim(),
+                            isError = true,
+                        )
+                    }
+                    return@launch
+                }
+
+                val accountsByName = accountRepository.observeAccounts()
+                    .first()
+                    .associateBy { it.name.trim().lowercase() }
+                    .toMutableMap()
+                val categoriesByName = categoryRepository.observeCategories()
+                    .first()
+                    .associateBy { it.name.trim().lowercase() }
+                    .toMutableMap()
+
+                var imported = 0
+                parsed.rows.forEach { row ->
+                    val accountKey = row.accountName.trim().lowercase()
+                    val account = accountsByName[accountKey] ?: run {
+                        val name = row.accountName.trim()
+                        val id = accountRepository.upsert(Account(name = name))
+                        Account(id = id, name = name).also { accountsByName[accountKey] = it }
+                    }
+                    val categoryId = row.categoryName?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
+                        val key = name.lowercase()
+                        categoriesByName[key]?.id ?: run {
+                            val created = Category(
+                                name = name,
+                                icon = Category.defaultIconFor(name),
+                            )
+                            val id = categoryRepository.upsert(created)
+                            created.copy(id = id).also { categoriesByName[key] = it }.id
+                        }
+                    }
+                    transactionRepository.upsert(
+                        Transaction(
+                            type = row.type,
+                            amountMinor = MoneyMinor(row.amountMinor),
+                            date = row.date,
+                            time = row.time,
+                            accountId = account.id,
+                            categoryId = categoryId,
+                        ),
+                    )
+                    imported++
+                }
+
+                val skipped = parsed.errors.size
+                val errorDetail = parsed.errors.take(3).joinToString(" ")
+                val message = buildString {
+                    append("Imported $imported transactions.")
+                    if (skipped > 0) append(" Skipped $skipped rows. $errorDetail")
+                }
+                _uiState.update {
+                    it.copy(
+                        isImporting = false,
+                        message = message,
+                        isError = false,
+                    )
+                }
+            } catch (t: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isImporting = false,
+                        message = t.message?.takeIf { msg -> msg.isNotBlank() }
+                            ?: "Failed to import CSV.",
                         isError = true,
                     )
                 }

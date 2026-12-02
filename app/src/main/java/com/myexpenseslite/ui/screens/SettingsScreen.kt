@@ -13,7 +13,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -47,105 +49,33 @@ import java.time.LocalTime
 @Composable
 fun SettingsScreen(
     onCategories: () -> Unit = {},
-    onBudgets: () -> Unit = {},
     onSavings: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var pendingRestoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    var pendingRestoreLatest by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv"),
     ) { uri -> if (uri != null) viewModel.exportCsv(uri) }
 
-    val backupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/zip"),
-    ) { uri -> if (uri != null) viewModel.createBackup(uri) }
-
-    val restoreLauncher = rememberLauncherForActivityResult(
+    val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
-    ) { uri -> if (uri != null) pendingRestoreUri = uri }
+    ) { uri -> if (uri != null) viewModel.importCsv(uri) }
 
     val folderLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree(),
     ) { uri -> if (uri != null) viewModel.onBackupFolderSelected(uri) }
-
-    val restoreFolderLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree(),
-    ) { uri -> if (uri != null) viewModel.prepareRestoreFromFolder(uri) }
-
-    if (pendingRestoreUri != null) {
-        AlertDialog(
-            onDismissRequest = { pendingRestoreUri = null },
-            title = { Text("Restore backup") },
-            text = {
-                Text("Restoring a backup will replace current local data. Continue?")
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val uri = pendingRestoreUri
-                        pendingRestoreUri = null
-                        if (uri != null) viewModel.restoreBackup(uri)
-                    },
-                ) { Text("Restore") }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingRestoreUri = null }) { Text("Cancel") }
-            },
-        )
-    }
-
-    if (state.pendingFolderRestoreUri != null) {
-        AlertDialog(
-            onDismissRequest = viewModel::cancelRestoreFromFolder,
-            title = { Text("Restore backup") },
-            text = {
-                Text(
-                    "Restore ${state.pendingFolderRestoreName ?: "the selected backup"}? " +
-                        "This replaces current local data and requires a restart.",
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::confirmRestoreFromFolder) { Text("Restore") }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::cancelRestoreFromFolder) { Text("Cancel") }
-            },
-        )
-    }
-
-    if (pendingRestoreLatest) {
-        AlertDialog(
-            onDismissRequest = { pendingRestoreLatest = false },
-            title = { Text("Restore latest app backup") },
-            text = {
-                Text(
-                    "Restore ${state.latestPrivateBackupLabel ?: "the latest backup"}? " +
-                        "This replaces current local data and requires a restart.",
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingRestoreLatest = false
-                    viewModel.restoreLatestPrivateBackup()
-                }) { Text("Restore") }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingRestoreLatest = false }) { Text("Cancel") }
-            },
-        )
-    }
 
     SettingsContent(
         state = state,
         onCurrencySelect = viewModel::onCurrencySelect,
         onCurrencySearchQueryChange = viewModel::onCurrencySearchQueryChange,
         onExportCsv = { exportLauncher.launch("spendwise-export.csv") },
-        onCreateBackup = { backupLauncher.launch("spendwise-backup.zip") },
-        onRestoreBackup = { restoreLauncher.launch(arrayOf("*/*")) },
-        onRestoreFromFolder = { restoreFolderLauncher.launch(null) },
+        onImportCsv = {
+            importLauncher.launch(
+                arrayOf("text/csv", "text/comma-separated-values", "text/*", "*/*"),
+            )
+        },
         onBackupEnabledChange = viewModel::onBackupEnabledChange,
         onBackupFrequencyChange = viewModel::onBackupFrequencyChange,
         onBackupCustomIntervalChange = viewModel::onBackupCustomIntervalChange,
@@ -155,11 +85,9 @@ fun SettingsScreen(
         onChooseBackupFolder = { folderLauncher.launch(null) },
         onClearBackupFolder = viewModel::onClearBackupFolder,
         onBackupNow = viewModel::backupNow,
-        onRestoreLatestBackup = { pendingRestoreLatest = true },
         onDismissMessage = viewModel::clearMessage,
         onRestartApp = viewModel::restartApp,
         onCategories = onCategories,
-        onBudgets = onBudgets,
         onSavings = onSavings,
     )
 }
@@ -171,9 +99,7 @@ fun SettingsContent(
     onCurrencySelect: (String) -> Unit,
     onCurrencySearchQueryChange: (String) -> Unit,
     onExportCsv: () -> Unit,
-    onCreateBackup: () -> Unit,
-    onRestoreBackup: () -> Unit,
-    onRestoreFromFolder: () -> Unit,
+    onImportCsv: () -> Unit,
     onBackupEnabledChange: (Boolean) -> Unit,
     onBackupFrequencyChange: (BackupFrequency) -> Unit,
     onBackupCustomIntervalChange: (String) -> Unit,
@@ -183,12 +109,10 @@ fun SettingsContent(
     onChooseBackupFolder: () -> Unit,
     onClearBackupFolder: () -> Unit,
     onBackupNow: () -> Unit,
-    onRestoreLatestBackup: () -> Unit,
     onDismissMessage: () -> Unit,
     onRestartApp: () -> Unit,
     modifier: Modifier = Modifier,
     onCategories: () -> Unit = {},
-    onBudgets: () -> Unit = {},
     onSavings: () -> Unit = {},
 ) {
     var currencyExpanded by remember { mutableStateOf(false) }
@@ -197,7 +121,7 @@ fun SettingsContent(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Settings", style = MaterialTheme.typography.headlineSmall)
+        Text("More", style = MaterialTheme.typography.headlineSmall)
 
         Text("Currency", style = MaterialTheme.typography.titleMedium)
         val selectedCurrency = CurrencyCatalog.get(state.currencyCode)
@@ -273,7 +197,6 @@ fun SettingsContent(
 
         Text("Manage", style = MaterialTheme.typography.titleMedium)
         OutlinedButton(onClick = onCategories, modifier = Modifier.fillMaxWidth()) { Text("Categories") }
-        OutlinedButton(onClick = onBudgets, modifier = Modifier.fillMaxWidth()) { Text("Budgets") }
         OutlinedButton(onClick = onSavings, modifier = Modifier.fillMaxWidth()) { Text("Savings goals") }
 
         Text("Automatic backups", style = MaterialTheme.typography.titleMedium)
@@ -288,38 +211,47 @@ fun SettingsContent(
             onChooseFolder = onChooseBackupFolder,
             onClearFolder = onClearBackupFolder,
             onBackupNow = onBackupNow,
-            onRestoreLatest = onRestoreLatestBackup,
         )
 
-        Text("Export & manual backup", style = MaterialTheme.typography.titleMedium)
+        Text("Export & import", style = MaterialTheme.typography.titleMedium)
         Button(
             onClick = onExportCsv,
             enabled = !state.isExporting,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(if (state.isExporting) "Exporting CSV..." else "Export CSV") }
 
-        Button(
-            onClick = onCreateBackup,
-            enabled = !state.isBackingUp,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(if (state.isBackingUp) "Creating backup..." else "Create backup") }
-
         OutlinedButton(
-            onClick = onRestoreBackup,
-            enabled = !state.isRestoring,
+            onClick = onImportCsv,
+            enabled = !state.isImporting,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(if (state.isRestoring) "Restoring backup..." else "Restore backup") }
-
-        OutlinedButton(
-            onClick = onRestoreFromFolder,
-            enabled = !state.isRestoring,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Restore from backup folder") }
+        ) { Text(if (state.isImporting) "Importing CSV..." else "Import CSV") }
 
         state.message?.let { message ->
-            val color = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-            Text(message, color = color)
-            TextButton(onClick = onDismissMessage) { Text("Dismiss") }
+            val container = if (state.isError) {
+                MaterialTheme.colorScheme.errorContainer
+            } else {
+                MaterialTheme.colorScheme.primaryContainer
+            }
+            val content = if (state.isError) {
+                MaterialTheme.colorScheme.onErrorContainer
+            } else {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(message, style = MaterialTheme.typography.bodyMedium)
+                    TextButton(
+                        onClick = onDismissMessage,
+                        colors = ButtonDefaults.textButtonColors(contentColor = content),
+                    ) { Text("Dismiss") }
+                }
+            }
         }
     }
 }
@@ -337,7 +269,6 @@ private fun AutomaticBackupSection(
     onChooseFolder: () -> Unit,
     onClearFolder: () -> Unit,
     onBackupNow: () -> Unit,
-    onRestoreLatest: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -458,18 +389,11 @@ private fun AutomaticBackupSection(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = onBackupNow,
-                        enabled = !state.isBackingUp && !state.restartRequired,
-                        modifier = Modifier.weight(1f),
-                    ) { Text(if (state.isBackingUp) "Backing up..." else "Back up now") }
-                    OutlinedButton(
-                        onClick = onRestoreLatest,
-                        enabled = state.hasPrivateBackup && !state.isRestoring && !state.restartRequired,
-                        modifier = Modifier.weight(1f),
-                    ) { Text("Restore latest") }
-                }
+                Button(
+                    onClick = onBackupNow,
+                    enabled = !state.isBackingUp && !state.restartRequired,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (state.isBackingUp) "Backing up..." else "Back up now") }
 
                 Text(
                     "Android may delay a scheduled backup while the phone is asleep or the app is force-stopped.",

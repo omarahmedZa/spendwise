@@ -68,6 +68,7 @@ import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.presentation.transaction.TransactionsUiState
 import com.myexpenseslite.presentation.transaction.TransactionsViewModel
 import com.myexpenseslite.ui.components.AccountAvatar
+import com.myexpenseslite.ui.components.AccountBreakdown
 import com.myexpenseslite.ui.components.AccountSummaryDropdown
 import com.myexpenseslite.ui.components.BalancePoint
 import com.myexpenseslite.ui.components.ChartPeriod
@@ -89,6 +90,7 @@ fun TransactionsScreen(
     onSavedConsumed: () -> Unit = {},
     onActiveAccountChanged: (Long?) -> Unit = {},
     onEditTransaction: (Long) -> Unit = {},
+    onRestoreBackup: () -> Unit = {},
     viewModel: TransactionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -109,6 +111,7 @@ fun TransactionsScreen(
         onConsumeActionError = viewModel::consumeActionError,
         onEditTransaction = onEditTransaction,
         onDeleteTransaction = viewModel::onDelete,
+        onRestoreBackup = onRestoreBackup,
     )
 }
 
@@ -129,6 +132,7 @@ fun TransactionsSummaryContent(
     onConsumeActionError: () -> Unit = {},
     onEditTransaction: (Long) -> Unit = {},
     onDeleteTransaction: (Transaction) -> Unit = {},
+    onRestoreBackup: () -> Unit = {},
 ) {
     var showSummaryDropdown by remember { mutableStateOf(false) }
     var showOverflow by remember { mutableStateOf(false) }
@@ -167,6 +171,30 @@ fun TransactionsSummaryContent(
     }
 
     val format: (MoneyMinor) -> String = { MoneyFormatter.formatPlain(it, CurrencyCatalog.get(state.currencyCode)) }
+
+    val accountBreakdowns = state.accounts.map { account ->
+        var income = MoneyMinor.ZERO
+        var expenses = MoneyMinor.ZERO
+        var transfersIn = MoneyMinor.ZERO
+        var transfersOut = MoneyMinor.ZERO
+        state.transactions.forEach { tx ->
+            when (tx.type) {
+                TransactionType.INCOME -> if (tx.accountId == account.id) income += tx.amountMinor
+                TransactionType.EXPENSE -> if (tx.accountId == account.id) expenses += tx.amountMinor
+                TransactionType.TRANSFER -> {
+                    if (tx.accountId == account.id) transfersOut += tx.amountMinor
+                    if (tx.transferToAccountId == account.id) transfersIn += tx.amountMinor
+                }
+            }
+        }
+        AccountBreakdown(
+            name = account.name,
+            isArchived = account.isArchived,
+            income = income,
+            expenses = expenses,
+            current = account.initialBalanceMinor + income - expenses + transfersIn - transfersOut,
+        )
+    }
 
     val currency = CurrencyCatalog.get(state.currencyCode)
     val minAmountCents = filterAmountMin.trim().takeIf { it.isNotEmpty() }
@@ -259,6 +287,13 @@ fun TransactionsSummaryContent(
                             Icon(Icons.Filled.MoreVert, contentDescription = "More actions")
                         }
                         DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Restore backup") },
+                                onClick = {
+                                    showOverflow = false
+                                    onRestoreBackup()
+                                },
+                            )
                             DropdownMenuItem(text = { Text("Account history graph") }, onClick = { showOverflow = false; showInfoDialog = "graph" })
                             DropdownMenuItem(
                                 text = { Text("Balance / Reconcile account") },
@@ -295,6 +330,7 @@ fun TransactionsSummaryContent(
                     expenses = state.allTimeExpense,
                     currentBalance = state.currentBalance,
                     format = format,
+                    accountBreakdowns = if (state.isGrandTotalSelected) accountBreakdowns else emptyList(),
                 )
             }
         }
@@ -385,12 +421,29 @@ fun TransactionsSummaryContent(
         }
         if (displayedTransactions.isEmpty()) {
             item {
-                Text(
-                    "No transactions for this scope.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            "No transactions for this scope.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            "Restoring a backup also restores its accounts and categories.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Button(onClick = onRestoreBackup, modifier = Modifier.fillMaxWidth()) {
+                            Text("Restore backup")
+                        }
+                    }
+                }
             }
         } else {
             displayedTransactions.groupBy { it.date }.forEach { (date, dayTransactions) ->

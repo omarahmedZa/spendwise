@@ -19,6 +19,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.myexpenseslite.domain.model.MoneyMinor
 
+data class AccountBreakdown(
+    val name: String,
+    val isArchived: Boolean,
+    val income: MoneyMinor,
+    val expenses: MoneyMinor,
+    val current: MoneyMinor,
+)
+
 @Composable
 fun AccountSummaryDropdown(
     expanded: Boolean,
@@ -29,6 +37,7 @@ fun AccountSummaryDropdown(
     currentBalance: MoneyMinor,
     format: (MoneyMinor) -> String,
     modifier: Modifier = Modifier,
+    accountBreakdowns: List<AccountBreakdown> = emptyList(),
 ) {
     DropdownMenu(
         expanded = expanded,
@@ -47,6 +56,51 @@ fun AccountSummaryDropdown(
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
             SummaryLine("Current balance", format(currentBalance), emphasized = true)
+
+            if (accountBreakdowns.isNotEmpty()) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 2.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+                Text(
+                    "Accounts",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                accountBreakdowns.forEach { account ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = if (account.isArchived) {
+                                    "${account.name} (Archived)"
+                                } else {
+                                    account.name
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = format(account.current),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.End,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Text(
+                            text = "In ${format(account.income)}  ·  Out ${format(account.expenses)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         }
     }
 }
