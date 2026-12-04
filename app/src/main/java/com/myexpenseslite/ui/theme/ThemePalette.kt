@@ -78,4 +78,5 @@ data class ThemeSettings(
     val chosen: Boolean = false,
     val reduceEffects: Boolean = false,
     val highContrast: Boolean = false,
+    val glassClear: Boolean = false,
 )

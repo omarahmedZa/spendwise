@@ -1,6 +1,7 @@
 package com.myexpenseslite.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,8 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import com.myexpenseslite.ui.components.GlassCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -34,9 +36,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,11 +52,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.presentation.settings.ThemeViewModel
+import com.myexpenseslite.ui.LocalRestartApp
+import com.myexpenseslite.ui.components.GlassPageSurface
+import com.myexpenseslite.ui.components.isGlassTheme
 import com.myexpenseslite.ui.components.SpendwiseLogo
 import com.myexpenseslite.ui.theme.ThemeMode
 import com.myexpenseslite.ui.theme.ThemePalette
+import com.myexpenseslite.ui.theme.ThemeSettings
 import com.myexpenseslite.ui.theme.ThemeStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,7 +70,15 @@ fun ThemeSetupScreen(
     onBack: () -> Unit = {},
     viewModel: ThemeViewModel = hiltViewModel(),
 ) {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val saved = remember { viewModel.persistedSettings() }
+    var draft by remember { mutableStateOf(saved) }
+    var showRestart by remember { mutableStateOf(false) }
+    val previewDark = when (draft.mode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    val previewAccent = if (previewDark) draft.palette.darkPrimary else draft.palette.lightPrimary
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -69,6 +87,9 @@ fun ThemeSetupScreen(
             if (!isInitial) {
                 TopAppBar(
                     title = { Text("Appearance") },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = if (isGlassTheme()) Color.Transparent else MaterialTheme.colorScheme.surface,
+                    ),
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -78,6 +99,7 @@ fun ThemeSetupScreen(
             }
         },
     ) { innerPadding ->
+        GlassPageSurface(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -116,9 +138,9 @@ fun ThemeSetupScreen(
             Text("Design", style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ThemeStyle.entries.forEach { style ->
-                    val selected = settings.style == style
-                    Card(
-                        onClick = { viewModel.setStyle(style) },
+                    val selected = draft.style == style
+                    GlassCard(
+                        onClick = { draft = draft.copy(style = style) },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(
@@ -152,18 +174,51 @@ fun ThemeSetupScreen(
                 }
             }
 
+            if (draft.style == ThemeStyle.LIQUID_GLASS) {
+                Text("Glass style", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = !draft.glassClear,
+                        onClick = { draft = draft.copy(glassClear = false) },
+                        label = { Text("Regular") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                    )
+                    FilterChip(
+                        selected = draft.glassClear,
+                        onClick = { draft = draft.copy(glassClear = true) },
+                        label = { Text("Clear") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                    )
+                }
+                Text(
+                    if (draft.glassClear) {
+                        "Thin, highly transparent lens. Best over photos, charts, or colourful content."
+                    } else {
+                        "Frosted, milky glass. Adapts to any content and keeps labels readable."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             Text("Color palette", style = MaterialTheme.typography.titleMedium)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 ThemePalette.entries.forEach { palette ->
-                    val selected = settings.palette == palette
+                    val selected = draft.palette == palette
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { viewModel.setPalette(palette) }
+                            .clickable { draft = draft.copy(palette = palette) }
                             .padding(vertical = 4.dp, horizontal = 3.dp),
                     ) {
                         Box(
@@ -199,8 +254,8 @@ fun ThemeSetupScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemeMode.entries.forEach { mode ->
                     FilterChip(
-                        selected = settings.mode == mode,
-                        onClick = { viewModel.setMode(mode) },
+                        selected = draft.mode == mode,
+                        onClick = { draft = draft.copy(mode = mode) },
                         label = { Text(mode.label) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -210,23 +265,23 @@ fun ThemeSetupScreen(
                 }
             }
 
-            if (settings.style == ThemeStyle.LIQUID_GLASS) {
+            if (draft.style == ThemeStyle.LIQUID_GLASS) {
                 Text("Accessibility", style = MaterialTheme.typography.titleMedium)
                 ThemeToggleRow(
                     title = "Reduce effects",
                     description = "Solid navigation bar, static background, and less motion.",
-                    checked = settings.reduceEffects,
-                    onCheckedChange = viewModel::setReduceEffects,
+                    checked = draft.reduceEffects,
+                    onCheckedChange = { draft = draft.copy(reduceEffects = it) },
                 )
                 ThemeToggleRow(
                     title = "High contrast",
                     description = "Stronger borders and ink for easier reading.",
-                    checked = settings.highContrast,
-                    onCheckedChange = viewModel::setHighContrast,
+                    checked = draft.highContrast,
+                    onCheckedChange = { draft = draft.copy(highContrast = it) },
                 )
             }
 
-            Card(
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(
@@ -249,15 +304,25 @@ fun ThemeSetupScreen(
                     Text(
                         "0.00",
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = previewAccent,
                     )
                 }
             }
 
             Button(
                 onClick = {
-                    if (isInitial) viewModel.markChosen()
-                    onDone()
+                    if (isInitial) {
+                        // First run has no live theme to protect: apply and continue.
+                        viewModel.applyNow(draft.copy(chosen = true))
+                        onDone()
+                    } else if (draft == saved) {
+                        onDone()
+                    } else {
+                        // Save only. The running theme stays untouched until the user
+                        // explicitly restarts from the dialog below.
+                        viewModel.savePending(draft.copy(chosen = true))
+                        showRestart = true
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -272,6 +337,37 @@ fun ThemeSetupScreen(
                 )
             }
         }
+        }
+    }
+
+    if (showRestart) {
+        val restart = LocalRestartApp.current
+        AlertDialog(
+            onDismissRequest = { showRestart = false },
+            title = { Text("Restart required") },
+            text = {
+                Text(
+                    "Your new look is saved. Restart Spendwise to apply the design, " +
+                        "colors, and launcher icon.",
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showRestart = false
+                        restart()
+                    },
+                ) { Text("Restart app") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showRestart = false
+                        onDone()
+                    },
+                ) { Text("Later") }
+            },
+        )
     }
 }
 

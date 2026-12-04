@@ -17,7 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.myexpenseslite.ui.components.GlassCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -252,7 +252,7 @@ fun SettingsContent(
             } else {
                 MaterialTheme.colorScheme.onPrimaryContainer
             }
-            Card(
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
             ) {
@@ -287,7 +287,7 @@ private fun AutomaticBackupSection(
     onBackupNow: () -> Unit,
     onRestoreBackup: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth().animateContentSize()) {
+    GlassCard(modifier = Modifier.fillMaxWidth().animateContentSize()) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

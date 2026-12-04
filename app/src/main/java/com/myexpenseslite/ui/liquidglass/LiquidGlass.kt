@@ -96,6 +96,7 @@ fun Modifier.liquidGlassBarBackground(
     dark: Boolean,
     reduceEffects: Boolean,
     highContrast: Boolean,
+    clear: Boolean,
     radiusPx: Float,
 ): Modifier = this
     .onGloballyPositioned { backdrop?.barBounds = it.boundsInRoot() }
@@ -114,6 +115,7 @@ fun Modifier.liquidGlassBarBackground(
                 palette = palette,
                 dark = dark,
                 highContrast = highContrast,
+                clear = clear,
                 radiusPx = radiusPx,
             )
         } else {
@@ -123,9 +125,10 @@ fun Modifier.liquidGlassBarBackground(
         if (effect != null && glassLayer != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val composed = backdrop.composedLayer
             val drawn = runCatching {
+                val blurPx = radiusPx * if (clear) 0.09f else 0.28f
                 glassLayer.renderEffect = RenderEffect.createBlurEffect(
-                    radiusPx * 0.28f,
-                    radiusPx * 0.28f,
+                    blurPx,
+                    blurPx,
                     android.graphics.Shader.TileMode.CLAMP,
                 ).asComposeRenderEffect()
                 val barSize = IntSize(size.width.roundToInt(), size.height.roundToInt())
@@ -178,12 +181,13 @@ class LiquidGlassRenderer {
         palette: ThemePalette,
         dark: Boolean,
         highContrast: Boolean,
+        clear: Boolean,
         radiusPx: Float,
     ): RenderEffect? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
         if (widthPx <= 0 || heightPx <= 0) return null
         return try {
-            createApi33Effect(widthPx, heightPx, palette, dark, highContrast, radiusPx)
+            createApi33Effect(widthPx, heightPx, palette, dark, highContrast, clear, radiusPx)
         } catch (t: Throwable) {
             android.util.Log.w("LiquidGlass", "Runtime shader unavailable; using Tier A chrome", t)
             null
@@ -197,6 +201,7 @@ class LiquidGlassRenderer {
         palette: ThemePalette,
         dark: Boolean,
         highContrast: Boolean,
+        clear: Boolean,
         radiusPx: Float,
     ): RenderEffect {
         val shader = shader ?: RuntimeShader(SHADER).also { shader = it }
@@ -205,14 +210,19 @@ class LiquidGlassRenderer {
         shader.setFloatUniform("size", widthPx.toFloat(), heightPx.toFloat())
         shader.setFloatUniform("radius", radiusPx)
         shader.setFloatUniform("lensWidth", radiusPx * 0.62f)
-        shader.setFloatUniform("refraction", radiusPx * 0.16f)
-        shader.setFloatUniform("saturation", if (highContrast) 1f else 1.25f)
+        shader.setFloatUniform("refraction", radiusPx * if (clear) 0.24f else 0.16f)
+        shader.setFloatUniform("saturation", if (highContrast) 1f else 1.30f)
         shader.setFloatUniform("tintColor", primary.red, primary.green, primary.blue)
-        shader.setFloatUniform("tintAmount", if (highContrast) 0.05f else 0.10f)
+        shader.setFloatUniform("tintAmount", if (highContrast) 0.04f else if (clear) 0.06f else 0.10f)
         shader.setFloatUniform("fillColor", fill.red, fill.green, fill.blue)
-        shader.setFloatUniform("fillAmount", if (dark) 0.24f else 0.20f)
+        shader.setFloatUniform("fillAmount", when {
+            highContrast -> if (dark) 0.55f else 0.50f
+            clear -> if (dark) 0.10f else 0.14f
+            else -> if (dark) 0.24f else 0.20f
+        })
         shader.setFloatUniform("rimColor", 1f, 1f, 1f)
         shader.setFloatUniform("rimStrength", if (dark) 0.50f else 0.80f)
+        shader.setFloatUniform("edgeShade", if (dark) 0.88f else 0.985f)
         return RenderEffect.createRuntimeShaderEffect(shader, "content")
     }
 
@@ -230,6 +240,7 @@ class LiquidGlassRenderer {
             uniform float fillAmount;
             uniform float3 rimColor;
             uniform float rimStrength;
+            uniform float edgeShade;
 
             half4 main(float2 coord) {
                 float2 halfSize = size * 0.5;
@@ -244,11 +255,14 @@ class LiquidGlassRenderer {
                 float2 n = normalize(p + float2(0.0001, 0.0001));
                 float2 s = clamp(coord + n * lens * lens * refraction, float2(0.0, 0.0), size);
 
-                float3 c = float3(content.eval(s).rgb);
+                float4 src = content.eval(s);
+                // Input shaders are premultiplied; undo it so a translucent panel
+                // samples at its real luminance instead of turning grey.
+                float3 c = src.rgb / max(src.a, 0.001);
                 float luma = dot(c, float3(0.2126, 0.7152, 0.0722));
                 c = mix(float3(luma, luma, luma), c, saturation);
                 float depth = smoothstep(0.0, lensWidth * 1.3, inside);
-                c *= mix(0.88, 1.0, depth);
+                c *= mix(edgeShade, 1.0, depth);
                 c = mix(c, tintColor, tintAmount);
                 c = mix(c, fillColor, fillAmount);
 

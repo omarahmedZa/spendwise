@@ -4,7 +4,7 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 
 ## Features
 
-- **Themes**: Choose Material or Liquid Glass, six color palettes, and System / White / Dark mode on a setup screen before the welcome page. Change it later from More → Theme & colors. The launcher icon switches to the matching palette. Liquid Glass samples the live content behind the navigation capsule every frame, then frosts it with a native Gaussian blur and bends it through an AGSL refraction shader (edge lensing, palette tint, and a thin specular rim) on Android 13+. On older versions, with Reduce effects on, or if the shader is unavailable it falls back to frosted Tier A chrome. Reduce effects and High contrast toggles are included.
+- **Themes**: Choose Material or Liquid Glass, six color palettes, and System / White / Dark mode on a setup screen before the welcome page. Change it later from More → Theme & colors. Liquid Glass has **Regular** (frosted) and **Clear** (thin, highly transparent) styles. The theme is a whole-app system: a translucent content sheet over the animated background, glass cards, glass page sheets on secondary screens, rounded fields/chips/dialogs, transparent top bars, and one floating glass navigation capsule with a moving selection lens. Changes are kept as a draft and only saved when you press Done; a "Restart required" dialog then offers an explicit Restart button. The launcher icon switches to the matching palette. Liquid Glass samples the live content behind the navigation capsule every frame, then frosts it with a native Gaussian blur and bends it through an AGSL refraction shader (edge lensing, palette tint, and a thin specular rim) on Android 13+. On older versions, with Reduce effects on, or if the shader is unavailable it falls back to frosted Tier A chrome. Reduce effects and High contrast toggles are included.
 - **Accounts**: Create and manage accounts, view balances, and expandable balance breakdowns (opening, income, expenses, transfers, current) with copy-to-clipboard.
 - **Transactions**: Record expenses, income, and transfers from one form, with an optional time (new entries default to now). The Transactions tab has an account header, a centred Total block, and a day-grouped list with category icons, `Parent > Child` paths, notes, coloured amounts, and time. Each row has an actions menu to edit or delete.
 - **Filters**: The Transactions filter dialog filters by category, amount min/max, notes, and date range. Dates use a calendar picker.
@@ -19,28 +19,24 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 - **Currency**: Full ISO 4217 catalog; money stored/calculated as integer minor units (`Long`). Currency is locked after any data exists.
 - **Local backup/export**: CSV export and import, plus local backup/restore. Backup restore requires an app restart before using data.
 - **Scheduled backups**: Automatic backups are on by default; choose daily, weekly, monthly, or a custom interval at a chosen time. Each run writes to app-private storage and, when selected, a folder you pick once. Choose a folder to keep copies after uninstalling the app. Old copies are pruned by a retention count. Android may delay a scheduled run while the device sleeps.
-- **Restore options**: Restore backup is on the welcome screen and in More next to Back up now. Restore the latest app-private backup, restore from a chosen backup folder, or pick any backup file. After a reinstall, re-select the backup folder to restore from it.
+- **Restore options**: Restore backup is on the welcome screen (a high-contrast pill button) and in More next to Back up now. Restore the latest app-private backup, restore from a chosen backup folder, or pick any backup file. After a reinstall, re-select the backup folder to restore from it. A successful restore marks setup complete and shows a restart screen; after tapping Restart the app opens on Transactions with the restored data, not on the welcome page.
 - **CSV import**: Import the exported CSV format (`date,type,amount_minor,category,account,time`). Missing accounts and categories are created automatically; transfers are skipped because the export has no destination account.
 
 ## Screenshots
 
 Captured on an Android 15 (API 35) emulator.
 
-| Theme setup | Liquid Glass (dark) |
+| Welcome | Liquid Glass (light) |
 | --- | --- |
-| ![Theme setup](docs/screenshots/theme-setup.png) | ![Liquid Glass dark](docs/screenshots/liquid-glass-dark.png) |
+| ![Welcome](docs/screenshots/welcome.png) | ![Liquid Glass light](docs/screenshots/liquid-glass-light.png) |
 
-| Liquid Glass (white) | Material |
+| Liquid Glass (dark) | Appearance |
 | --- | --- |
-| ![Liquid Glass white](docs/screenshots/liquid-glass-light.png) | ![Material theme](docs/screenshots/material-theme.png) |
+| ![Liquid Glass dark](docs/screenshots/liquid-glass-dark.png) | ![Appearance](docs/screenshots/theme-setup.png) |
 
-| Reduce effects | High contrast |
+| Restore backup | Glass bar detail |
 | --- | --- |
-| ![Reduce effects](docs/screenshots/glass-reduce-effects.png) | ![High contrast](docs/screenshots/glass-high-contrast.png) |
-
-<p align="center">
-  <img src="docs/screenshots/glass-bar-detail.png" alt="Close-up of the glass navigation bar over live content" width="760">
-</p>
+| ![Restore backup](docs/screenshots/restore.png) | ![Glass bar detail](docs/screenshots/glass-bar-detail.png) |
 
 The close-up shows the bar over live list content: the backdrop is sampled every frame, frosted with a Gaussian blur, and bent near the rim by the AGSL shader.
 
@@ -78,7 +74,15 @@ The glass navigation capsule is rendered by `ui/liquidglass/LiquidGlass.kt`, not
 3. The blurred strip is composed into a second layer, and an AGSL `RuntimeShader` samples it at a rim-focused displacement to produce refraction, saturation recovery, palette tint, the specular rim, and the top sheen.
 4. On API < 33, when Reduce effects is on, or on any shader failure, the bar draws the Tier A frosted chrome instead (solid fill, palette wash, hairline highlights).
 
-This is a real-time, content-aware glass effect built for Android; it follows Apple's Liquid Glass language without claiming a pixel-identical copy of Apple's implementation. It is verified on an Android 15 (API 35) emulator, including live scrolling, light/dark modes, high contrast, Reduce effects, and the Material fallback.
+This is a real-time, content-aware glass effect built for Android; it follows Apple's Liquid Glass language without claiming a pixel-identical copy of Apple's implementation. It is verified on an Android 15 (API 35) emulator, including live scrolling, light/dark modes, Regular/Clear styles, high contrast, Reduce effects, the Material fallback, the theme draft/restart flow, and a full backup restore on the welcome page.
+
+### Whole-app glass pass
+
+Beyond the bar, the glass theme uses one translucent content sheet (74% light / 80% dark), tinted glass cards with a hairline rim but no second blur, and floating glass page sheets for welcome, restore, appearance, categories, savings, budget editor, and the transaction form. Global rounded shapes unify text fields, chips, menus, and dialogs; top app bars are transparent in glass mode. Primary actions stay filled for contrast, and FABs receive enough bottom padding to sit above the dock.
+
+### Theme apply and restart
+
+Theme selections are a local draft. Nothing is persisted and no launcher alias changes while you tap through designs, palettes, modes, or glass styles. Pressing Done saves the draft and opens a "Restart required" dialog with **Restart app** and **Later**. Restart uses a fresh base-activity task plus a repository reload, so the app never closes itself and the selected icon alias cannot disable the running task. The only full process restart is the backup-restore restart, which needs to reopen the database.
 
 ## Setup
 

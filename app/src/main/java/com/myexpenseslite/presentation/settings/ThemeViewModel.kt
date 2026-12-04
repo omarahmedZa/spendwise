@@ -22,5 +22,9 @@ class ThemeViewModel @Inject constructor(
     fun setMode(mode: ThemeMode) = themePreferencesRepository.setMode(mode)
     fun setReduceEffects(reduce: Boolean) = themePreferencesRepository.setReduceEffects(reduce)
     fun setHighContrast(enabled: Boolean) = themePreferencesRepository.setHighContrast(enabled)
+    fun setGlassClear(clear: Boolean) = themePreferencesRepository.setGlassClear(clear)
+    fun persistedSettings(): ThemeSettings = themePreferencesRepository.savedSettings()
+    fun savePending(settings: ThemeSettings) = themePreferencesRepository.savePending(settings)
+    fun applyNow(settings: ThemeSettings) = themePreferencesRepository.applyNow(settings)
     fun markChosen() = themePreferencesRepository.markChosen()
 }

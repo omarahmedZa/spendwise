@@ -1,18 +1,23 @@
 package com.myexpenseslite.ui.navigation
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,11 +28,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +50,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,7 +60,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -60,6 +71,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.myexpenseslite.ui.liquidglass.LiquidGlassRenderer
@@ -81,6 +94,10 @@ import androidx.navigation.navArgument
 import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.presentation.template.TemplateEditApplyRequest
 import com.myexpenseslite.ui.components.ExpandableAddFab
+import com.myexpenseslite.ui.components.GlassPageSurface
+import com.myexpenseslite.ui.components.glassBorderColor
+import com.myexpenseslite.ui.components.glassPanelBorderColor
+import com.myexpenseslite.ui.components.glassPanelColor
 import com.myexpenseslite.ui.screens.AccountsScreen
 import com.myexpenseslite.ui.screens.BudgetEditorScreen
 import com.myexpenseslite.ui.screens.BudgetOverviewScreen
@@ -265,6 +282,7 @@ fun AppNavGraph(
             val noteArg = java.net.URLDecoder.decode(backStackEntry.arguments?.getString("note").orEmpty(), "UTF-8")
             val transactionIdArg = backStackEntry.arguments?.getString("transactionId").orEmpty().toLongOrNull()
             val initialType = runCatching { TransactionType.valueOf(typeArg) }.getOrNull()
+            GlassPageSurface {
             TransactionFormScreen(
                 initialType = initialType,
                 initialAccountId = accountIdArg,
@@ -280,32 +298,43 @@ fun AppNavGraph(
                 onBack = { navController.popBackStack() },
                 onAddCategory = { navController.navigate(Routes.CATEGORIES) },
             )
+            }
         }
         composable(Routes.CATEGORIES) {
-            CategoriesScreen(onBack = { navController.popBackStack() })
+            GlassPageSurface {
+                CategoriesScreen(onBack = { navController.popBackStack() })
+            }
         }
         composable(Routes.RESTORE_BACKUP) {
-            RestoreBackupScreen(onBack = { navController.popBackStack() })
+            GlassPageSurface {
+                RestoreBackupScreen(onBack = { navController.popBackStack() })
+            }
         }
         composable(Routes.BUDGET_EDITOR) {
-            BudgetEditorScreen(
-                onSaved = { navController.popBackStack() },
-                onBack = { navController.popBackStack() },
-            )
+            GlassPageSurface {
+                BudgetEditorScreen(
+                    onSaved = { navController.popBackStack() },
+                    onBack = { navController.popBackStack() },
+                )
+            }
         }
         composable(
             route = Routes.BUDGET_EDITOR_EDIT,
             arguments = listOf(navArgument("budgetId") { type = NavType.LongType }),
         ) { backStackEntry ->
             val budgetId = backStackEntry.arguments?.getLong("budgetId")
-            BudgetEditorScreen(
-                budgetId = budgetId,
-                onSaved = { navController.popBackStack() },
-                onBack = { navController.popBackStack() },
-            )
+            GlassPageSurface {
+                BudgetEditorScreen(
+                    budgetId = budgetId,
+                    onSaved = { navController.popBackStack() },
+                    onBack = { navController.popBackStack() },
+                )
+            }
         }
         composable(Routes.SAVINGS) {
-            SavingsScreen(onBack = { navController.popBackStack() })
+            GlassPageSurface {
+                SavingsScreen(onBack = { navController.popBackStack() })
+            }
         }
     }
 }
@@ -391,11 +420,12 @@ private fun MainShell(
                         },
                     ),
                 shape = if (glass) {
-                    RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+                    RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                 } else {
                     RectangleShape
                 },
-                color = MaterialTheme.colorScheme.surface,
+                color = if (glass) glassPanelColor() else MaterialTheme.colorScheme.surface,
+                border = if (glass) BorderStroke(1.dp, glassPanelBorderColor()) else null,
             ) {
                 NavHost(
                     navController = tabNavController,
@@ -463,9 +493,19 @@ private fun SpendwiseBottomBar(
         val borderColor = when {
             high -> if (dark) Color.White else Color(0xFF3F4945)
             dark -> Color.White.copy(alpha = 0.18f)
-            else -> Color.White.copy(alpha = 0.55f)
+            else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.30f)
         }
         val borderWidth = if (high) 2.dp else 1.dp
+        val shadowElevation = when {
+            reduce -> 2.dp
+            dark -> 12.dp
+            else -> 9.dp
+        }
+        val shadowTint = if (dark) {
+            Color.Black.copy(alpha = 0.55f)
+        } else {
+            Color(0xFF0B1F1A).copy(alpha = 0.10f)
+        }
 
         Box(
             modifier = Modifier
@@ -473,11 +513,16 @@ private fun SpendwiseBottomBar(
                 .navigationBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp)
-                    .shadow(if (reduce) 2.dp else 12.dp, shape)
+                    .shadow(
+                        elevation = shadowElevation,
+                        shape = shape,
+                        ambientColor = shadowTint,
+                        spotColor = shadowTint,
+                    )
                     .clip(shape)
                     .liquidGlassBarBackground(
                         backdrop = backdrop,
@@ -486,6 +531,7 @@ private fun SpendwiseBottomBar(
                         dark = dark,
                         reduceEffects = reduce,
                         highContrast = high,
+                        clear = theme.glassClear,
                         radiusPx = radiusPx,
                     )
                     .border(borderWidth, borderColor, shape),
@@ -504,6 +550,95 @@ private fun SpendwiseBottomBar(
                             ),
                     )
                 }
+
+                // One glass lens that travels between tabs, with iOS-style stretch on the way.
+                val selectedIndex = tabs
+                    .indexOfFirst { selectedRoute == it.destination.route }
+                    .coerceAtLeast(0)
+                val itemWidth = maxWidth / tabs.size
+                val targetCenter = itemWidth * selectedIndex + itemWidth / 2
+                val lensCenter = remember { Animatable(targetCenter, Dp.VectorConverter) }
+                LaunchedEffect(targetCenter, reduce) {
+                    if (reduce) {
+                        lensCenter.snapTo(targetCenter)
+                    } else {
+                        lensCenter.animateTo(
+                            targetValue = targetCenter,
+                            animationSpec = spring(
+                                dampingRatio = 0.72f,
+                                stiffness = 460f,
+                                visibilityThreshold = 0.25.dp,
+                            ),
+                        )
+                    }
+                }
+                val travel = (targetCenter - lensCenter.value).value
+                val stretch = (travel / itemWidth.value.coerceAtLeast(1f))
+                    .coerceIn(0f, 0.6f)
+                val lensSize = 40.dp
+                val lensTop = 2.dp
+
+                val lensDensity = LocalDensity.current
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            with(lensDensity) {
+                                IntOffset(
+                                    x = (lensCenter.value - lensSize / 2).roundToPx(),
+                                    y = lensTop.roundToPx(),
+                                )
+                            }
+                        }
+                        .size(lensSize)
+                        .graphicsLayer {
+                            scaleX = 1f + stretch * 0.34f
+                            scaleY = 1f - stretch * 0.22f
+                            transformOrigin = TransformOrigin.Center
+                        }
+                        .shadow(
+                            elevation = if (dark) 2.dp else 3.dp,
+                            shape = CircleShape,
+                            ambientColor = shadowTint,
+                            spotColor = shadowTint,
+                        )
+                        .background(
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = if (dark) 0.20f else 0.70f),
+                                    MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.10f else 0.18f),
+                                    Color.White.copy(alpha = if (dark) 0.04f else 0.26f),
+                                ),
+                                start = Offset.Zero,
+                                end = Offset.Infinite,
+                            ),
+                            shape = CircleShape,
+                        )
+                        .border(
+                            width = if (high) 2.dp else 1.dp,
+                            color = if (high) {
+                                if (dark) Color.White else Color(0xFF3F4945)
+                            } else {
+                                Color.White.copy(alpha = if (dark) 0.32f else 0.80f)
+                            },
+                            shape = CircleShape,
+                        ),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .offset(x = 7.dp, y = 6.dp)
+                            .size(14.dp)
+                            .background(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        Color.White.copy(alpha = if (dark) 0.30f else 0.55f),
+                                        Color.Transparent,
+                                    ),
+                                ),
+                                shape = CircleShape,
+                            ),
+                    )
+                }
+
                 Row(modifier = Modifier.fillMaxSize()) {
                     tabs.forEach { tab ->
                         BottomTabItem(
@@ -525,7 +660,7 @@ private fun SpendwiseBottomBar(
                             Brush.horizontalGradient(
                                 listOf(
                                     Color.Transparent,
-                                    Color.White.copy(alpha = if (dark) 0.55f else 0.8f),
+                                    Color.White.copy(alpha = if (dark) 0.55f else 0.85f),
                                     Color.Transparent,
                                 ),
                             ),
@@ -568,10 +703,10 @@ private fun BottomTabItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pillTarget = when {
-        !selected -> Color.Transparent
-        glass -> MaterialTheme.colorScheme.primary.copy(alpha = if (reduce) 0.18f else 0.24f)
-        else -> MaterialTheme.colorScheme.primaryContainer
+    val pillTarget = if (selected && !glass) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        Color.Transparent
     }
     val pillColor by animateColorAsState(
         targetValue = pillTarget,
@@ -595,12 +730,6 @@ private fun BottomTabItem(
     )
     val labelFontSize = if (LocalConfiguration.current.screenWidthDp >= 400) 12.sp else 11.sp
     val pillShape = RoundedCornerShape(if (glass) 20.dp else 16.dp)
-    val pillModifier = if (selected && glass) {
-        Modifier.border(1.dp, Color.White.copy(alpha = 0.22f), pillShape)
-    } else {
-        Modifier
-    }
-
     Column(
         modifier = modifier
             .fillMaxHeight()
@@ -618,7 +747,6 @@ private fun BottomTabItem(
             modifier = Modifier
                 .clip(pillShape)
                 .background(pillColor)
-                .then(pillModifier)
                 .padding(horizontal = 10.dp, vertical = 3.dp),
         ) {
             Icon(

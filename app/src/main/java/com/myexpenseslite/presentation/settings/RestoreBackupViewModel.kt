@@ -11,6 +11,7 @@ import com.myexpenseslite.data.backup.BackupPreferences
 import com.myexpenseslite.data.backup.BackupResult
 import com.myexpenseslite.data.backup.BackupRetention
 import com.myexpenseslite.data.backup.RestoreRestartState
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -35,6 +36,7 @@ data class RestoreBackupUiState(
 class RestoreBackupViewModel @Inject constructor(
     private val backupManager: BackupManager,
     private val backupPreferences: BackupPreferences,
+    private val userPreferencesRepository: UserPreferencesRepository,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -127,6 +129,12 @@ class RestoreBackupViewModel @Inject constructor(
             val result = withContext(Dispatchers.IO) { backupManager.restoreBackup(Uri.parse(uri)) }
             when (result) {
                 BackupResult.Success -> {
+                    // The backup contains the database, not the onboarding flag. Mark it
+                    // complete so the restarted app opens on Transactions instead of
+                    // staying on the welcome page with restored data behind it.
+                    userPreferencesRepository.setOnboardingCompleted(
+                        userPreferencesRepository.getCurrencyCode(),
+                    )
                     RestoreRestartState.markRestartRequired()
                     _uiState.update {
                         it.copy(

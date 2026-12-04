@@ -52,8 +52,35 @@ class ThemePreferencesRepository @Inject constructor(
         persist()
     }
 
+    fun setGlassClear(clear: Boolean) {
+        _settings.update { it.copy(glassClear = clear) }
+        persist()
+    }
+
+    /** The persisted theme, including a pending save that has not been applied yet. */
+    fun savedSettings(): ThemeSettings = load()
+
+    /** Reload from disk after a soft restart, in the same process. */
+    fun reload() {
+        _settings.value = load()
+    }
+
+    /** Persist a draft without changing the running theme. It applies on the next launch. */
+    fun savePending(settings: ThemeSettings) {
+        persist(settings)
+    }
+
+    /** Apply immediately, for first-run setup where there is no running theme to preserve. */
+    fun applyNow(settings: ThemeSettings) {
+        _settings.value = settings
+        persist(settings)
+    }
+
     private fun persist() {
-        val value = _settings.value
+        persist(_settings.value)
+    }
+
+    private fun persist(value: ThemeSettings) {
         prefs.edit()
             .putString(KEY_STYLE, value.style.name)
             .putString(KEY_PALETTE, value.palette.name)
@@ -61,6 +88,7 @@ class ThemePreferencesRepository @Inject constructor(
             .putBoolean(KEY_CHOSEN, value.chosen)
             .putBoolean(KEY_REDUCE_EFFECTS, value.reduceEffects)
             .putBoolean(KEY_HIGH_CONTRAST, value.highContrast)
+            .putBoolean(KEY_GLASS_CLEAR, value.glassClear)
             .apply()
     }
 
@@ -77,6 +105,7 @@ class ThemePreferencesRepository @Inject constructor(
         chosen = prefs.getBoolean(KEY_CHOSEN, false),
         reduceEffects = prefs.getBoolean(KEY_REDUCE_EFFECTS, false),
         highContrast = prefs.getBoolean(KEY_HIGH_CONTRAST, false),
+        glassClear = prefs.getBoolean(KEY_GLASS_CLEAR, false),
     )
 
     private companion object {
@@ -87,5 +116,6 @@ class ThemePreferencesRepository @Inject constructor(
         const val KEY_CHOSEN = "chosen"
         const val KEY_REDUCE_EFFECTS = "reduce_effects"
         const val KEY_HIGH_CONTRAST = "high_contrast"
+        const val KEY_GLASS_CLEAR = "glass_clear"
     }
 }

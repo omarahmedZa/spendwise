@@ -17,7 +17,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import com.myexpenseslite.ui.components.GlassCard
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -57,6 +57,8 @@ import com.myexpenseslite.presentation.template.TemplateEditApplyRequest
 import com.myexpenseslite.presentation.template.TemplatesUiState
 import com.myexpenseslite.presentation.template.TemplatesViewModel
 import com.myexpenseslite.ui.components.SpendwiseDateField
+import com.myexpenseslite.ui.theme.LocalSpendwiseThemeSettings
+import com.myexpenseslite.ui.theme.ThemeStyle
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,10 +89,16 @@ fun TemplatesScreen(
         viewModel.onActionErrorConsumed()
     }
 
+    val glass = LocalSpendwiseThemeSettings.current.style == ThemeStyle.LIQUID_GLASS
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            FloatingActionButton(onClick = viewModel::startCreate) {
+            FloatingActionButton(
+                onClick = viewModel::startCreate,
+                // The glass dock floats over the content; keep the button above it.
+                modifier = Modifier.padding(bottom = if (glass) 108.dp else 0.dp),
+            ) {
                 Icon(Icons.Default.Add, contentDescription = "Create template")
             }
         },
@@ -175,7 +183,7 @@ private fun TemplateCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),

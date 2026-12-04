@@ -13,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import com.myexpenseslite.data.preferences.LauncherIconManager
 import com.myexpenseslite.data.preferences.ThemePreferencesRepository
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.presentation.template.TemplateGenerationViewModel
+import com.myexpenseslite.ui.LocalRestartApp
 import com.myexpenseslite.ui.navigation.AppNavGraph
 import com.myexpenseslite.ui.theme.SpendwiseTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -46,9 +48,32 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var launcherIconManager: LauncherIconManager
 
+    /**
+     * Theme restart: create a fresh task on the base activity (never an icon alias), reload the
+     * theme from disk, and let the new task apply the palette. The process stays alive.
+     */
+    private fun softRestart() {
+        val intent = android.content.Intent(this, MainActivity::class.java).apply {
+            addFlags(
+                android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                    android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                    android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK,
+            )
+        }
+        startActivity(intent)
+        finishAffinity()
+    }
+
+    /**
+     * Full process restart, used after a backup restore replaces the database. The palette is
+     * unchanged in that flow, so relaunching through the current launcher alias is safe.
+     */
     private fun restartApp() {
         val intent = packageManager.getLaunchIntentForPackage(packageName)
-            ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            ?.addFlags(
+                android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                    android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK,
+            )
         if (intent != null) {
             startActivity(intent)
         }
@@ -57,12 +82,23 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        themePreferencesRepository.reload()
         enableEdgeToEdge()
         setContent {
             val themeSettings by themePreferencesRepository.settings.collectAsStateWithLifecycle()
-            LaunchedEffect(themeSettings.palette) {
-                launcherIconManager.apply(themeSettings.palette)
+            // Apply the launcher icon once per launch, and only when this activity is
+            // already running under the matching alias. Disabling the alias that launched
+            // the current task would close it.
+            LaunchedEffect(Unit) {
+                val target = launcherIconManager.launchComponent(themeSettings.palette)
+                val viaBase = intent.component?.className == MainActivity::class.java.name
+                // Switching aliases is safe when this task runs on the base activity or
+                // on the matching alias. Never disable the alias that launched the task.
+                if (viaBase || (target != null && intent.component == target)) {
+                    launcherIconManager.apply(themeSettings.palette)
+                }
             }
+            CompositionLocalProvider(LocalRestartApp provides { softRestart() }) {
             SpendwiseTheme(settings = themeSettings) {
                 val restartRequired by RestoreRestartState.restartRequired.collectAsStateWithLifecycle()
                 val onboardingCompleted by userPreferencesRepository.observeOnboardingCompleted()
@@ -102,6 +138,7 @@ class MainActivity : ComponentActivity() {
                         themeChosen = themeSettings.chosen,
                     )
                 }
+            }
             }
         }
     }

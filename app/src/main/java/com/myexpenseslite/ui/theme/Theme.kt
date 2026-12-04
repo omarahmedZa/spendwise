@@ -5,6 +5,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -14,6 +16,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
@@ -50,7 +53,11 @@ fun SpendwiseTheme(
     }
 
     CompositionLocalProvider(LocalSpendwiseThemeSettings provides settings) {
-        MaterialTheme(colorScheme = colorScheme, typography = SpendwiseTypography) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = SpendwiseTypography,
+            shapes = SpendwiseShapes,
+        ) {
             if (glass) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     GlassBackground(
@@ -77,6 +84,14 @@ fun SpendwiseTheme(
         }
     }
 }
+
+private val SpendwiseShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp),
+)
 
 private fun materialLightScheme(palette: ThemePalette) = lightColorScheme(
     primary = palette.lightPrimary,

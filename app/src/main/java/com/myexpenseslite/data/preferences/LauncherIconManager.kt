@@ -24,6 +24,22 @@ class LauncherIconManager @Inject constructor(
         ThemePalette.ROSE to ComponentName(packageName, "$packageName.MainActivityRose"),
     )
 
+    fun launchComponent(palette: ThemePalette): ComponentName? = aliases[palette]
+
+    /** Enable only the target alias, leaving the currently running one enabled. */
+    fun ensureEnabled(palette: ThemePalette) {
+        val target = aliases[palette] ?: return
+        runCatching {
+            if (isNotEnabled(target)) {
+                packageManager.setComponentEnabledSetting(
+                    target,
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+            }
+        }
+    }
+
     fun apply(palette: ThemePalette) {
         val target = aliases[palette] ?: return
         runCatching {
