@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.myexpenseslite.ui.theme.LocalSpendwiseThemeSettings
 
 private val FabShape = RoundedCornerShape(18.dp)
 
@@ -43,6 +44,9 @@ fun ExpandableAddFab(
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val reduceMotion = LocalSpendwiseThemeSettings.current.reduceEffects
+    val enterDuration = if (reduceMotion) 0 else 180
+    val exitDuration = if (reduceMotion) 0 else 130
 
     Column(
         modifier = modifier,
@@ -51,8 +55,8 @@ fun ExpandableAddFab(
     ) {
         AnimatedVisibility(
             visible = expanded,
-            enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.92f),
-            exit = fadeOut(tween(130)) + scaleOut(tween(130), targetScale = 0.92f),
+            enter = fadeIn(tween(enterDuration)) + scaleIn(tween(enterDuration), initialScale = 0.92f),
+            exit = fadeOut(tween(exitDuration)) + scaleOut(tween(exitDuration), targetScale = 0.92f),
         ) {
             Column(
                 horizontalAlignment = Alignment.End,

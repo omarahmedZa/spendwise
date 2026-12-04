@@ -27,6 +27,8 @@ class ThemePreferencesRepositoryTest {
         first.setStyle(ThemeStyle.LIQUID_GLASS)
         first.setPalette(ThemePalette.VIOLET)
         first.setMode(ThemeMode.LIGHT)
+        first.setReduceEffects(true)
+        first.setHighContrast(true)
         first.markChosen()
 
         val second = ThemePreferencesRepository(context)
@@ -35,6 +37,8 @@ class ThemePreferencesRepositoryTest {
         assertEquals(ThemeStyle.LIQUID_GLASS, settings.style)
         assertEquals(ThemePalette.VIOLET, settings.palette)
         assertEquals(ThemeMode.LIGHT, settings.mode)
+        assertTrue(settings.reduceEffects)
+        assertTrue(settings.highContrast)
         assertTrue(settings.chosen)
     }
 

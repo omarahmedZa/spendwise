@@ -1,17 +1,16 @@
 package com.myexpenseslite.ui.navigation
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AccountBalance
@@ -49,11 +50,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.myexpenseslite.ui.theme.LocalSpendwiseThemeSettings
+import com.myexpenseslite.ui.theme.ThemeStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -145,6 +154,9 @@ fun AppNavGraph(
             else -> Routes.ONBOARDING
         }
     }
+    val reduceMotion = LocalSpendwiseThemeSettings.current.reduceEffects
+    val pageDuration = if (reduceMotion) 0 else 240
+    val fadeDuration = if (reduceMotion) 0 else 160
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -157,13 +169,13 @@ fun AppNavGraph(
             ),
         ),
         enterTransition = {
-            fadeIn(tween(240)) + slideInHorizontally(tween(240)) { width -> width / 14 }
+            fadeIn(tween(pageDuration)) + slideInHorizontally(tween(pageDuration)) { width -> width / 14 }
         },
-        exitTransition = { fadeOut(tween(160)) },
+        exitTransition = { fadeOut(tween(fadeDuration)) },
         popEnterTransition = {
-            fadeIn(tween(240)) + slideInHorizontally(tween(240)) { width -> -width / 14 }
+            fadeIn(tween(pageDuration)) + slideInHorizontally(tween(pageDuration)) { width -> -width / 14 }
         },
-        popExitTransition = { fadeOut(tween(160)) },
+        popExitTransition = { fadeOut(tween(fadeDuration)) },
     ) {
         composable(Routes.THEME_SETUP) {
             ThemeSetupScreen(
@@ -314,6 +326,11 @@ private fun MainShell(
         currentDestination?.hierarchy?.any { it.route == tab.destination.route } == true
     }?.destination?.route
     val showFab = selectedRoute == null || selectedRoute == Routes.TRANSACTIONS
+    val themeSettings = LocalSpendwiseThemeSettings.current
+    val glass = themeSettings.style == ThemeStyle.LIQUID_GLASS
+    val reduceMotion = themeSettings.reduceEffects
+    val tabEnterDuration = if (reduceMotion) 0 else 180
+    val tabExitDuration = if (reduceMotion) 0 else 120
     var currentAccountId by remember { mutableStateOf<Long?>(null) }
 
     Scaffold(
@@ -343,16 +360,33 @@ private fun MainShell(
         },
         floatingActionButtonPosition = FabPosition.End,
     ) { innerPadding ->
-        NavHost(
-            navController = tabNavController,
-            startDestination = Routes.TRANSACTIONS,
-            modifier = Modifier.padding(innerPadding),
-            enterTransition = {
-                fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.985f)
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = if (glass) 8.dp else 0.dp,
+                        end = if (glass) 8.dp else 0.dp,
+                        top = if (glass) 8.dp else 0.dp,
+                    ),
+                shape = if (glass) {
+                    RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+                } else {
+                    RectangleShape
+                },
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                NavHost(
+                    navController = tabNavController,
+                    startDestination = Routes.TRANSACTIONS,
+                    modifier = Modifier.fillMaxSize(),
+                    enterTransition = {
+                fadeIn(tween(tabEnterDuration)) +
+                    scaleIn(tween(tabEnterDuration), initialScale = 0.985f)
             },
-            exitTransition = { fadeOut(tween(120)) },
-            popEnterTransition = { fadeIn(tween(180)) },
-            popExitTransition = { fadeOut(tween(120)) },
+            exitTransition = { fadeOut(tween(tabExitDuration)) },
+            popEnterTransition = { fadeIn(tween(tabEnterDuration)) },
+            popExitTransition = { fadeOut(tween(tabExitDuration)) },
         ) {
             composable(Routes.ACCOUNTS) { AccountsScreen() }
             composable(Routes.TRANSACTIONS) {
@@ -378,6 +412,8 @@ private fun MainShell(
                     onRestoreBackup = onRestoreBackup,
                 )
             }
+                }
+            }
         }
     }
 }
@@ -388,74 +424,200 @@ private fun SpendwiseBottomBar(
     selectedRoute: String?,
     onSelect: (BottomTab) -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 3.dp,
-    ) {
-        Row(
+    val theme = LocalSpendwiseThemeSettings.current
+    val glass = theme.style == ThemeStyle.LIQUID_GLASS
+    val dark = when (theme.mode) {
+        com.myexpenseslite.ui.theme.ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        com.myexpenseslite.ui.theme.ThemeMode.LIGHT -> false
+        com.myexpenseslite.ui.theme.ThemeMode.DARK -> true
+    }
+    val reduce = theme.reduceEffects
+    val high = theme.highContrast
+
+    if (glass) {
+        val shape = RoundedCornerShape(32.dp)
+        val fillAlpha = when {
+            high -> 0.96f
+            reduce -> 0.94f
+            dark -> 0.32f
+            else -> 0.28f
+        }
+        val fill = if (dark) {
+            Color(0xFF1E1E22).copy(alpha = fillAlpha)
+        } else {
+            Color.White.copy(alpha = fillAlpha)
+        }
+        val borderColor = when {
+            high -> if (dark) Color.White else Color(0xFF3F4945)
+            dark -> Color.White.copy(alpha = 0.18f)
+            else -> Color.White.copy(alpha = 0.55f)
+        }
+        val borderWidth = if (high) 2.dp else 1.dp
+
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .height(68.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            tabs.forEach { tab ->
-                val selected = selectedRoute == tab.destination.route
-                val iconScale by animateFloatAsState(
-                    targetValue = if (selected) 1.08f else 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                    label = "tab-icon-scale",
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable { onSelect(tab) }
-                        .padding(vertical = 5.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .shadow(if (reduce) 2.dp else 12.dp, shape)
+                    .clip(shape)
+                    .background(fill)
+                    .border(borderWidth, borderColor, shape),
+            ) {
+                if (!reduce) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
+                            .matchParentSize()
                             .background(
-                                if (selected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    Color.Transparent
-                                },
-                            )
-                            .padding(horizontal = 12.dp, vertical = 3.dp),
-                    ) {
-                        Icon(
-                            imageVector = tab.icon,
-                            contentDescription = tab.destination.label,
-                            tint = if (selected) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.size(20.dp).scale(iconScale),
+                                Brush.verticalGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                                        Color.Transparent,
+                                    ),
+                                ),
+                            ),
+                    )
+                }
+                Row(modifier = Modifier.fillMaxSize()) {
+                    tabs.forEach { tab ->
+                        BottomTabItem(
+                            tab = tab,
+                            selected = selectedRoute == tab.destination.route,
+                            glass = true,
+                            reduce = reduce,
+                            onClick = { onSelect(tab) },
+                            modifier = Modifier.weight(1f),
                         )
                     }
-                    Spacer(Modifier.height(1.dp))
-                    Text(
-                        text = tab.destination.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = 9.sp,
-                        letterSpacing = 0.sp,
-                        color = if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        softWrap = false,
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = if (dark) 0.55f else 0.8f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        ),
+                )
+            }
+        }
+    } else {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 3.dp,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .height(68.dp),
+            ) {
+                tabs.forEach { tab ->
+                    BottomTabItem(
+                        tab = tab,
+                        selected = selectedRoute == tab.destination.route,
+                        glass = false,
+                        reduce = reduce,
+                        onClick = { onSelect(tab) },
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BottomTabItem(
+    tab: BottomTab,
+    selected: Boolean,
+    glass: Boolean,
+    reduce: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pillTarget = when {
+        !selected -> Color.Transparent
+        glass -> MaterialTheme.colorScheme.primary.copy(alpha = if (reduce) 0.18f else 0.24f)
+        else -> MaterialTheme.colorScheme.primaryContainer
+    }
+    val pillColor by animateColorAsState(
+        targetValue = pillTarget,
+        animationSpec = if (reduce) snap() else tween(220),
+        label = "tab-pill",
+    )
+    val selectedContent = if (glass) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    }
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) selectedContent else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = if (reduce) snap() else tween(220),
+        label = "tab-content",
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = if (reduce) snap() else tween(220),
+        label = "tab-label",
+    )
+    val labelFontSize = if (LocalConfiguration.current.screenWidthDp >= 400) 12.sp else 11.sp
+    val pillShape = RoundedCornerShape(if (glass) 20.dp else 16.dp)
+    val pillModifier = if (selected && glass) {
+        Modifier.border(1.dp, Color.White.copy(alpha = 0.22f), pillShape)
+    } else {
+        Modifier
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.Tab,
+            )
+            .semantics(mergeDescendants = true) { }
+            .padding(vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(pillShape)
+                .background(pillColor)
+                .then(pillModifier)
+                .padding(horizontal = 10.dp, vertical = 3.dp),
+        ) {
+            Icon(
+                imageVector = tab.icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.height(1.dp))
+        Text(
+            text = tab.destination.label,
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = labelFontSize,
+            letterSpacing = 0.sp,
+            color = labelColor,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

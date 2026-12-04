@@ -42,6 +42,16 @@ class ThemePreferencesRepository @Inject constructor(
         persist()
     }
 
+    fun setReduceEffects(reduce: Boolean) {
+        _settings.update { it.copy(reduceEffects = reduce) }
+        persist()
+    }
+
+    fun setHighContrast(enabled: Boolean) {
+        _settings.update { it.copy(highContrast = enabled) }
+        persist()
+    }
+
     private fun persist() {
         val value = _settings.value
         prefs.edit()
@@ -49,6 +59,8 @@ class ThemePreferencesRepository @Inject constructor(
             .putString(KEY_PALETTE, value.palette.name)
             .putString(KEY_MODE, value.mode.name)
             .putBoolean(KEY_CHOSEN, value.chosen)
+            .putBoolean(KEY_REDUCE_EFFECTS, value.reduceEffects)
+            .putBoolean(KEY_HIGH_CONTRAST, value.highContrast)
             .apply()
     }
 
@@ -63,6 +75,8 @@ class ThemePreferencesRepository @Inject constructor(
             ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
             ?: ThemeMode.SYSTEM,
         chosen = prefs.getBoolean(KEY_CHOSEN, false),
+        reduceEffects = prefs.getBoolean(KEY_REDUCE_EFFECTS, false),
+        highContrast = prefs.getBoolean(KEY_HIGH_CONTRAST, false),
     )
 
     private companion object {
@@ -71,5 +85,7 @@ class ThemePreferencesRepository @Inject constructor(
         const val KEY_PALETTE = "palette"
         const val KEY_MODE = "mode"
         const val KEY_CHOSEN = "chosen"
+        const val KEY_REDUCE_EFFECTS = "reduce_effects"
+        const val KEY_HIGH_CONTRAST = "high_contrast"
     }
 }

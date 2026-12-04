@@ -76,4 +76,6 @@ data class ThemeSettings(
     val palette: ThemePalette = ThemePalette.TEAL,
     val mode: ThemeMode = ThemeMode.SYSTEM,
     val chosen: Boolean = false,
+    val reduceEffects: Boolean = false,
+    val highContrast: Boolean = false,
 )

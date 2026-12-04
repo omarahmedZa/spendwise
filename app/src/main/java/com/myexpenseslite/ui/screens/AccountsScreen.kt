@@ -44,6 +44,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.myexpenseslite.ui.theme.LocalSpendwiseThemeSettings
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.domain.model.Account
@@ -239,6 +240,9 @@ private fun AccountRow(
     format: (MoneyMinor) -> String,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val reduceMotion = LocalSpendwiseThemeSettings.current.reduceEffects
+    val expandDuration = if (reduceMotion) 0 else 220
+    val collapseDuration = if (reduceMotion) 0 else 180
     val current = balance?.current ?: account.initialBalanceMinor
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -313,8 +317,8 @@ private fun AccountRow(
 
         AnimatedVisibility(
             visible = expanded,
-            enter = expandVertically(tween(220)) + fadeIn(tween(180)),
-            exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
+            enter = expandVertically(tween(expandDuration)) + fadeIn(tween(expandDuration)),
+            exit = shrinkVertically(tween(collapseDuration)) + fadeOut(tween(collapseDuration)),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(start = 54.dp, end = 16.dp, bottom = 8.dp),

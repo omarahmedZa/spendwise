@@ -9,11 +9,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+
+val LocalSpendwiseThemeSettings = staticCompositionLocalOf { ThemeSettings() }
 
 @Composable
 fun SpendwiseTheme(
@@ -27,8 +31,8 @@ fun SpendwiseTheme(
     }
     val glass = settings.style == ThemeStyle.LIQUID_GLASS
     val colorScheme = when {
-        glass && darkTheme -> glassDarkScheme(settings.palette)
-        glass -> glassLightScheme(settings.palette)
+        glass && darkTheme -> glassDarkScheme(settings.palette, settings.highContrast)
+        glass -> glassLightScheme(settings.palette, settings.highContrast)
         darkTheme -> materialDarkScheme(settings.palette)
         else -> materialLightScheme(settings.palette)
     }
@@ -45,24 +49,30 @@ fun SpendwiseTheme(
         }
     }
 
-    MaterialTheme(colorScheme = colorScheme, typography = SpendwiseTypography) {
-        if (glass) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                GlassBackground(palette = settings.palette, dark = darkTheme)
+    CompositionLocalProvider(LocalSpendwiseThemeSettings provides settings) {
+        MaterialTheme(colorScheme = colorScheme, typography = SpendwiseTypography) {
+            if (glass) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    GlassBackground(
+                        palette = settings.palette,
+                        dark = darkTheme,
+                        animate = !settings.reduceEffects,
+                    )
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = Color.Transparent,
+                        contentColor = colorScheme.onBackground,
+                    ) {
+                        content()
+                    }
+                }
+            } else {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = Color.Transparent,
-                    contentColor = colorScheme.onBackground,
+                    color = MaterialTheme.colorScheme.background,
                 ) {
                     content()
                 }
-            }
-        } else {
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.background,
-            ) {
-                content()
             }
         }
     }
@@ -130,64 +140,72 @@ private fun materialDarkScheme(palette: ThemePalette) = darkColorScheme(
     surfaceBright = Color(0xFF333C37),
 )
 
-private fun glassLightScheme(palette: ThemePalette) = lightColorScheme(
+private fun glassLightScheme(
+    palette: ThemePalette,
+    highContrast: Boolean,
+) = lightColorScheme(
     primary = palette.lightPrimary,
     onPrimary = Color.White,
-    primaryContainer = Color.White.copy(alpha = 0.62f),
+    primaryContainer = palette.lightContainer,
     onPrimaryContainer = palette.darkContainer,
     secondary = palette.lightPrimary,
     onSecondary = Color.White,
-    secondaryContainer = Color.White.copy(alpha = 0.54f),
+    secondaryContainer = palette.lightContainer,
     onSecondaryContainer = palette.darkContainer,
     tertiary = palette.accent,
     onTertiary = Color(0xFF2C1800),
-    tertiaryContainer = Color.White.copy(alpha = 0.52f),
-    onTertiaryContainer = Color(0xFF2C1800),
+    tertiaryContainer = palette.lightContainer,
+    onTertiaryContainer = palette.darkContainer,
     background = Color.Transparent,
     onBackground = Color(0xFF17211D),
-    surface = Color.White.copy(alpha = 0.2f),
+    // Content is not glass: cards, fields, and menus stay solid.
+    surface = Color.White,
     onSurface = Color(0xFF17211D),
-    surfaceVariant = Color.White.copy(alpha = 0.26f),
-    onSurfaceVariant = Color(0xFF3F4A45),
-    outline = Color(0xFF6F7975).copy(alpha = 0.5f),
+    surfaceVariant = Color(0xFFF0F5F2),
+    onSurfaceVariant = if (highContrast) Color(0xFF25302B) else Color(0xFF3F4A45),
+    outline = if (highContrast) Color(0xFF3F4945) else Color(0xFF6F7975),
     error = Color(0xFFBA1A1A),
     onError = Color.White,
-    surfaceContainerLowest = Color.White.copy(alpha = 0.2f),
-    surfaceContainerLow = Color.White.copy(alpha = 0.4f),
-    surfaceContainer = Color.White.copy(alpha = 0.5f),
-    surfaceContainerHigh = Color.White.copy(alpha = 0.62f),
-    surfaceContainerHighest = Color.White.copy(alpha = 0.72f),
-    surfaceDim = Color.White.copy(alpha = 0.3f),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF8FBF9),
+    surfaceContainer = Color(0xFFF4F8F6),
+    surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Color(0xFFF0F5F2),
+    surfaceDim = Color(0xFFE3EAE6),
     surfaceBright = Color.White,
 )
 
-private fun glassDarkScheme(palette: ThemePalette) = darkColorScheme(
+private fun glassDarkScheme(
+    palette: ThemePalette,
+    highContrast: Boolean,
+) = darkColorScheme(
     primary = palette.darkPrimary,
     onPrimary = Color(0xFF04100C),
-    primaryContainer = Color.White.copy(alpha = 0.16f),
-    onPrimaryContainer = Color(0xFFF1FAF5),
+    primaryContainer = palette.darkContainer,
+    onPrimaryContainer = palette.lightContainer,
     secondary = palette.darkPrimary,
     onSecondary = Color(0xFF04100C),
-    secondaryContainer = Color.White.copy(alpha = 0.12f),
-    onSecondaryContainer = Color(0xFFF1FAF5),
+    secondaryContainer = palette.darkContainer,
+    onSecondaryContainer = palette.lightContainer,
     tertiary = palette.accent,
     onTertiary = Color(0xFF2C1800),
-    tertiaryContainer = Color.White.copy(alpha = 0.12f),
-    onTertiaryContainer = Color(0xFFF1FAF5),
+    tertiaryContainer = palette.darkContainer,
+    onTertiaryContainer = palette.lightContainer,
     background = Color.Transparent,
     onBackground = Color(0xFFF1FAF5),
-    surface = Color.White.copy(alpha = 0.08f),
+    // Content is not glass: cards, fields, and menus stay solid.
+    surface = Color(0xFF111A16),
     onSurface = Color(0xFFF1FAF5),
-    surfaceVariant = Color.White.copy(alpha = 0.1f),
-    onSurfaceVariant = Color(0xFFD4E2DB),
-    outline = Color.White.copy(alpha = 0.28f),
+    surfaceVariant = Color(0xFF1A2320),
+    onSurfaceVariant = if (highContrast) Color(0xFFE5F0EA) else Color(0xFFD4E2DB),
+    outline = if (highContrast) Color(0xFFF1FAF5) else Color(0xFF89938F),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
-    surfaceContainerLowest = Color.White.copy(alpha = 0.05f),
-    surfaceContainerLow = Color.White.copy(alpha = 0.08f),
-    surfaceContainer = Color.White.copy(alpha = 0.11f),
-    surfaceContainerHigh = Color.White.copy(alpha = 0.15f),
-    surfaceContainerHighest = Color.White.copy(alpha = 0.2f),
-    surfaceDim = Color.Black.copy(alpha = 0.16f),
-    surfaceBright = Color.White.copy(alpha = 0.26f),
+    surfaceContainerLowest = Color(0xFF0C1310),
+    surfaceContainerLow = Color(0xFF111A16),
+    surfaceContainer = Color(0xFF151F1A),
+    surfaceContainerHigh = Color(0xFF1A2520),
+    surfaceContainerHighest = Color(0xFF202C26),
+    surfaceDim = Color(0xFF0C1310),
+    surfaceBright = Color(0xFF2A362F),
 )

@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -209,6 +210,22 @@ fun ThemeSetupScreen(
                 }
             }
 
+            if (settings.style == ThemeStyle.LIQUID_GLASS) {
+                Text("Accessibility", style = MaterialTheme.typography.titleMedium)
+                ThemeToggleRow(
+                    title = "Reduce effects",
+                    description = "Solid navigation bar, static background, and less motion.",
+                    checked = settings.reduceEffects,
+                    onCheckedChange = viewModel::setReduceEffects,
+                )
+                ThemeToggleRow(
+                    title = "High contrast",
+                    description = "Stronger borders and ink for easier reading.",
+                    checked = settings.highContrast,
+                    onCheckedChange = viewModel::setHighContrast,
+                )
+            }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
@@ -255,5 +272,29 @@ fun ThemeSetupScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ThemeToggleRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

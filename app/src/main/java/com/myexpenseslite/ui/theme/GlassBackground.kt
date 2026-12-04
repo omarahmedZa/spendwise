@@ -22,35 +22,45 @@ fun GlassBackground(
     palette: ThemePalette,
     dark: Boolean,
     modifier: Modifier = Modifier,
+    animate: Boolean = true,
 ) {
-    val transition = rememberInfiniteTransition(label = "glass-background")
-    val drift1 by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(18_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "drift1",
-    )
-    val drift2 by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(23_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "drift2",
-    )
-    val drift3 by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(29_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "drift3",
-    )
+    val drift1: Float
+    val drift2: Float
+    val drift3: Float
+    if (animate) {
+        val transition = rememberInfiniteTransition(label = "glass-background")
+        drift1 = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(18_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "drift1",
+        ).value
+        drift2 = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(23_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "drift2",
+        ).value
+        drift3 = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(29_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "drift3",
+        ).value
+    } else {
+        drift1 = 0.42f
+        drift2 = 0.61f
+        drift3 = 0.34f
+    }
 
     val baseTop = if (dark) Color(0xFF07110E) else Color(0xFFF7FBFF)
     val baseBottom = if (dark) Color(0xFF111C18) else Color(0xFFEAF4F0)
@@ -98,6 +108,14 @@ fun GlassBackground(
                     y = size.height * (0.66f + 0.2f * drift3),
                 ),
                 radius = size.minDimension * 0.56f,
+            )
+            // Keep text contrast stable while the color field drifts.
+            drawRect(
+                if (dark) {
+                    Color.Black.copy(alpha = 0.14f)
+                } else {
+                    Color.White.copy(alpha = 0.22f)
+                },
             )
         }
     }
