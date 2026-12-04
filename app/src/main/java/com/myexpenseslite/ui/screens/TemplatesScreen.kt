@@ -120,6 +120,7 @@ fun TemplatesScreen(
                     )
                 }
             }
+            Spacer(Modifier.height(120.dp))
         }
     }
 

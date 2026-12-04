@@ -55,12 +55,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.myexpenseslite.ui.liquidglass.LiquidGlassRenderer
+import com.myexpenseslite.ui.liquidglass.liquidGlassBarBackground
+import com.myexpenseslite.ui.liquidglass.liquidGlassSource
+import com.myexpenseslite.ui.liquidglass.rememberLiquidGlassBackdrop
 import com.myexpenseslite.ui.theme.LocalSpendwiseThemeSettings
 import com.myexpenseslite.ui.theme.ThemeStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -331,6 +336,7 @@ private fun MainShell(
     val reduceMotion = themeSettings.reduceEffects
     val tabEnterDuration = if (reduceMotion) 0 else 180
     val tabExitDuration = if (reduceMotion) 0 else 120
+    val glassBackdrop = rememberLiquidGlassBackdrop()
     var currentAccountId by remember { mutableStateOf<Long?>(null) }
 
     Scaffold(
@@ -338,6 +344,7 @@ private fun MainShell(
             SpendwiseBottomBar(
                 tabs = bottomTabs,
                 selectedRoute = selectedRoute,
+                backdrop = glassBackdrop,
                 onSelect = { tab ->
                     tabNavController.navigate(tab.destination.route) {
                         popUpTo(tabNavController.graph.findStartDestination().id) {
@@ -360,7 +367,14 @@ private fun MainShell(
         },
         floatingActionButtonPosition = FabPosition.End,
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = if (glass) 0.dp else innerPadding.calculateBottomPadding(),
+                ),
+        ) {
             Surface(
                 modifier = Modifier
                     .fillMaxSize()
@@ -368,6 +382,13 @@ private fun MainShell(
                         start = if (glass) 8.dp else 0.dp,
                         end = if (glass) 8.dp else 0.dp,
                         top = if (glass) 8.dp else 0.dp,
+                    )
+                    .then(
+                        if (glass) {
+                            Modifier.liquidGlassSource(glassBackdrop)
+                        } else {
+                            Modifier
+                        },
                     ),
                 shape = if (glass) {
                     RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
@@ -422,9 +443,12 @@ private fun MainShell(
 private fun SpendwiseBottomBar(
     tabs: List<BottomTab>,
     selectedRoute: String?,
+    backdrop: com.myexpenseslite.ui.liquidglass.LiquidGlassBackdropState,
     onSelect: (BottomTab) -> Unit,
 ) {
     val theme = LocalSpendwiseThemeSettings.current
+    val glassRenderer = remember { LiquidGlassRenderer() }
+    val radiusPx = with(LocalDensity.current) { 32.dp.toPx() }
     val glass = theme.style == ThemeStyle.LIQUID_GLASS
     val dark = when (theme.mode) {
         com.myexpenseslite.ui.theme.ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -436,17 +460,6 @@ private fun SpendwiseBottomBar(
 
     if (glass) {
         val shape = RoundedCornerShape(32.dp)
-        val fillAlpha = when {
-            high -> 0.96f
-            reduce -> 0.94f
-            dark -> 0.32f
-            else -> 0.28f
-        }
-        val fill = if (dark) {
-            Color(0xFF1E1E22).copy(alpha = fillAlpha)
-        } else {
-            Color.White.copy(alpha = fillAlpha)
-        }
         val borderColor = when {
             high -> if (dark) Color.White else Color(0xFF3F4945)
             dark -> Color.White.copy(alpha = 0.18f)
@@ -466,7 +479,15 @@ private fun SpendwiseBottomBar(
                     .height(64.dp)
                     .shadow(if (reduce) 2.dp else 12.dp, shape)
                     .clip(shape)
-                    .background(fill)
+                    .liquidGlassBarBackground(
+                        backdrop = backdrop,
+                        renderer = glassRenderer,
+                        palette = theme.palette,
+                        dark = dark,
+                        reduceEffects = reduce,
+                        highContrast = high,
+                        radiusPx = radiusPx,
+                    )
                     .border(borderWidth, borderColor, shape),
             ) {
                 if (!reduce) {

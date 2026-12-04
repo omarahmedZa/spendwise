@@ -4,7 +4,7 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 
 ## Features
 
-- **Themes**: Choose Material or Liquid Glass, six color palettes, and System / White / Dark mode on a setup screen before the welcome page. Change it later from More → Theme & colors. The launcher icon switches to the matching palette. Liquid Glass uses an animated background and a frosted navigation capsule, while content cards and forms stay solid for readability; Reduce effects and High contrast toggles are included.
+- **Themes**: Choose Material or Liquid Glass, six color palettes, and System / White / Dark mode on a setup screen before the welcome page. Change it later from More → Theme & colors. The launcher icon switches to the matching palette. Liquid Glass samples the live content behind the navigation capsule every frame, then frosts it with a native Gaussian blur and bends it through an AGSL refraction shader (edge lensing, palette tint, and a thin specular rim) on Android 13+. On older versions, with Reduce effects on, or if the shader is unavailable it falls back to frosted Tier A chrome. Reduce effects and High contrast toggles are included.
 - **Accounts**: Create and manage accounts, view balances, and expandable balance breakdowns (opening, income, expenses, transfers, current) with copy-to-clipboard.
 - **Transactions**: Record expenses, income, and transfers from one form, with an optional time (new entries default to now). The Transactions tab has an account header, a centred Total block, and a day-grouped list with category icons, `Parent > Child` paths, notes, coloured amounts, and time. Each row has an actions menu to edit or delete.
 - **Filters**: The Transactions filter dialog filters by category, amount min/max, notes, and date range. Dates use a calendar picker.
@@ -21,6 +21,28 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 - **Scheduled backups**: Automatic backups are on by default; choose daily, weekly, monthly, or a custom interval at a chosen time. Each run writes to app-private storage and, when selected, a folder you pick once. Choose a folder to keep copies after uninstalling the app. Old copies are pruned by a retention count. Android may delay a scheduled run while the device sleeps.
 - **Restore options**: Restore backup is on the welcome screen and in More next to Back up now. Restore the latest app-private backup, restore from a chosen backup folder, or pick any backup file. After a reinstall, re-select the backup folder to restore from it.
 - **CSV import**: Import the exported CSV format (`date,type,amount_minor,category,account,time`). Missing accounts and categories are created automatically; transfers are skipped because the export has no destination account.
+
+## Screenshots
+
+Captured on an Android 15 (API 35) emulator.
+
+| Theme setup | Liquid Glass (dark) |
+| --- | --- |
+| ![Theme setup](docs/screenshots/theme-setup.png) | ![Liquid Glass dark](docs/screenshots/liquid-glass-dark.png) |
+
+| Liquid Glass (white) | Material |
+| --- | --- |
+| ![Liquid Glass white](docs/screenshots/liquid-glass-light.png) | ![Material theme](docs/screenshots/material-theme.png) |
+
+| Reduce effects | High contrast |
+| --- | --- |
+| ![Reduce effects](docs/screenshots/glass-reduce-effects.png) | ![High contrast](docs/screenshots/glass-high-contrast.png) |
+
+<p align="center">
+  <img src="docs/screenshots/glass-bar-detail.png" alt="Close-up of the glass navigation bar over live content" width="760">
+</p>
+
+The close-up shows the bar over live list content: the backdrop is sampled every frame, frosted with a Gaussian blur, and bent near the rim by the AGSL shader.
 
 ## Privacy
 
@@ -46,6 +68,17 @@ Spendwise is local-only. Financial data is stored in the app's on-device Room da
 - **Java**: 17
 - **Room schema**: version 6, exported schemas in `app/schemas/com.myexpenseslite.data.local.db.AppDatabase/`
 - **Migrations**: Room migrations are included for schema evolution; existing local data is preserved through migrations where present.
+
+### Liquid Glass engine
+
+The glass navigation capsule is rendered by `ui/liquidglass/LiquidGlass.kt`, not by a bitmap overlay:
+
+1. `Modifier.liquidGlassSource` records only the bar-sized strip of the content panel behind the capsule into a Compose `GraphicsLayer`, using the shared `DrawScope.record` API so the real content lands in the layer.
+2. The bar applies a native `RenderEffect` Gaussian blur to that strip.
+3. The blurred strip is composed into a second layer, and an AGSL `RuntimeShader` samples it at a rim-focused displacement to produce refraction, saturation recovery, palette tint, the specular rim, and the top sheen.
+4. On API < 33, when Reduce effects is on, or on any shader failure, the bar draws the Tier A frosted chrome instead (solid fill, palette wash, hairline highlights).
+
+This is a real-time, content-aware glass effect built for Android; it follows Apple's Liquid Glass language without claiming a pixel-identical copy of Apple's implementation. It is verified on an Android 15 (API 35) emulator, including live scrolling, light/dark modes, high contrast, Reduce effects, and the Material fallback.
 
 ## Setup
 

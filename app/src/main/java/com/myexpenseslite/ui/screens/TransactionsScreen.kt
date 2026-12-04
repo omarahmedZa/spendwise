@@ -228,7 +228,7 @@ fun TransactionsSummaryContent(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 96.dp),
+        contentPadding = PaddingValues(bottom = 120.dp),
     ) {
         if (saved) {
             item {

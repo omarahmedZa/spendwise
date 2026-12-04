@@ -83,6 +83,7 @@ fun BudgetOverviewContent(
                 }
             }
         }
+        Spacer(Modifier.height(120.dp))
     }
 }
 
