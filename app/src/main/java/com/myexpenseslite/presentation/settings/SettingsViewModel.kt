@@ -19,6 +19,7 @@ import com.myexpenseslite.data.backup.ScheduledBackupScheduler
 import com.myexpenseslite.data.export.CsvExportRow
 import com.myexpenseslite.data.export.CsvExporter
 import com.myexpenseslite.data.export.CsvImporter
+import com.myexpenseslite.data.imports.CategoryHierarchy
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.Category
@@ -426,10 +427,7 @@ class SettingsViewModel @Inject constructor(
                     .first()
                     .associateBy { it.name.trim().lowercase() }
                     .toMutableMap()
-                val categoriesByName = categoryRepository.observeCategories()
-                    .first()
-                    .associateBy { it.name.trim().lowercase() }
-                    .toMutableMap()
+                val categories = CategoryHierarchy(categoryRepository)
 
                 var imported = 0
                 parsed.rows.forEach { row ->
@@ -439,17 +437,10 @@ class SettingsViewModel @Inject constructor(
                         val id = accountRepository.upsert(Account(name = name))
                         Account(id = id, name = name).also { accountsByName[accountKey] = it }
                     }
-                    val categoryId = row.categoryName?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
-                        val key = name.lowercase()
-                        categoriesByName[key]?.id ?: run {
-                            val created = Category(
-                                name = name,
-                                icon = Category.defaultIconFor(name),
-                            )
-                            val id = categoryRepository.upsert(created)
-                            created.copy(id = id).also { categoriesByName[key] = it }.id
-                        }
-                    }
+                    val categoryId = row.categoryName
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { categories.ensure(it) }
                     transactionRepository.upsert(
                         Transaction(
                             type = row.type,
