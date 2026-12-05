@@ -38,6 +38,10 @@ class UserPreferencesRepository @Inject constructor(
         get() = prefs.getInt(KEY_CATEGORY_REPAIR_VERSION, 0)
         set(value) = prefs.edit().putInt(KEY_CATEGORY_REPAIR_VERSION, value).apply()
 
+    var categorySymbolVersion: Int
+        get() = prefs.getInt(KEY_CATEGORY_SYMBOL_VERSION, 0)
+        set(value) = prefs.edit().putInt(KEY_CATEGORY_SYMBOL_VERSION, value).apply()
+
     fun setOnboardingCompleted(currencyCode: String) {
         prefs.edit()
             .putBoolean(KEY_ONBOARDING_COMPLETED, true)
@@ -50,6 +54,7 @@ class UserPreferencesRepository @Inject constructor(
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         private const val KEY_CURRENCY_CODE = "currency_code"
         private const val KEY_CATEGORY_REPAIR_VERSION = "category_repair_version"
+        private const val KEY_CATEGORY_SYMBOL_VERSION = "category_symbol_version"
         const val DEFAULT_CURRENCY = "USD"
     }
 }

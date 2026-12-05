@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.data.backup.RestoreRestartState
 import com.myexpenseslite.data.maintenance.CategoryHierarchyRepair
+import com.myexpenseslite.data.maintenance.CategorySymbolMigration
 import com.myexpenseslite.data.preferences.LauncherIconManager
 import com.myexpenseslite.data.preferences.ThemePreferencesRepository
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
@@ -56,6 +57,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var categoryHierarchyRepair: CategoryHierarchyRepair
+
+    @Inject
+    lateinit var categorySymbolMigration: CategorySymbolMigration
 
     @Inject
     lateinit var frameMonitor: FrameMonitor
@@ -120,7 +124,10 @@ class MainActivity : ComponentActivity() {
         themePreferencesRepository.reload()
         requestHighRefreshRate()
         // One-time category tree repair. It is idempotent and safe to call on every launch.
-        lifecycleScope.launch(Dispatchers.IO) { categoryHierarchyRepair.repairIfNeeded() }
+        lifecycleScope.launch(Dispatchers.IO) {
+            categoryHierarchyRepair.repairIfNeeded()
+            categorySymbolMigration.migrateIfNeeded()
+        }
         enableEdgeToEdge()
         setContent {
             val themeSettings by themePreferencesRepository.settings.collectAsStateWithLifecycle()

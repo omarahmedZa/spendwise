@@ -24,4 +24,12 @@ class DockNearestTest {
         assertEquals(0, nearestTabIndex(widthPx = 500f, tabCount = 5, xPx = -40f))
         assertEquals(4, nearestTabIndex(widthPx = 500f, tabCount = 5, xPx = 900f))
     }
+
+    @Test
+    fun `rtl mirrors both the mapping and the tab centres`() {
+        assertEquals(0, nearestTabIndex(widthPx = 500f, tabCount = 5, xPx = 450f, rtl = true))
+        assertEquals(4, nearestTabIndex(widthPx = 500f, tabCount = 5, xPx = 50f, rtl = true))
+        assertEquals(450f, tabCenterX(widthPx = 500f, tabCount = 5, index = 0, rtl = true))
+        assertEquals(50f, tabCenterX(widthPx = 500f, tabCount = 5, index = 4, rtl = true))
+    }
 }

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import com.myexpenseslite.ui.components.CategorySymbols
 import com.myexpenseslite.ui.components.GlassCard
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -891,7 +892,12 @@ private fun TransactionRow(
     ) {
         Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
             if (categoryIcon != null) {
-                Text(categoryIcon, fontSize = 20.sp)
+                Icon(
+                    imageVector = CategorySymbols.iconFor(categoryIcon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
             } else {
                 Icon(
                     imageVector = if (tx.type == TransactionType.TRANSFER) {

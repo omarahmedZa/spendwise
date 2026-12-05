@@ -334,7 +334,6 @@ private fun TemplateFormDialog(
                         ExposedDropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
                             state.categories.filter { !it.isArchived || it.id == state.selectedCategoryId }.forEach { category ->
                                 val label = buildString {
-                                    category.icon?.let { append(it).append(' ') }
                                     append(category.name)
                                     if (category.isArchived) append(" (Archived)")
                                 }

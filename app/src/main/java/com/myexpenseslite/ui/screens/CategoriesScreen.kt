@@ -1,11 +1,13 @@
 package com.myexpenseslite.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -54,6 +56,7 @@ import com.myexpenseslite.domain.model.Category
 import com.myexpenseslite.presentation.category.CategoriesUiState
 import com.myexpenseslite.presentation.category.CategoriesViewModel
 import com.myexpenseslite.ui.components.CategoryIconPickerDialog
+import com.myexpenseslite.ui.components.CategorySymbols
 
 @Composable
 fun CategoriesScreen(
@@ -285,11 +288,14 @@ private fun CategoryTreeRow(
         } else {
             Spacer(modifier = Modifier.width(48.dp))
         }
-        Text(
-            text = category.icon ?: "•",
-            fontSize = 20.sp,
-            modifier = Modifier.width(32.dp),
-        )
+        Box(modifier = Modifier.width(32.dp), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = CategorySymbols.iconFor(category.icon),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.size(22.dp),
+            )
+        }
         Text(
             text = category.name,
             style = if (depth == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
@@ -407,11 +413,14 @@ private fun CategoryEditorDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        text = state.iconInput ?: "—",
-                        fontSize = 24.sp,
-                        modifier = Modifier.width(40.dp),
-                    )
+                    Box(modifier = Modifier.width(40.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = CategorySymbols.iconFor(state.iconInput),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                     OutlinedButton(onClick = { showIconPicker = true }) { Text("Symbol") }
                     if (state.iconInput != null) {
                         TextButton(onClick = { onIconChange(null) }) { Text("Clear") }

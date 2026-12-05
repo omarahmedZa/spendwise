@@ -5,7 +5,7 @@ import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -49,19 +49,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.myexpenseslite.ui.liquidglass.LiquidGlassBackdropState
@@ -77,21 +80,38 @@ data class DockTab(
     val icon: ImageVector,
 )
 
-/** Clamps a pointer x to the dock and maps it to the nearest tab index. */
-fun nearestTabIndex(widthPx: Float, tabCount: Int, xPx: Float): Int {
-    if (tabCount <= 0) return 0
-    if (widthPx <= 0f) return 0
+/** Maps a pointer x to the nearest tab, accounting for RTL. */
+fun nearestTabIndex(
+    widthPx: Float,
+    tabCount: Int,
+    xPx: Float,
+    rtl: Boolean = false,
+): Int {
+    if (tabCount <= 0 || widthPx <= 0f) return 0
     val clamped = xPx.coerceIn(0f, widthPx)
-    val itemWidth = widthPx / tabCount
-    return (clamped / itemWidth).toInt().coerceIn(0, tabCount - 1)
+    val effective = if (rtl) widthPx - clamped else clamped
+    return (effective / (widthPx / tabCount)).toInt().coerceIn(0, tabCount - 1)
+}
+
+/** Visual centre of a tab, accounting for RTL. */
+fun tabCenterX(
+    widthPx: Float,
+    tabCount: Int,
+    index: Int,
+    rtl: Boolean = false,
+): Float {
+    if (tabCount <= 0) return 0f
+    val center = widthPx * (index + 0.5f) / tabCount
+    return if (rtl) widthPx - center else center
 }
 
 /**
- * Clear chromatic dock with one large glass lens.
+ * Clear chromatic dock with one large glass lens and a dock-height resting ball.
  *
- * The capsule and tab row are recorded into a layer. The lens draws a distorted copy of that
- * layer through an AGSL shader (radial bend + RGB dispersion + fresnel rim), follows the finger
- * while pressed, and springs to the nearest tab on release.
+ * While pressed, the lens is a full 104dp circle that follows the finger and refracts the dock's
+ * own recorded content. On release the lens fades and the 64dp resting ball springs to the
+ * nearest tab. The ball is drawn outside the capsule's clip so it stays a complete circle even at
+ * the end tabs.
  */
 @Composable
 fun GlassDock(
@@ -108,14 +128,16 @@ fun GlassDock(
 ) {
     if (tabs.isEmpty()) return
     val density = LocalDensity.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val capsuleHeight = 64.dp
     val containerHeight = 120.dp
     val lensSize = 104.dp
     val lensSizePx = with(density) { lensSize.toPx() }
     val lensTopPx = with(density) { ((containerHeight - lensSize) / 2).toPx() }
+    val capsuleTopPx = with(density) { ((containerHeight - capsuleHeight) / 2).toPx() }
+    val sampleTopPx = capsuleTopPx - lensTopPx
     val restingBallSize = 64.dp
     val restingBallPx = with(density) { restingBallSize.toPx() }
-    val capsuleHeightPx = with(density) { capsuleHeight.toPx() }
     val shape = RoundedCornerShape(32.dp)
     val selectedIndex = tabs.indexOfFirst { it.route == selectedRoute }.coerceAtLeast(0)
 
@@ -124,13 +146,10 @@ fun GlassDock(
     val lensRenderer = remember { DockLensRenderer() }
     val glassRenderer = remember { LiquidGlassRenderer() }
     var lensX by remember { mutableFloatStateOf(0f) }
-    var widthPx by remember { mutableFloatStateOf(0f) }
+    var ballX by remember { mutableFloatStateOf(0f) }
     var nearestIndex by remember { mutableIntStateOf(selectedIndex) }
     var dragging by remember { mutableStateOf(false) }
-    var settleBall by remember { mutableStateOf(false) }
-    var ballReleaseX by remember { mutableFloatStateOf(0f) }
     var ballInitialized by remember { mutableStateOf(false) }
-    val ballCenter = remember { Animatable(0f) }
 
     val fringe = Brush.horizontalGradient(
         listOf(
@@ -151,30 +170,25 @@ fun GlassDock(
         modifier = modifier
             .fillMaxWidth()
             .height(containerHeight)
-            .padding(horizontal = 12.dp)
-
+            .padding(horizontal = 12.dp),
     ) {
         val measuredWidth = with(density) { maxWidth.toPx() }
-        LaunchedEffect(measuredWidth) { widthPx = measuredWidth }
-        LaunchedEffect(selectedIndex, measuredWidth, dragging, settleBall) {
-            if (!dragging && !settleBall && measuredWidth > 0f) {
+        LaunchedEffect(measuredWidth, selectedIndex, dragging) {
+            if (!dragging && measuredWidth > 0f) {
                 nearestIndex = selectedIndex
-                val target = measuredWidth * (selectedIndex + 0.5f) / tabs.size
+                val target = tabCenterX(measuredWidth, tabs.size, selectedIndex, rtl)
                 if (!ballInitialized) {
-                    ballCenter.snapTo(target)
+                    ballX = target
                     ballInitialized = true
+                } else if (reduceEffects) {
+                    ballX = target
                 } else {
-                    ballCenter.animateTo(target, spring(dampingRatio = 0.72f, stiffness = 460f))
+                    animate(
+                        initialValue = ballX,
+                        targetValue = target,
+                        animationSpec = spring(dampingRatio = 0.72f, stiffness = 460f),
+                    ) { value, _ -> ballX = value }
                 }
-            }
-        }
-        LaunchedEffect(settleBall) {
-            if (settleBall && measuredWidth > 0f) {
-                val target = measuredWidth * (nearestIndex + 0.5f) / tabs.size
-                ballCenter.snapTo(ballReleaseX)
-                if (reduceEffects) ballCenter.snapTo(target)
-                else ballCenter.animateTo(target, spring(dampingRatio = 0.72f, stiffness = 460f))
-                settleBall = false
             }
         }
 
@@ -188,54 +202,39 @@ fun GlassDock(
                         this@drawWithContent.drawContent()
                     }
                     drawLayer(dockLayer)
-                }
-                .clip(shape)
-                .liquidGlassBarBackground(
-                    backdrop = backdrop,
-                    renderer = glassRenderer,
-                    palette = palette,
-                    dark = dark,
-                    reduceEffects = reduceEffects,
-                    highContrast = highContrast,
-                    clear = true,
-                    radiusPx = with(density) { 32.dp.toPx() },
-                    quality = quality,
-                )
-                .border(border.width, border.brush, shape),
+                },
         ) {
-            if (!dragging) {
-                Box(
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(shape)
+                    .liquidGlassBarBackground(
+                        backdrop = backdrop,
+                        renderer = glassRenderer,
+                        palette = palette,
+                        dark = dark,
+                        reduceEffects = reduceEffects,
+                        highContrast = highContrast,
+                        clear = true,
+                        radiusPx = with(density) { 32.dp.toPx() },
+                        quality = quality,
+                    )
+                    .border(border.width, border.brush, shape),
+            )
+            if (!dragging && ballInitialized) {
+                RestingBall(
+                    dark = dark,
                     modifier = Modifier
                         .offset {
                             IntOffset(
-                                x = (ballCenter.value - restingBallPx / 2f).roundToInt(),
-                                y = ((capsuleHeightPx - restingBallPx) / 2f).roundToInt(),
+                                x = (ballX - restingBallPx / 2f).roundToInt(),
+                                y = 0,
                             )
                         }
-                        .size(restingBallSize)
-                        .clip(CircleShape)
-                        .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = if (dark) 0.18f else 0.55f),
-                                    MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.10f else 0.08f),
-                                    Color.Transparent,
-                                ),
-                            ),
-                            shape = CircleShape,
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = if (dark) {
-                                Color.White.copy(alpha = 0.32f)
-                            } else {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
-                            },
-                            shape = CircleShape,
-                        ),
+                        .size(restingBallSize),
                 )
             }
-            Row(modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+            Row(modifier = Modifier.fillMaxSize()) {
                 tabs.forEachIndexed { index, tab ->
                     val active = index == nearestIndex
                     Column(
@@ -280,30 +279,32 @@ fun GlassDock(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .pointerInput(tabs.size, widthPx, reduceEffects) {
+                    .pointerInput(tabs.size) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             val width = size.width.toFloat()
                             dragging = true
-                            nearestIndex = nearestTabIndex(width, tabs.size, down.position.x)
                             lensX = down.position.x.coerceIn(0f, width)
+                            nearestIndex = nearestTabIndex(width, tabs.size, lensX, rtl)
                             down.consume()
-                            var pressed = true
-                            while (pressed) {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                pressed = change.pressed
-                                if (pressed) {
+                            try {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes
+                                        .firstOrNull { it.id == down.id }
+                                        ?: break
                                     val x = change.position.x.coerceIn(0f, width)
                                     lensX = x
-                                    nearestIndex = nearestTabIndex(width, tabs.size, x)
+                                    nearestIndex = nearestTabIndex(width, tabs.size, x, rtl)
+                                    val pressed = change.pressed
                                     change.consume()
+                                    if (!pressed) break
                                 }
+                            } finally {
+                                dragging = false
                             }
-                            dragging = false
+                            ballX = lensX
                             onSelect(tabs[nearestIndex])
-                            ballReleaseX = lensX
-                            settleBall = true
                         }
                     },
             )
@@ -315,7 +316,6 @@ fun GlassDock(
                 enter = fadeIn(tween(90)),
                 exit = fadeOut(tween(90)),
             ) {
-                val lensLeftPx = lensX - lensSizePx / 2f
                 Box(
                     modifier = Modifier
                         .offset {
@@ -328,15 +328,17 @@ fun GlassDock(
                         .clip(CircleShape)
                         .drawWithContent {
                             val effect = lensRenderer.createEffect(lensSizePx.roundToInt(), dark)
+                            val lensLeftPx = lensX - lensSizePx / 2f
                             if (effect == null) {
                                 drawCircle(
-                                    color = Color.White.copy(alpha = 0.02f),
+                                    color = Color.White.copy(alpha = 0.20f),
                                     radius = size.minDimension / 2f,
+                                    style = Stroke(width = 2.dp.toPx()),
                                 )
                                 return@drawWithContent
                             }
                             lensLayer.record(IntSize(size.width.roundToInt(), size.height.roundToInt())) {
-                                translate(left = -lensLeftPx, top = -lensTopPx) {
+                                translate(left = -lensLeftPx, top = sampleTopPx) {
                                     drawLayer(dockLayer)
                                 }
                             }
@@ -347,6 +349,36 @@ fun GlassDock(
             }
         }
     }
+}
+
+@Composable
+private fun RestingBall(
+    dark: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = if (dark) 0.18f else 0.55f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.10f else 0.08f),
+                        Color.Transparent,
+                    ),
+                ),
+                shape = CircleShape,
+            )
+            .border(
+                width = 1.dp,
+                color = if (dark) {
+                    Color.White.copy(alpha = 0.32f)
+                } else {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
+                },
+                shape = CircleShape,
+            ),
+    )
 }
 
 /** Builds the chromatic lens effect. Returns null below API 33. */
