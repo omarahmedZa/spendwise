@@ -21,9 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.data.backup.RestoreRestartState
+import com.myexpenseslite.data.maintenance.CategoryHierarchyRepair
 import com.myexpenseslite.data.preferences.LauncherIconManager
 import com.myexpenseslite.data.preferences.ThemePreferencesRepository
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
@@ -33,6 +35,8 @@ import com.myexpenseslite.ui.navigation.AppNavGraph
 import com.myexpenseslite.ui.theme.SpendwiseTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -47,6 +51,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var launcherIconManager: LauncherIconManager
+
+    @Inject
+    lateinit var categoryHierarchyRepair: CategoryHierarchyRepair
 
     /**
      * Theme restart: create a fresh task on the base activity (never an icon alias), reload the
@@ -83,6 +90,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         themePreferencesRepository.reload()
+        // One-time category tree repair. It is idempotent and safe to call on every launch.
+        lifecycleScope.launch(Dispatchers.IO) { categoryHierarchyRepair.repairIfNeeded() }
         enableEdgeToEdge()
         setContent {
             val themeSettings by themePreferencesRepository.settings.collectAsStateWithLifecycle()

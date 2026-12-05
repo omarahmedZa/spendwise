@@ -33,4 +33,8 @@ class CategoryRepositoryImpl @Inject constructor(
     override suspend fun delete(category: Category) {
         categoryDao.delete(category.toEntity())
     }
+
+    override suspend fun reassignReferences(fromId: Long, toId: Long) {
+        categoryDao.reassignReferences(fromId, toId)
+    }
 }

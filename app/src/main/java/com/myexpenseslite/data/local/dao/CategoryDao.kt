@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.myexpenseslite.data.local.entity.CategoryEntity
 import kotlinx.coroutines.flow.Flow
@@ -54,4 +55,24 @@ interface CategoryDao {
 
     @Delete
     suspend fun delete(category: CategoryEntity)
+
+    @Query("UPDATE transactions SET categoryId = :toId WHERE categoryId = :fromId")
+    suspend fun reassignTransactions(fromId: Long, toId: Long)
+
+    @Query("UPDATE budgets SET categoryId = :toId WHERE categoryId = :fromId")
+    suspend fun reassignBudgets(fromId: Long, toId: Long)
+
+    @Query("UPDATE budget_period_summaries SET categoryId = :toId WHERE categoryId = :fromId")
+    suspend fun reassignBudgetSummaries(fromId: Long, toId: Long)
+
+    @Query("UPDATE templates SET categoryId = :toId WHERE categoryId = :fromId")
+    suspend fun reassignTemplates(fromId: Long, toId: Long)
+
+    @Transaction
+    suspend fun reassignReferences(fromId: Long, toId: Long) {
+        reassignTransactions(fromId, toId)
+        reassignBudgets(fromId, toId)
+        reassignBudgetSummaries(fromId, toId)
+        reassignTemplates(fromId, toId)
+    }
 }

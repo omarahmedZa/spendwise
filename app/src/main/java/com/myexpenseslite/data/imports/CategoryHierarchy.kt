@@ -15,14 +15,15 @@ class CategoryHierarchy(
     private val byKey = mutableMapOf<Pair<Long?, String>, Category>()
     private var loaded = false
 
-    suspend fun ensure(raw: String): Long? {
-        val path = CategoryPath.parse(raw)
-        if (path.segments.isEmpty()) return null
+    suspend fun ensure(raw: String): Long? = ensureSegments(CategoryPath.parse(raw).segments)
+
+    suspend fun ensureSegments(segments: List<String>): Long? {
+        if (segments.isEmpty()) return null
         ensureLoaded()
 
         var parentId: Long? = null
         var current: Category? = null
-        for (segment in path.segments) {
+        for (segment in segments) {
             val key = parentId to segment.lowercase()
             val existing = byKey[key]
             if (existing != null) {
