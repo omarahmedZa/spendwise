@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,16 +95,17 @@ fun CategoryIconPickerDialog(
 ) {
     var query by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf<String?>(null) }
-
-    val filtered = remember(query, selectedGroup) {
-        val normalized = query.trim().lowercase()
-        CategoryIcons.options.filter { option ->
-            (selectedGroup == null || option.group == selectedGroup) &&
-                (normalized.isEmpty() ||
-                    option.label.lowercase().contains(normalized) ||
-                    option.group.lowercase().contains(normalized) ||
-                    option.icon.contains(normalized))
-        }
+    val context = LocalContext.current
+    val library = remember { EmojiCatalog.load(context) }
+    val common = remember {
+        CategoryIcons.options.map { EmojiEntry(it.icon, it.label, "Common") }
+    }
+    val all = remember(library) { common + library }
+    val groups = remember(library) {
+        listOf("Common") + library.map { it.group }.distinct().filter { it.isNotBlank() }.sorted()
+    }
+    val filtered = remember(query, selectedGroup, all) {
+        EmojiCatalog.filter(all, query, selectedGroup)
     }
 
     Dialog(
@@ -144,7 +146,7 @@ fun CategoryIconPickerDialog(
                         onClick = { selectedGroup = null },
                         text = { Text("All") },
                     )
-                    CategoryIcons.groups.forEach { group ->
+                    groups.forEach { group ->
                         Tab(
                             selected = selectedGroup == group,
                             onClick = { selectedGroup = group },
@@ -164,13 +166,13 @@ fun CategoryIconPickerDialog(
                             }
                         }
                     }
-                    items(filtered, key = { it.icon }) { option ->
+                    items(filtered, key = { it.emoji }) { option ->
                         IconTile(
-                            icon = option.icon,
-                            label = option.label,
-                            selected = selectedIcon == option.icon,
+                            icon = option.emoji,
+                            label = option.name,
+                            selected = selectedIcon == option.emoji,
                         ) {
-                            onIconSelected(option.icon)
+                            onIconSelected(option.emoji)
                             onDismiss()
                         }
                     }
