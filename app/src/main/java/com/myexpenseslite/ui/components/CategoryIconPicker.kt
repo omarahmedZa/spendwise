@@ -1,6 +1,5 @@
 package com.myexpenseslite.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,16 +50,7 @@ fun CategoryIconPickerDialog(
     var selectedGroup by remember { mutableStateOf<String?>(null) }
 
     val filtered = remember(query, selectedGroup) {
-        val normalized = query.trim().lowercase()
-        CategorySymbols.all.filter { symbol ->
-            (selectedGroup == null || symbol.group == selectedGroup) &&
-                (
-                    normalized.isEmpty() ||
-                        symbol.label.lowercase().contains(normalized) ||
-                        symbol.group.lowercase().contains(normalized) ||
-                        symbol.key.lowercase().contains(normalized)
-                    )
-        }
+        CategorySymbols.filter(query, selectedGroup)
     }
 
     Dialog(
@@ -114,7 +106,7 @@ fun CategoryIconPickerDialog(
                     columns = GridCells.Fixed(3),
                     modifier = Modifier.fillMaxSize().padding(8.dp),
                 ) {
-                    if (query.isBlank()) {
+                    if (query.isBlank() && selectedGroup == null) {
                         item(key = "none") {
                             SymbolTile(
                                 symbol = null,
@@ -152,7 +144,11 @@ private fun SymbolTile(
     Column(
         modifier = Modifier
             .padding(6.dp)
-            .clickable(onClick = onClick)
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.RadioButton,
+            )
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),

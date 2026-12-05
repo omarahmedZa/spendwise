@@ -19,8 +19,8 @@ class CategoriesContentTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val food = Category(id = 1L, name = "Food", icon = "🍔")
-    private val groceries = Category(id = 2L, name = "Groceries", parentId = 1L, icon = "🛒")
+    private val food = Category(id = 1L, name = "Food", icon = "Restaurant")
+    private val groceries = Category(id = 2L, name = "Groceries", parentId = 1L, icon = "ShoppingCart")
 
     @Test
     fun childCategoriesStayHiddenUntilTheParentIsExpanded() {

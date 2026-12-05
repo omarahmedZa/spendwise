@@ -150,8 +150,11 @@ class CategoriesViewModel @Inject constructor(
         viewModelScope.launch { categoryRepository.delete(category) }
     }
 
-    private fun CategoriesUiState.validated(): CategoriesUiState =
-        copy(canSave = nameInput.trim().isNotEmpty() && parentId != editingCategoryId)
+    private fun CategoriesUiState.validated(): CategoriesUiState {
+        val nameMissing = nameInput.trim().isEmpty()
+        val parentIsSelf = parentId != null && parentId == editingCategoryId
+        return copy(canSave = !nameMissing && !parentIsSelf)
+    }
 
     private fun CategoriesUiState.withValidationErrors(): CategoriesUiState {
         val nameError = if (nameInput.trim().isEmpty()) "Name is required" else null

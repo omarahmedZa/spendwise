@@ -51,25 +51,26 @@ class CategoriesViewModelTest {
         advanceUntilIdle()
 
         vm.onNameChange("Food")
-        vm.onIconChange("🍔")
+        vm.onIconChange("Restaurant")
+        assertTrue("Add must be enabled for a new top-level category", vm.uiState.value.canSave)
         vm.onSave()
         advanceUntilIdle()
 
         assertEquals(1, repo.categories.size)
-        assertEquals("🍔", repo.categories.single().icon)
+        assertEquals("Restaurant", repo.categories.single().icon)
         assertNull(vm.uiState.value.iconInput)
     }
 
     @Test
     fun `startEdit loads icon and save can clear it`() = runTest(dispatcher) {
         val repo = FakeCategoryRepository(
-            initialCategories = listOf(Category(id = 1L, name = "Food", icon = "🍔"))
+            initialCategories = listOf(Category(id = 1L, name = "Food", icon = "Restaurant"))
         )
         val vm = buildViewModel(repo)
         advanceUntilIdle()
 
         vm.startEdit(repo.categories.single())
-        assertEquals("🍔", vm.uiState.value.iconInput)
+        assertEquals("Restaurant", vm.uiState.value.iconInput)
 
         vm.onIconChange(null)
         vm.onSave()

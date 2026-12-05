@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Category
 import com.myexpenseslite.domain.repository.CategoryRepository
+import com.myexpenseslite.ui.components.CategorySymbols
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -46,13 +47,16 @@ class CategorySymbolMigrationTest {
     }
 
     @Test
-    fun `migrates emoji, keeps known keys, and fills null icons`() = runTest {
+    fun `migrates emoji, keeps known keys, canonicalizes and fills null icons`() = runTest {
         val repo = SymbolCategoryRepository(
             listOf(
                 Category(id = 1, name = "Food", icon = "🍔"),
                 Category(id = 2, name = "Housing", icon = "Home"),
                 Category(id = 3, name = "Pizza", icon = "🍕"),
                 Category(id = 4, name = "Transport", icon = null),
+                Category(id = 5, name = "Coffee", icon = "localcafe"),
+                Category(id = 6, name = "Snacks", icon = "🍿"),
+                Category(id = 7, name = "Dining", icon = "🍽️"),
             ),
         )
         val migration = CategorySymbolMigration(repo, preferences)
@@ -62,9 +66,12 @@ class CategorySymbolMigrationTest {
         val byId = repo.categories.associateBy { it.id }
         assertEquals("Restaurant", byId[1]?.icon)
         assertEquals("Home", byId[2]?.icon)
-        assertEquals("Label", byId[3]?.icon)
+        assertEquals("LocalPizza", byId[3]?.icon)
         assertEquals("DirectionsCar", byId[4]?.icon)
-        assertEquals(3, preferences.categorySymbolVersion)
+        assertEquals("LocalCafe", byId[5]?.icon)
+        assertEquals("Label", byId[6]?.icon)
+        assertEquals("Restaurant", byId[7]?.icon)
+        assertEquals(4, preferences.categorySymbolVersion)
     }
 
     @Test
@@ -78,5 +85,21 @@ class CategorySymbolMigrationTest {
 
         assertEquals(snapshot, repo.categories)
         assertTrue(snapshot.single().icon == "Restaurant")
+    }
+
+    @Test
+    fun `all legacy emoji targets resolve to real symbols`() {
+        val unresolved = CategorySymbolMigration.legacyEmoji.filterValues {
+            !CategorySymbols.contains(it)
+        }
+        assertTrue("unresolved legacy targets: $unresolved", unresolved.isEmpty())
+    }
+
+    @Test
+    fun `every default category icon resolves to a real symbol`() {
+        val unresolved = Category.defaultIconsByName.filterValues {
+            !CategorySymbols.contains(it)
+        }
+        assertTrue("unresolved defaults: $unresolved", unresolved.isEmpty())
     }
 }

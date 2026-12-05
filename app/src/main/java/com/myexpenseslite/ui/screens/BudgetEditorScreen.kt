@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -34,10 +35,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.myexpenseslite.ui.components.CategorySymbols
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.domain.model.BudgetPeriodType
 import com.myexpenseslite.domain.model.RolloverMode
@@ -98,7 +101,7 @@ fun BudgetEditorContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
@@ -129,6 +132,7 @@ fun BudgetEditorContent(
             onSelect = onCategorySelect,
             isError = state.categoryError != null,
             supportingText = state.categoryError,
+            optionIcon = { id -> state.categories.firstOrNull { it.id == id }?.icon },
         )
 
         EnumSelector(
@@ -192,9 +196,11 @@ private fun <T> EnumSelector(
     onSelect: (T) -> Unit,
     isError: Boolean = false,
     supportingText: String? = null,
+    optionIcon: ((T) -> String?)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selectedName = options.firstOrNull { it.first == selectedId }?.second ?: ""
+    val selectedIcon = if (optionIcon != null && selectedId != null) optionIcon(selectedId) else null
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -205,6 +211,15 @@ private fun <T> EnumSelector(
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
+            leadingIcon = selectedIcon?.let { key ->
+                {
+                    Icon(
+                        imageVector = CategorySymbols.iconFor(key),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -217,8 +232,18 @@ private fun <T> EnumSelector(
             onDismissRequest = { expanded = false },
         ) {
             options.forEach { (id, name) ->
+                val iconKey = optionIcon?.invoke(id)
                 DropdownMenuItem(
                     text = { Text(name) },
+                    leadingIcon = iconKey?.let { key ->
+                        {
+                            Icon(
+                                imageVector = CategorySymbols.iconFor(key),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    },
                     onClick = {
                         onSelect(id)
                         expanded = false

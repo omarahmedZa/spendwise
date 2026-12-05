@@ -650,6 +650,7 @@ fun TransactionsSummaryContent(
                 if (parent != null) "$parent > ${c.name}" else c.name
             }
         } ?: "All categories"
+        val selectedCategoryIcon = filterCategoryId?.let { categoriesById[it]?.icon }
         AlertDialog(
             onDismissRequest = { showFilterDialog = false },
             confirmButton = {
@@ -678,6 +679,15 @@ fun TransactionsSummaryContent(
                             onValueChange = {},
                             readOnly = true,
                             label = { Text("Category") },
+                            leadingIcon = selectedCategoryIcon?.let { key ->
+                                {
+                                    Icon(
+                                        imageVector = CategorySymbols.iconFor(key),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
                             modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
                         )
@@ -694,6 +704,13 @@ fun TransactionsSummaryContent(
                                 val label = if (parent != null) "$parent > ${category.name}" else category.name
                                 DropdownMenuItem(
                                     text = { Text(label) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = CategorySymbols.iconFor(category.icon),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
                                     onClick = { filterCategoryId = category.id; categoryExpanded = false },
                                 )
                             }

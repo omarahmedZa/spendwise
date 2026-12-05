@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import com.myexpenseslite.ui.components.CategorySymbols
 import com.myexpenseslite.ui.components.GlassCard
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -258,6 +260,7 @@ private fun TemplateFormDialog(
 ) {
     val accountsById = state.accounts.associateBy { it.id }
     val categoriesById = state.categories.associateBy { it.id }
+    val selectedCategoryIcon = state.selectedCategoryId?.let { categoriesById[it]?.icon }
     var typeExpanded by remember { mutableStateOf(false) }
     var accountExpanded by remember { mutableStateOf(false) }
     var categoryExpanded by remember { mutableStateOf(false) }
@@ -328,6 +331,15 @@ private fun TemplateFormDialog(
                             readOnly = true,
                             label = { Text("Category") },
                             isError = state.categoryError != null,
+                            leadingIcon = selectedCategoryIcon?.let { key ->
+                                {
+                                    Icon(
+                                        imageVector = CategorySymbols.iconFor(key),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoryExpanded) },
                             modifier = Modifier.menuAnchor().fillMaxWidth(),
                         )
@@ -337,7 +349,17 @@ private fun TemplateFormDialog(
                                     append(category.name)
                                     if (category.isArchived) append(" (Archived)")
                                 }
-                                DropdownMenuItem(text = { Text(label) }, onClick = { onCategoryChange(category.id); categoryExpanded = false })
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = CategorySymbols.iconFor(category.icon),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
+                                    onClick = { onCategoryChange(category.id); categoryExpanded = false },
+                                )
                             }
                         }
                     }

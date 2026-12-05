@@ -1,5 +1,7 @@
 package com.myexpenseslite.domain.model
 
+import androidx.annotation.VisibleForTesting
+
 data class Category(
     val id: Long = 0L,
     val name: String,
@@ -10,7 +12,8 @@ data class Category(
     fun displayName(): String = name
 
     companion object {
-        private val DEFAULT_ICONS_BY_NAME: Map<String, String> = mapOf(
+        @VisibleForTesting
+        internal val defaultIconsByName: Map<String, String> = mapOf(
             "food" to "Restaurant",
             "groceries" to "ShoppingCart",
             "transport" to "DirectionsCar",
@@ -62,9 +65,68 @@ data class Category(
             "loan/mortgage" to "AccountBalance",
             "leisures" to "SportsEsports",
             "other income" to "Savings",
+            "home" to "Home",
+            "house" to "Home",
+            "mortgage" to "AccountBalance",
+            "loan" to "AccountBalance",
+            "internet" to "Wifi",
+            "wifi" to "Wifi",
+            "insurance" to "Shield",
+            "pharmacy" to "LocalPharmacy",
+            "gym" to "FitnessCenter",
+            "fitness" to "FitnessCenter",
+            "clothes" to "Checkroom",
+            "clothing" to "Checkroom",
+            "electronics" to "Devices",
+            "furniture" to "Chair",
+            "repairs" to "Handyman",
+            "cleaning" to "CleaningServices",
+            "parking" to "LocalParking",
+            "subscriptions" to "Subscriptions",
+            "subscription" to "Subscriptions",
+            "streaming" to "LiveTv",
+            "tuition" to "School",
+            "school" to "School",
+            "college" to "School",
+            "books" to "MenuBook",
+            "music" to "MusicNote",
+            "movies" to "Movie",
+            "vacation" to "BeachAccess",
+            "hotel" to "Hotel",
+            "taxi" to "LocalTaxi",
+            "train" to "Train",
+            "subway" to "Train",
+            "bike" to "DirectionsBike",
+            "childcare" to "ChildCare",
+            "baby" to "ChildCare",
+            "kids" to "ChildCare",
+            "toys" to "Toys",
+            "charity" to "VolunteerActivism",
+            "taxes" to "ReceiptLong",
+            "fees" to "ReceiptLong",
+            "interest" to "TrendingUp",
+            "investment" to "TrendingUp",
+            "dividends" to "TrendingUp",
+            "bonus" to "Savings",
+            "refund" to "Savings",
+            "pension" to "Savings",
+            "rental income" to "Savings",
+            "pizza" to "LocalPizza",
+            "bakery" to "BakeryDining",
+            "dinner" to "DinnerDining",
+            "lunch" to "LunchDining",
+            "bar" to "LocalBar",
+            "alcohol" to "WineBar",
+            "mall" to "LocalMall",
+            "store" to "Store",
+            "laundry" to "LocalLaundryService",
+            "garden" to "Yard",
+            "flowers" to "LocalFlorist",
+            "dentist" to "MedicalServices",
+            "tickets" to "ConfirmationNumber",
             "savings" to "Savings",
         )
 
-        fun defaultIconFor(name: String): String? = DEFAULT_ICONS_BY_NAME[name.trim().lowercase()]
+        fun defaultIconFor(name: String): String? = defaultIconsByName[name.trim().lowercase()]
     }
 }

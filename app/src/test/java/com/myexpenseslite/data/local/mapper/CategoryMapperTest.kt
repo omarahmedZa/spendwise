@@ -10,10 +10,10 @@ class CategoryMapperTest {
 
     @Test
     fun `maps icon between entity and domain`() {
-        val entity = CategoryEntity(id = 1L, name = "Food", parentId = null, isArchived = false, icon = "🍔")
+        val entity = CategoryEntity(id = 1L, name = "Food", parentId = null, isArchived = false, icon = "Restaurant")
         val domain = entity.toDomain()
 
-        assertEquals("🍔", domain.icon)
+        assertEquals("Restaurant", domain.icon)
         assertEquals(entity, domain.toEntity())
     }
 

@@ -135,6 +135,10 @@ class RestoreBackupViewModel @Inject constructor(
                     userPreferencesRepository.setOnboardingCompleted(
                         userPreferencesRepository.getCurrencyCode(),
                     )
+                    // The restored database may contain emoji icons or a flat category tree.
+                    // Invalidate the one-time repairs so the next launch fixes them again.
+                    userPreferencesRepository.categorySymbolVersion = 0
+                    userPreferencesRepository.categoryRepairVersion = 0
                     RestoreRestartState.markRestartRequired()
                     _uiState.update {
                         it.copy(

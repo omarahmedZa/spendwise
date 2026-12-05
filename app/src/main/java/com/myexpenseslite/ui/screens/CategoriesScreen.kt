@@ -403,6 +403,13 @@ private fun CategoryEditorDialog(
                             .forEach { category ->
                                 DropdownMenuItem(
                                     text = { Text(parentLabels[category.id] ?: category.name) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = CategorySymbols.iconFor(category.icon),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
                                     onClick = { onParentChange(category.id); parentExpanded = false },
                                 )
                             }
@@ -414,12 +421,20 @@ private fun CategoryEditorDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Box(modifier = Modifier.width(40.dp), contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = CategorySymbols.iconFor(state.iconInput),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.size(24.dp),
-                        )
+                        if (state.iconInput == null) {
+                            Text(
+                                text = "—",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = CategorySymbols.iconFor(state.iconInput),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
                     }
                     OutlinedButton(onClick = { showIconPicker = true }) { Text("Symbol") }
                     if (state.iconInput != null) {

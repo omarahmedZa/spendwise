@@ -1,17 +1,15 @@
 package com.myexpenseslite.ui.components
 
 import androidx.compose.material.icons.Icons
-
 import androidx.compose.material.icons.filled.*
-
 import androidx.compose.ui.graphics.vector.ImageVector
-
 
 data class CategorySymbol(val key: String, val label: String, val group: String)
 
 /**
- * Material Symbols bundled with material-icons-extended. Names are stored as category
- * icon keys; ImageVectors are built lazily by [iconFor] as tiles become visible.
+ * Material Symbols bundled with material-icons-core and material-icons-extended. Names are
+ * stored as category icon keys; ImageVectors are built lazily by [iconFor] as tiles become
+ * visible.
  */
 object CategorySymbols {
     val all: List<CategorySymbol> = listOf(
@@ -27,41 +25,45 @@ object CategorySymbols {
         CategorySymbol("AccessibleForward", "Accessible Forward", "Other"),
         CategorySymbol("AccountBalance", "Account Balance", "Common"),
         CategorySymbol("AccountBalanceWallet", "Account Balance Wallet", "Finance"),
-        CategorySymbol("AccountTree", "Account Tree", "Other"),
+        CategorySymbol("AccountBox", "Account Box", "Finance"),
+        CategorySymbol("AccountCircle", "Account Circle", "Common"),
+        CategorySymbol("AccountTree", "Account Tree", "Finance"),
         CategorySymbol("AdUnits", "Ad Units", "Other"),
         CategorySymbol("Adb", "Adb", "Other"),
-        CategorySymbol("AddAPhoto", "Add A Photo", "Symbols"),
+        CategorySymbol("Add", "Add", "Common"),
+        CategorySymbol("AddAPhoto", "Add A Photo", "Media & Art"),
         CategorySymbol("AddAlarm", "Add Alarm", "Symbols"),
         CategorySymbol("AddAlert", "Add Alert", "Symbols"),
         CategorySymbol("AddBox", "Add Box", "Symbols"),
-        CategorySymbol("AddBusiness", "Add Business", "Transport"),
-        CategorySymbol("AddCard", "Add Card", "Transport"),
+        CategorySymbol("AddBusiness", "Add Business", "Work & Devices"),
+        CategorySymbol("AddCard", "Add Card", "Finance"),
         CategorySymbol("AddChart", "Add Chart", "Finance"),
+        CategorySymbol("AddCircle", "Add Circle", "Symbols"),
         CategorySymbol("AddCircleOutline", "Add Circle Outline", "Symbols"),
-        CategorySymbol("AddComment", "Add Comment", "Symbols"),
+        CategorySymbol("AddComment", "Add Comment", "Communication"),
         CategorySymbol("AddHome", "Add Home", "Home"),
         CategorySymbol("AddHomeWork", "Add Home Work", "Home"),
-        CategorySymbol("AddIcCall", "Add Ic Call", "Symbols"),
+        CategorySymbol("AddIcCall", "Add Ic Call", "Communication"),
         CategorySymbol("AddLink", "Add Link", "Symbols"),
         CategorySymbol("AddLocation", "Add Location", "Symbols"),
         CategorySymbol("AddLocationAlt", "Add Location Alt", "Symbols"),
         CategorySymbol("AddModerator", "Add Moderator", "Symbols"),
-        CategorySymbol("AddPhotoAlternate", "Add Photo Alternate", "Symbols"),
+        CategorySymbol("AddPhotoAlternate", "Add Photo Alternate", "Communication"),
         CategorySymbol("AddReaction", "Add Reaction", "Symbols"),
         CategorySymbol("AddRoad", "Add Road", "Symbols"),
-        CategorySymbol("AddShoppingCart", "Add Shopping Cart", "Transport"),
+        CategorySymbol("AddShoppingCart", "Add Shopping Cart", "Shopping"),
         CategorySymbol("AddTask", "Add Task", "Symbols"),
         CategorySymbol("AddToDrive", "Add To Drive", "Symbols"),
         CategorySymbol("AddToHomeScreen", "Add To Home Screen", "Home"),
         CategorySymbol("AddToPhotos", "Add To Photos", "Symbols"),
         CategorySymbol("AddToQueue", "Add To Queue", "Symbols"),
-        CategorySymbol("Addchart", "Addchart", "Finance"),
+        CategorySymbol("Addchart", "Addchart", "Other"),
         CategorySymbol("AdfScanner", "Adf Scanner", "Other"),
         CategorySymbol("Adjust", "Adjust", "Other"),
-        CategorySymbol("AdminPanelSettings", "Admin Panel Settings", "Symbols"),
+        CategorySymbol("AdminPanelSettings", "Admin Panel Settings", "Security"),
         CategorySymbol("AdsClick", "Ads Click", "Other"),
-        CategorySymbol("Agriculture", "Agriculture", "Other"),
-        CategorySymbol("Air", "Air", "Other"),
+        CategorySymbol("Agriculture", "Agriculture", "Work & Devices"),
+        CategorySymbol("Air", "Air", "Nature & Weather"),
         CategorySymbol("AirlineSeatFlat", "Airline Seat Flat", "Other"),
         CategorySymbol("AirlineSeatFlatAngled", "Airline Seat Flat Angled", "Other"),
         CategorySymbol("AirlineSeatIndividualSuite", "Airline Seat Individual Suite", "Other"),
@@ -81,37 +83,38 @@ object CategorySymbols {
         CategorySymbol("AlarmAdd", "Alarm Add", "Symbols"),
         CategorySymbol("AlarmOff", "Alarm Off", "Other"),
         CategorySymbol("AlarmOn", "Alarm On", "Other"),
-        CategorySymbol("Album", "Album", "Other"),
+        CategorySymbol("Album", "Album", "Media & Art"),
         CategorySymbol("AlignHorizontalCenter", "Align Horizontal Center", "Other"),
         CategorySymbol("AlignHorizontalLeft", "Align Horizontal Left", "Other"),
         CategorySymbol("AlignHorizontalRight", "Align Horizontal Right", "Other"),
         CategorySymbol("AlignVerticalBottom", "Align Vertical Bottom", "Other"),
         CategorySymbol("AlignVerticalCenter", "Align Vertical Center", "Other"),
         CategorySymbol("AlignVerticalTop", "Align Vertical Top", "Other"),
-        CategorySymbol("AllInbox", "All Inbox", "Other"),
+        CategorySymbol("AllInbox", "All Inbox", "Communication"),
         CategorySymbol("AllInclusive", "All Inclusive", "Other"),
         CategorySymbol("AllOut", "All Out", "Other"),
         CategorySymbol("AltRoute", "Alt Route", "Other"),
-        CategorySymbol("AlternateEmail", "Alternate Email", "Other"),
+        CategorySymbol("AlternateEmail", "Alternate Email", "Communication"),
         CategorySymbol("AmpStories", "Amp Stories", "Other"),
-        CategorySymbol("Analytics", "Analytics", "Other"),
+        CategorySymbol("Analytics", "Analytics", "Finance"),
         CategorySymbol("Anchor", "Anchor", "Other"),
         CategorySymbol("Android", "Android", "Other"),
-        CategorySymbol("Animation", "Animation", "Other"),
+        CategorySymbol("Animation", "Animation", "Media & Art"),
         CategorySymbol("Announcement", "Announcement", "Other"),
         CategorySymbol("Aod", "Aod", "Other"),
         CategorySymbol("Apartment", "Apartment", "Home"),
         CategorySymbol("Api", "Api", "Other"),
-        CategorySymbol("AppBlocking", "App Blocking", "Symbols"),
+        CategorySymbol("AppBlocking", "App Blocking", "Other"),
         CategorySymbol("AppRegistration", "App Registration", "Other"),
-        CategorySymbol("AppSettingsAlt", "App Settings Alt", "Symbols"),
+        CategorySymbol("AppSettingsAlt", "App Settings Alt", "Tools"),
         CategorySymbol("AppShortcut", "App Shortcut", "Other"),
         CategorySymbol("Approval", "Approval", "Other"),
         CategorySymbol("Apps", "Apps", "Other"),
         CategorySymbol("AppsOutage", "Apps Outage", "Other"),
-        CategorySymbol("Architecture", "Architecture", "Other"),
+        CategorySymbol("Architecture", "Architecture", "Work & Devices"),
         CategorySymbol("Archive", "Archive", "Other"),
         CategorySymbol("AreaChart", "Area Chart", "Finance"),
+        CategorySymbol("ArrowBack", "Arrow Back", "Common"),
         CategorySymbol("ArrowBackIos", "Arrow Back Ios", "Symbols"),
         CategorySymbol("ArrowBackIosNew", "Arrow Back Ios New", "Symbols"),
         CategorySymbol("ArrowCircleDown", "Arrow Circle Down", "Symbols"),
@@ -119,58 +122,60 @@ object CategorySymbols {
         CategorySymbol("ArrowCircleRight", "Arrow Circle Right", "Symbols"),
         CategorySymbol("ArrowCircleUp", "Arrow Circle Up", "Symbols"),
         CategorySymbol("ArrowDownward", "Arrow Downward", "Symbols"),
-        CategorySymbol("ArrowDropDownCircle", "Arrow Drop Down Circle", "Symbols"),
-        CategorySymbol("ArrowDropUp", "Arrow Drop Up", "Symbols"),
+        CategorySymbol("ArrowDropDown", "Arrow Drop Down", "Nature & Weather"),
+        CategorySymbol("ArrowDropDownCircle", "Arrow Drop Down Circle", "Nature & Weather"),
+        CategorySymbol("ArrowDropUp", "Arrow Drop Up", "Nature & Weather"),
+        CategorySymbol("ArrowForward", "Arrow Forward", "Common"),
         CategorySymbol("ArrowForwardIos", "Arrow Forward Ios", "Symbols"),
         CategorySymbol("ArrowLeft", "Arrow Left", "Symbols"),
         CategorySymbol("ArrowOutward", "Arrow Outward", "Symbols"),
         CategorySymbol("ArrowRight", "Arrow Right", "Symbols"),
         CategorySymbol("ArrowRightAlt", "Arrow Right Alt", "Symbols"),
         CategorySymbol("ArrowUpward", "Arrow Upward", "Symbols"),
-        CategorySymbol("ArtTrack", "Art Track", "Other"),
+        CategorySymbol("ArtTrack", "Art Track", "Media & Art"),
         CategorySymbol("Article", "Article", "Other"),
         CategorySymbol("AspectRatio", "Aspect Ratio", "Other"),
         CategorySymbol("Assessment", "Assessment", "Other"),
-        CategorySymbol("Assignment", "Assignment", "Other"),
-        CategorySymbol("AssignmentInd", "Assignment Ind", "Other"),
-        CategorySymbol("AssignmentLate", "Assignment Late", "Other"),
-        CategorySymbol("AssignmentReturn", "Assignment Return", "Other"),
-        CategorySymbol("AssignmentReturned", "Assignment Returned", "Other"),
-        CategorySymbol("AssignmentTurnedIn", "Assignment Turned In", "Other"),
+        CategorySymbol("Assignment", "Assignment", "Work & Devices"),
+        CategorySymbol("AssignmentInd", "Assignment Ind", "Work & Devices"),
+        CategorySymbol("AssignmentLate", "Assignment Late", "Work & Devices"),
+        CategorySymbol("AssignmentReturn", "Assignment Return", "Work & Devices"),
+        CategorySymbol("AssignmentReturned", "Assignment Returned", "Work & Devices"),
+        CategorySymbol("AssignmentTurnedIn", "Assignment Turned In", "Work & Devices"),
         CategorySymbol("AssistWalker", "Assist Walker", "Other"),
         CategorySymbol("Assistant", "Assistant", "Other"),
         CategorySymbol("AssistantDirection", "Assistant Direction", "Other"),
-        CategorySymbol("AssistantPhoto", "Assistant Photo", "Other"),
-        CategorySymbol("AssuredWorkload", "Assured Workload", "Work & Devices"),
-        CategorySymbol("Atm", "Atm", "Other"),
-        CategorySymbol("AttachEmail", "Attach Email", "Other"),
-        CategorySymbol("AttachFile", "Attach File", "Other"),
+        CategorySymbol("AssistantPhoto", "Assistant Photo", "Media & Art"),
+        CategorySymbol("AssuredWorkload", "Assured Workload", "Other"),
+        CategorySymbol("Atm", "Atm", "Finance"),
+        CategorySymbol("AttachEmail", "Attach Email", "Finance"),
+        CategorySymbol("AttachFile", "Attach File", "Finance"),
         CategorySymbol("AttachMoney", "Attach Money", "Finance"),
         CategorySymbol("Attachment", "Attachment", "Other"),
         CategorySymbol("Attractions", "Attractions", "Other"),
         CategorySymbol("Attribution", "Attribution", "Other"),
         CategorySymbol("AudioFile", "Audio File", "Other"),
-        CategorySymbol("Audiotrack", "Audiotrack", "Other"),
-        CategorySymbol("AutoAwesome", "Auto Awesome", "Other"),
-        CategorySymbol("AutoAwesomeMosaic", "Auto Awesome Mosaic", "Other"),
-        CategorySymbol("AutoAwesomeMotion", "Auto Awesome Motion", "Other"),
-        CategorySymbol("AutoDelete", "Auto Delete", "Symbols"),
-        CategorySymbol("AutoFixHigh", "Auto Fix High", "Other"),
-        CategorySymbol("AutoFixNormal", "Auto Fix Normal", "Other"),
-        CategorySymbol("AutoFixOff", "Auto Fix Off", "Other"),
-        CategorySymbol("AutoGraph", "Auto Graph", "Other"),
-        CategorySymbol("AutoMode", "Auto Mode", "Other"),
-        CategorySymbol("AutoStories", "Auto Stories", "Other"),
+        CategorySymbol("Audiotrack", "Audiotrack", "Media & Art"),
+        CategorySymbol("AutoAwesome", "Auto Awesome", "Tools"),
+        CategorySymbol("AutoAwesomeMosaic", "Auto Awesome Mosaic", "Tools"),
+        CategorySymbol("AutoAwesomeMotion", "Auto Awesome Motion", "Tools"),
+        CategorySymbol("AutoDelete", "Auto Delete", "Tools"),
+        CategorySymbol("AutoFixHigh", "Auto Fix High", "Tools"),
+        CategorySymbol("AutoFixNormal", "Auto Fix Normal", "Tools"),
+        CategorySymbol("AutoFixOff", "Auto Fix Off", "Tools"),
+        CategorySymbol("AutoGraph", "Auto Graph", "Tools"),
+        CategorySymbol("AutoMode", "Auto Mode", "Tools"),
+        CategorySymbol("AutoStories", "Auto Stories", "Tools"),
         CategorySymbol("AutofpsSelect", "Autofps Select", "Other"),
         CategorySymbol("Autorenew", "Autorenew", "Other"),
         CategorySymbol("AvTimer", "Av Timer", "Other"),
-        CategorySymbol("BabyChangingStation", "Baby Changing Station", "Other"),
+        CategorySymbol("BabyChangingStation", "Baby Changing Station", "Transport"),
         CategorySymbol("BackHand", "Back Hand", "Other"),
         CategorySymbol("Backpack", "Backpack", "Other"),
-        CategorySymbol("Backspace", "Backspace", "Health"),
+        CategorySymbol("Backspace", "Backspace", "Other"),
         CategorySymbol("Backup", "Backup", "Other"),
         CategorySymbol("BackupTable", "Backup Table", "Other"),
-        CategorySymbol("Badge", "Badge", "Other"),
+        CategorySymbol("Badge", "Badge", "Security"),
         CategorySymbol("BakeryDining", "Bakery Dining", "Food & Drink"),
         CategorySymbol("Balance", "Balance", "Finance"),
         CategorySymbol("Balcony", "Balcony", "Other"),
@@ -178,7 +183,7 @@ object CategorySymbols {
         CategorySymbol("BarChart", "Bar Chart", "Food & Drink"),
         CategorySymbol("BatchPrediction", "Batch Prediction", "Other"),
         CategorySymbol("Bathroom", "Bathroom", "Other"),
-        CategorySymbol("Bathtub", "Bathtub", "Other"),
+        CategorySymbol("Bathtub", "Bathtub", "Home"),
         CategorySymbol("Battery0Bar", "Battery0 Bar", "Food & Drink"),
         CategorySymbol("Battery1Bar", "Battery1 Bar", "Food & Drink"),
         CategorySymbol("Battery2Bar", "Battery2 Bar", "Food & Drink"),
@@ -194,27 +199,27 @@ object CategorySymbols {
         CategorySymbol("BatteryUnknown", "Battery Unknown", "Other"),
         CategorySymbol("BeachAccess", "Beach Access", "Leisure"),
         CategorySymbol("Bed", "Bed", "Home"),
-        CategorySymbol("BedroomBaby", "Bedroom Baby", "Home"),
-        CategorySymbol("BedroomChild", "Bedroom Child", "Home"),
-        CategorySymbol("BedroomParent", "Bedroom Parent", "Home"),
-        CategorySymbol("Bedtime", "Bedtime", "Home"),
-        CategorySymbol("BedtimeOff", "Bedtime Off", "Home"),
+        CategorySymbol("BedroomBaby", "Bedroom Baby", "People"),
+        CategorySymbol("BedroomChild", "Bedroom Child", "People"),
+        CategorySymbol("BedroomParent", "Bedroom Parent", "Other"),
+        CategorySymbol("Bedtime", "Bedtime", "Other"),
+        CategorySymbol("BedtimeOff", "Bedtime Off", "Other"),
         CategorySymbol("Beenhere", "Beenhere", "Other"),
         CategorySymbol("Bento", "Bento", "Other"),
         CategorySymbol("BikeScooter", "Bike Scooter", "Transport"),
-        CategorySymbol("Biotech", "Biotech", "Other"),
-        CategorySymbol("Blender", "Blender", "Other"),
+        CategorySymbol("Biotech", "Biotech", "Work & Devices"),
+        CategorySymbol("Blender", "Blender", "Home"),
         CategorySymbol("Blind", "Blind", "Other"),
         CategorySymbol("Blinds", "Blinds", "Other"),
-        CategorySymbol("BlindsClosed", "Blinds Closed", "Symbols"),
-        CategorySymbol("Block", "Block", "Symbols"),
+        CategorySymbol("BlindsClosed", "Blinds Closed", "Other"),
+        CategorySymbol("Block", "Block", "Other"),
         CategorySymbol("Bloodtype", "Bloodtype", "Other"),
         CategorySymbol("Bluetooth", "Bluetooth", "Other"),
         CategorySymbol("BluetoothAudio", "Bluetooth Audio", "Other"),
         CategorySymbol("BluetoothConnected", "Bluetooth Connected", "Other"),
         CategorySymbol("BluetoothDisabled", "Bluetooth Disabled", "Other"),
         CategorySymbol("BluetoothDrive", "Bluetooth Drive", "Other"),
-        CategorySymbol("BluetoothSearching", "Bluetooth Searching", "Symbols"),
+        CategorySymbol("BluetoothSearching", "Bluetooth Searching", "Other"),
         CategorySymbol("BlurCircular", "Blur Circular", "Other"),
         CategorySymbol("BlurLinear", "Blur Linear", "Other"),
         CategorySymbol("BlurOff", "Blur Off", "Other"),
@@ -222,16 +227,16 @@ object CategorySymbols {
         CategorySymbol("Bolt", "Bolt", "Common"),
         CategorySymbol("Book", "Book", "Leisure"),
         CategorySymbol("BookOnline", "Book Online", "Leisure"),
-        CategorySymbol("Bookmark", "Bookmark", "Leisure"),
-        CategorySymbol("BookmarkAdd", "Bookmark Add", "Leisure"),
-        CategorySymbol("BookmarkAdded", "Bookmark Added", "Leisure"),
-        CategorySymbol("BookmarkBorder", "Bookmark Border", "Leisure"),
-        CategorySymbol("BookmarkRemove", "Bookmark Remove", "Leisure"),
-        CategorySymbol("Bookmarks", "Bookmarks", "Leisure"),
+        CategorySymbol("Bookmark", "Bookmark", "Other"),
+        CategorySymbol("BookmarkAdd", "Bookmark Add", "Symbols"),
+        CategorySymbol("BookmarkAdded", "Bookmark Added", "Other"),
+        CategorySymbol("BookmarkBorder", "Bookmark Border", "Other"),
+        CategorySymbol("BookmarkRemove", "Bookmark Remove", "Symbols"),
+        CategorySymbol("Bookmarks", "Bookmarks", "Other"),
         CategorySymbol("BorderAll", "Border All", "Other"),
         CategorySymbol("BorderBottom", "Border Bottom", "Other"),
         CategorySymbol("BorderClear", "Border Clear", "Other"),
-        CategorySymbol("BorderColor", "Border Color", "Other"),
+        CategorySymbol("BorderColor", "Border Color", "Media & Art"),
         CategorySymbol("BorderHorizontal", "Border Horizontal", "Other"),
         CategorySymbol("BorderInner", "Border Inner", "Other"),
         CategorySymbol("BorderLeft", "Border Left", "Other"),
@@ -240,8 +245,8 @@ object CategorySymbols {
         CategorySymbol("BorderStyle", "Border Style", "Other"),
         CategorySymbol("BorderTop", "Border Top", "Other"),
         CategorySymbol("BorderVertical", "Border Vertical", "Other"),
-        CategorySymbol("Boy", "Boy", "Other"),
-        CategorySymbol("BrandingWatermark", "Branding Watermark", "Food & Drink"),
+        CategorySymbol("Boy", "Boy", "People"),
+        CategorySymbol("BrandingWatermark", "Branding Watermark", "Other"),
         CategorySymbol("BreakfastDining", "Breakfast Dining", "Food & Drink"),
         CategorySymbol("Brightness1", "Brightness1", "Other"),
         CategorySymbol("Brightness2", "Brightness2", "Other"),
@@ -250,65 +255,67 @@ object CategorySymbols {
         CategorySymbol("Brightness5", "Brightness5", "Other"),
         CategorySymbol("Brightness6", "Brightness6", "Other"),
         CategorySymbol("Brightness7", "Brightness7", "Other"),
-        CategorySymbol("BrightnessAuto", "Brightness Auto", "Other"),
+        CategorySymbol("BrightnessAuto", "Brightness Auto", "Tools"),
         CategorySymbol("BrightnessHigh", "Brightness High", "Other"),
         CategorySymbol("BrightnessLow", "Brightness Low", "Other"),
         CategorySymbol("BrightnessMedium", "Brightness Medium", "Other"),
         CategorySymbol("BroadcastOnHome", "Broadcast On Home", "Home"),
-        CategorySymbol("BroadcastOnPersonal", "Broadcast On Personal", "People"),
+        CategorySymbol("BroadcastOnPersonal", "Broadcast On Personal", "Other"),
         CategorySymbol("BrokenImage", "Broken Image", "Other"),
         CategorySymbol("BrowseGallery", "Browse Gallery", "Other"),
         CategorySymbol("BrowserNotSupported", "Browser Not Supported", "Other"),
         CategorySymbol("BrowserUpdated", "Browser Updated", "Other"),
         CategorySymbol("BrunchDining", "Brunch Dining", "Food & Drink"),
-        CategorySymbol("Brush", "Brush", "Other"),
+        CategorySymbol("Brush", "Brush", "Media & Art"),
         CategorySymbol("BubbleChart", "Bubble Chart", "Finance"),
-        CategorySymbol("BugReport", "Bug Report", "Other"),
-        CategorySymbol("BuildCircle", "Build Circle", "Other"),
+        CategorySymbol("BugReport", "Bug Report", "Nature & Weather"),
+        CategorySymbol("Build", "Build", "Common"),
+        CategorySymbol("BuildCircle", "Build Circle", "Tools"),
         CategorySymbol("Bungalow", "Bungalow", "Other"),
         CategorySymbol("BurstMode", "Burst Mode", "Other"),
         CategorySymbol("BusAlert", "Bus Alert", "Transport"),
-        CategorySymbol("Business", "Business", "Transport"),
-        CategorySymbol("BusinessCenter", "Business Center", "Transport"),
+        CategorySymbol("Business", "Business", "Work & Devices"),
+        CategorySymbol("BusinessCenter", "Business Center", "Work & Devices"),
         CategorySymbol("Cabin", "Cabin", "Other"),
         CategorySymbol("Cable", "Cable", "Other"),
         CategorySymbol("Cached", "Cached", "Other"),
         CategorySymbol("Cake", "Cake", "Food & Drink"),
-        CategorySymbol("Calculate", "Calculate", "Other"),
+        CategorySymbol("Calculate", "Calculate", "Finance"),
         CategorySymbol("CalendarMonth", "Calendar Month", "Other"),
         CategorySymbol("CalendarToday", "Calendar Today", "Other"),
         CategorySymbol("CalendarViewDay", "Calendar View Day", "Other"),
         CategorySymbol("CalendarViewMonth", "Calendar View Month", "Other"),
         CategorySymbol("CalendarViewWeek", "Calendar View Week", "Other"),
-        CategorySymbol("CallEnd", "Call End", "Other"),
-        CategorySymbol("CallMade", "Call Made", "Other"),
-        CategorySymbol("CallMerge", "Call Merge", "Other"),
-        CategorySymbol("CallMissed", "Call Missed", "Other"),
-        CategorySymbol("CallMissedOutgoing", "Call Missed Outgoing", "Other"),
-        CategorySymbol("CallReceived", "Call Received", "Other"),
-        CategorySymbol("CallSplit", "Call Split", "Other"),
-        CategorySymbol("CallToAction", "Call To Action", "Other"),
+        CategorySymbol("Call", "Call", "Communication"),
+        CategorySymbol("CallEnd", "Call End", "Communication"),
+        CategorySymbol("CallMade", "Call Made", "Communication"),
+        CategorySymbol("CallMerge", "Call Merge", "Communication"),
+        CategorySymbol("CallMissed", "Call Missed", "Communication"),
+        CategorySymbol("CallMissedOutgoing", "Call Missed Outgoing", "Communication"),
+        CategorySymbol("CallReceived", "Call Received", "Communication"),
+        CategorySymbol("CallSplit", "Call Split", "Communication"),
+        CategorySymbol("CallToAction", "Call To Action", "Communication"),
         CategorySymbol("Camera", "Camera", "Work & Devices"),
         CategorySymbol("CameraAlt", "Camera Alt", "Work & Devices"),
         CategorySymbol("CameraEnhance", "Camera Enhance", "Work & Devices"),
         CategorySymbol("CameraFront", "Camera Front", "Work & Devices"),
-        CategorySymbol("CameraIndoor", "Camera Indoor", "Home"),
-        CategorySymbol("CameraOutdoor", "Camera Outdoor", "Home"),
+        CategorySymbol("CameraIndoor", "Camera Indoor", "Work & Devices"),
+        CategorySymbol("CameraOutdoor", "Camera Outdoor", "Work & Devices"),
         CategorySymbol("CameraRear", "Camera Rear", "Work & Devices"),
         CategorySymbol("CameraRoll", "Camera Roll", "Work & Devices"),
-        CategorySymbol("Cameraswitch", "Cameraswitch", "Work & Devices"),
+        CategorySymbol("Cameraswitch", "Cameraswitch", "Other"),
         CategorySymbol("Campaign", "Campaign", "Other"),
         CategorySymbol("Cancel", "Cancel", "Other"),
-        CategorySymbol("CancelPresentation", "Cancel Presentation", "Other"),
-        CategorySymbol("CancelScheduleSend", "Cancel Schedule Send", "Other"),
+        CategorySymbol("CancelPresentation", "Cancel Presentation", "Work & Devices"),
+        CategorySymbol("CancelScheduleSend", "Cancel Schedule Send", "Communication"),
         CategorySymbol("CandlestickChart", "Candlestick Chart", "Finance"),
         CategorySymbol("CarCrash", "Car Crash", "Transport"),
         CategorySymbol("CarRental", "Car Rental", "Transport"),
         CategorySymbol("CarRepair", "Car Repair", "Transport"),
         CategorySymbol("CardGiftcard", "Card Giftcard", "Common"),
-        CategorySymbol("CardMembership", "Card Membership", "Transport"),
-        CategorySymbol("CardTravel", "Card Travel", "Transport"),
-        CategorySymbol("Carpenter", "Carpenter", "Transport"),
+        CategorySymbol("CardMembership", "Card Membership", "Finance"),
+        CategorySymbol("CardTravel", "Card Travel", "Finance"),
+        CategorySymbol("Carpenter", "Carpenter", "Tools"),
         CategorySymbol("Cases", "Cases", "Other"),
         CategorySymbol("Casino", "Casino", "Other"),
         CategorySymbol("Cast", "Cast", "Other"),
@@ -319,48 +326,52 @@ object CategorySymbols {
         CategorySymbol("Category", "Category", "Common"),
         CategorySymbol("Celebration", "Celebration", "Leisure"),
         CategorySymbol("CellTower", "Cell Tower", "Other"),
-        CategorySymbol("CellWifi", "Cell Wifi", "Other"),
+        CategorySymbol("CellWifi", "Cell Wifi", "Communication"),
         CategorySymbol("CenterFocusStrong", "Center Focus Strong", "Other"),
         CategorySymbol("CenterFocusWeak", "Center Focus Weak", "Other"),
         CategorySymbol("Chair", "Chair", "Home"),
         CategorySymbol("ChairAlt", "Chair Alt", "Home"),
         CategorySymbol("Chalet", "Chalet", "Other"),
-        CategorySymbol("ChangeCircle", "Change Circle", "Other"),
+        CategorySymbol("ChangeCircle", "Change Circle", "Symbols"),
         CategorySymbol("ChangeHistory", "Change History", "Other"),
-        CategorySymbol("ChargingStation", "Charging Station", "Other"),
-        CategorySymbol("Chat", "Chat", "Other"),
-        CategorySymbol("ChatBubble", "Chat Bubble", "Other"),
-        CategorySymbol("ChatBubbleOutline", "Chat Bubble Outline", "Other"),
+        CategorySymbol("ChargingStation", "Charging Station", "Transport"),
+        CategorySymbol("Chat", "Chat", "Communication"),
+        CategorySymbol("ChatBubble", "Chat Bubble", "Communication"),
+        CategorySymbol("ChatBubbleOutline", "Chat Bubble Outline", "Communication"),
+        CategorySymbol("Check", "Check", "Common"),
         CategorySymbol("CheckBox", "Check Box", "Symbols"),
         CategorySymbol("CheckBoxOutlineBlank", "Check Box Outline Blank", "Symbols"),
+        CategorySymbol("CheckCircle", "Check Circle", "Symbols"),
         CategorySymbol("CheckCircleOutline", "Check Circle Outline", "Symbols"),
-        CategorySymbol("Checklist", "Checklist", "Symbols"),
-        CategorySymbol("ChecklistRtl", "Checklist Rtl", "Symbols"),
-        CategorySymbol("Checkroom", "Checkroom", "Symbols"),
-        CategorySymbol("ChevronLeft", "Chevron Left", "Other"),
-        CategorySymbol("ChevronRight", "Chevron Right", "Other"),
-        CategorySymbol("ChildCare", "Child Care", "Transport"),
+        CategorySymbol("Checklist", "Checklist", "Other"),
+        CategorySymbol("ChecklistRtl", "Checklist Rtl", "Other"),
+        CategorySymbol("Checkroom", "Checkroom", "Other"),
+        CategorySymbol("ChevronLeft", "Chevron Left", "Symbols"),
+        CategorySymbol("ChevronRight", "Chevron Right", "Symbols"),
+        CategorySymbol("ChildCare", "Child Care", "People"),
         CategorySymbol("ChildFriendly", "Child Friendly", "People"),
         CategorySymbol("ChromeReaderMode", "Chrome Reader Mode", "Other"),
         CategorySymbol("Church", "Church", "Other"),
-        CategorySymbol("Circle", "Circle", "Other"),
-        CategorySymbol("CircleNotifications", "Circle Notifications", "Other"),
+        CategorySymbol("Circle", "Circle", "Symbols"),
+        CategorySymbol("CircleNotifications", "Circle Notifications", "Symbols"),
         CategorySymbol("Class", "Class", "Other"),
         CategorySymbol("CleanHands", "Clean Hands", "Home"),
         CategorySymbol("CleaningServices", "Cleaning Services", "Common"),
+        CategorySymbol("Clear", "Clear", "Other"),
         CategorySymbol("ClearAll", "Clear All", "Other"),
+        CategorySymbol("Close", "Close", "Common"),
         CategorySymbol("CloseFullscreen", "Close Fullscreen", "Symbols"),
-        CategorySymbol("ClosedCaption", "Closed Caption", "Symbols"),
-        CategorySymbol("ClosedCaptionDisabled", "Closed Caption Disabled", "Symbols"),
-        CategorySymbol("ClosedCaptionOff", "Closed Caption Off", "Symbols"),
-        CategorySymbol("Cloud", "Cloud", "Other"),
-        CategorySymbol("CloudCircle", "Cloud Circle", "Other"),
-        CategorySymbol("CloudDone", "Cloud Done", "Other"),
-        CategorySymbol("CloudDownload", "Cloud Download", "Symbols"),
-        CategorySymbol("CloudOff", "Cloud Off", "Other"),
-        CategorySymbol("CloudQueue", "Cloud Queue", "Other"),
-        CategorySymbol("CloudSync", "Cloud Sync", "Symbols"),
-        CategorySymbol("CloudUpload", "Cloud Upload", "Symbols"),
+        CategorySymbol("ClosedCaption", "Closed Caption", "Other"),
+        CategorySymbol("ClosedCaptionDisabled", "Closed Caption Disabled", "Other"),
+        CategorySymbol("ClosedCaptionOff", "Closed Caption Off", "Other"),
+        CategorySymbol("Cloud", "Cloud", "Nature & Weather"),
+        CategorySymbol("CloudCircle", "Cloud Circle", "Nature & Weather"),
+        CategorySymbol("CloudDone", "Cloud Done", "Nature & Weather"),
+        CategorySymbol("CloudDownload", "Cloud Download", "Nature & Weather"),
+        CategorySymbol("CloudOff", "Cloud Off", "Nature & Weather"),
+        CategorySymbol("CloudQueue", "Cloud Queue", "Nature & Weather"),
+        CategorySymbol("CloudSync", "Cloud Sync", "Nature & Weather"),
+        CategorySymbol("CloudUpload", "Cloud Upload", "Nature & Weather"),
         CategorySymbol("Co2", "Co2", "Other"),
         CategorySymbol("CoPresent", "Co Present", "Other"),
         CategorySymbol("Code", "Code", "Work & Devices"),
@@ -368,30 +379,30 @@ object CategorySymbols {
         CategorySymbol("Coffee", "Coffee", "Food & Drink"),
         CategorySymbol("CoffeeMaker", "Coffee Maker", "Food & Drink"),
         CategorySymbol("Collections", "Collections", "Other"),
-        CategorySymbol("CollectionsBookmark", "Collections Bookmark", "Leisure"),
-        CategorySymbol("ColorLens", "Color Lens", "Other"),
+        CategorySymbol("CollectionsBookmark", "Collections Bookmark", "Other"),
+        CategorySymbol("ColorLens", "Color Lens", "Media & Art"),
         CategorySymbol("Colorize", "Colorize", "Other"),
-        CategorySymbol("Comment", "Comment", "Other"),
-        CategorySymbol("CommentBank", "Comment Bank", "Other"),
+        CategorySymbol("Comment", "Comment", "Communication"),
+        CategorySymbol("CommentBank", "Comment Bank", "Finance"),
         CategorySymbol("CommentsDisabled", "Comments Disabled", "Other"),
         CategorySymbol("Commit", "Commit", "Other"),
-        CategorySymbol("Commute", "Commute", "Other"),
+        CategorySymbol("Commute", "Commute", "Transport"),
         CategorySymbol("Compare", "Compare", "Other"),
-        CategorySymbol("CompareArrows", "Compare Arrows", "Symbols"),
-        CategorySymbol("CompassCalibration", "Compass Calibration", "Other"),
+        CategorySymbol("CompareArrows", "Compare Arrows", "Other"),
+        CategorySymbol("CompassCalibration", "Compass Calibration", "Travel"),
         CategorySymbol("Compost", "Compost", "Other"),
         CategorySymbol("Compress", "Compress", "Other"),
         CategorySymbol("Computer", "Computer", "Work & Devices"),
         CategorySymbol("ConfirmationNumber", "Confirmation Number", "Other"),
-        CategorySymbol("ConnectWithoutContact", "Connect Without Contact", "Other"),
-        CategorySymbol("ConnectedTv", "Connected Tv", "Other"),
-        CategorySymbol("ConnectingAirports", "Connecting Airports", "Transport"),
+        CategorySymbol("ConnectWithoutContact", "Connect Without Contact", "Communication"),
+        CategorySymbol("ConnectedTv", "Connected Tv", "Media & Art"),
+        CategorySymbol("ConnectingAirports", "Connecting Airports", "Other"),
         CategorySymbol("Construction", "Construction", "Work & Devices"),
-        CategorySymbol("ContactEmergency", "Contact Emergency", "Other"),
-        CategorySymbol("ContactMail", "Contact Mail", "Other"),
-        CategorySymbol("ContactPage", "Contact Page", "Other"),
+        CategorySymbol("ContactEmergency", "Contact Emergency", "Communication"),
+        CategorySymbol("ContactMail", "Contact Mail", "Communication"),
+        CategorySymbol("ContactPage", "Contact Page", "Communication"),
         CategorySymbol("ContactPhone", "Contact Phone", "Work & Devices"),
-        CategorySymbol("ContactSupport", "Contact Support", "Other"),
+        CategorySymbol("ContactSupport", "Contact Support", "People"),
         CategorySymbol("Contactless", "Contactless", "Other"),
         CategorySymbol("Contacts", "Contacts", "Other"),
         CategorySymbol("ContentCopy", "Content Copy", "Other"),
@@ -404,32 +415,33 @@ object CategorySymbols {
         CategorySymbol("ControlCamera", "Control Camera", "Work & Devices"),
         CategorySymbol("ControlPoint", "Control Point", "Other"),
         CategorySymbol("ControlPointDuplicate", "Control Point Duplicate", "Other"),
-        CategorySymbol("Cookie", "Cookie", "Other"),
+        CategorySymbol("Cookie", "Cookie", "Food & Drink"),
         CategorySymbol("CopyAll", "Copy All", "Other"),
         CategorySymbol("Copyright", "Copyright", "Other"),
-        CategorySymbol("Coronavirus", "Coronavirus", "Other"),
+        CategorySymbol("Coronavirus", "Coronavirus", "Health"),
         CategorySymbol("CorporateFare", "Corporate Fare", "Other"),
         CategorySymbol("Cottage", "Cottage", "Other"),
-        CategorySymbol("Countertops", "Countertops", "Other"),
+        CategorySymbol("Countertops", "Countertops", "Home"),
+        CategorySymbol("Create", "Create", "Other"),
         CategorySymbol("CreateNewFolder", "Create New Folder", "Other"),
-        CategorySymbol("CreditCard", "Credit Card", "Transport"),
-        CategorySymbol("CreditCardOff", "Credit Card Off", "Transport"),
-        CategorySymbol("CreditScore", "Credit Score", "Symbols"),
+        CategorySymbol("CreditCard", "Credit Card", "Finance"),
+        CategorySymbol("CreditCardOff", "Credit Card Off", "Finance"),
+        CategorySymbol("CreditScore", "Credit Score", "Finance"),
         CategorySymbol("Crib", "Crib", "Other"),
         CategorySymbol("CrisisAlert", "Crisis Alert", "Other"),
-        CategorySymbol("Crop", "Crop", "Other"),
+        CategorySymbol("Crop", "Crop", "Tools"),
         CategorySymbol("Crop169", "Crop169", "Other"),
         CategorySymbol("Crop32", "Crop32", "Other"),
         CategorySymbol("Crop54", "Crop54", "Other"),
         CategorySymbol("Crop75", "Crop75", "Other"),
-        CategorySymbol("CropDin", "Crop Din", "Other"),
-        CategorySymbol("CropFree", "Crop Free", "Other"),
-        CategorySymbol("CropLandscape", "Crop Landscape", "Other"),
-        CategorySymbol("CropOriginal", "Crop Original", "Other"),
-        CategorySymbol("CropPortrait", "Crop Portrait", "Other"),
-        CategorySymbol("CropRotate", "Crop Rotate", "Other"),
-        CategorySymbol("CropSquare", "Crop Square", "Other"),
-        CategorySymbol("CrueltyFree", "Cruelty Free", "Other"),
+        CategorySymbol("CropDin", "Crop Din", "Tools"),
+        CategorySymbol("CropFree", "Crop Free", "Tools"),
+        CategorySymbol("CropLandscape", "Crop Landscape", "Nature & Weather"),
+        CategorySymbol("CropOriginal", "Crop Original", "Tools"),
+        CategorySymbol("CropPortrait", "Crop Portrait", "Tools"),
+        CategorySymbol("CropRotate", "Crop Rotate", "Tools"),
+        CategorySymbol("CropSquare", "Crop Square", "Tools"),
+        CategorySymbol("CrueltyFree", "Cruelty Free", "Nature & Weather"),
         CategorySymbol("Css", "Css", "Other"),
         CategorySymbol("CurrencyBitcoin", "Currency Bitcoin", "Finance"),
         CategorySymbol("CurrencyExchange", "Currency Exchange", "Finance"),
@@ -440,12 +452,12 @@ object CategorySymbols {
         CategorySymbol("CurrencyRupee", "Currency Rupee", "Finance"),
         CategorySymbol("CurrencyYen", "Currency Yen", "Finance"),
         CategorySymbol("CurrencyYuan", "Currency Yuan", "Finance"),
-        CategorySymbol("Curtains", "Curtains", "Other"),
-        CategorySymbol("CurtainsClosed", "Curtains Closed", "Symbols"),
+        CategorySymbol("Curtains", "Curtains", "Home"),
+        CategorySymbol("CurtainsClosed", "Curtains Closed", "Home"),
         CategorySymbol("Cyclone", "Cyclone", "Other"),
         CategorySymbol("Dangerous", "Dangerous", "Other"),
         CategorySymbol("DarkMode", "Dark Mode", "Other"),
-        CategorySymbol("Dashboard", "Dashboard", "Other"),
+        CategorySymbol("Dashboard", "Dashboard", "Common"),
         CategorySymbol("DashboardCustomize", "Dashboard Customize", "Other"),
         CategorySymbol("DataArray", "Data Array", "Other"),
         CategorySymbol("DataExploration", "Data Exploration", "Other"),
@@ -456,24 +468,26 @@ object CategorySymbols {
         CategorySymbol("DataUsage", "Data Usage", "Other"),
         CategorySymbol("Dataset", "Dataset", "Other"),
         CategorySymbol("DatasetLinked", "Dataset Linked", "Other"),
+        CategorySymbol("DateRange", "Date Range", "Common"),
         CategorySymbol("Deblur", "Deblur", "Other"),
         CategorySymbol("Deck", "Deck", "Home"),
         CategorySymbol("Dehaze", "Dehaze", "Other"),
+        CategorySymbol("Delete", "Delete", "Common"),
         CategorySymbol("DeleteForever", "Delete Forever", "Symbols"),
         CategorySymbol("DeleteOutline", "Delete Outline", "Symbols"),
         CategorySymbol("DeleteSweep", "Delete Sweep", "Symbols"),
-        CategorySymbol("DeliveryDining", "Delivery Dining", "Other"),
+        CategorySymbol("DeliveryDining", "Delivery Dining", "Food & Drink"),
         CategorySymbol("DensityLarge", "Density Large", "Other"),
         CategorySymbol("DensityMedium", "Density Medium", "Other"),
         CategorySymbol("DensitySmall", "Density Small", "Other"),
         CategorySymbol("DepartureBoard", "Departure Board", "Other"),
-        CategorySymbol("Description", "Description", "Other"),
+        CategorySymbol("Description", "Description", "Work & Devices"),
         CategorySymbol("Deselect", "Deselect", "Other"),
-        CategorySymbol("DesignServices", "Design Services", "Other"),
-        CategorySymbol("Desk", "Desk", "Other"),
+        CategorySymbol("DesignServices", "Design Services", "Media & Art"),
+        CategorySymbol("Desk", "Desk", "Work & Devices"),
         CategorySymbol("DesktopAccessDisabled", "Desktop Access Disabled", "Other"),
         CategorySymbol("DesktopMac", "Desktop Mac", "Other"),
-        CategorySymbol("DesktopWindows", "Desktop Windows", "Home"),
+        CategorySymbol("DesktopWindows", "Desktop Windows", "Other"),
         CategorySymbol("Details", "Details", "Other"),
         CategorySymbol("DeveloperBoard", "Developer Board", "Other"),
         CategorySymbol("DeveloperBoardOff", "Developer Board Off", "Other"),
@@ -488,7 +502,7 @@ object CategorySymbols {
         CategorySymbol("Dialpad", "Dialpad", "Other"),
         CategorySymbol("Diamond", "Diamond", "Other"),
         CategorySymbol("Difference", "Difference", "Other"),
-        CategorySymbol("Dining", "Dining", "Other"),
+        CategorySymbol("Dining", "Dining", "Food & Drink"),
         CategorySymbol("DinnerDining", "Dinner Dining", "Food & Drink"),
         CategorySymbol("Directions", "Directions", "Transport"),
         CategorySymbol("DirectionsBike", "Directions Bike", "Transport"),
@@ -511,8 +525,8 @@ object CategorySymbols {
         CategorySymbol("DisabledByDefault", "Disabled By Default", "Other"),
         CategorySymbol("DisabledVisible", "Disabled Visible", "Other"),
         CategorySymbol("DiscFull", "Disc Full", "Other"),
-        CategorySymbol("Discount", "Discount", "Other"),
-        CategorySymbol("DisplaySettings", "Display Settings", "Symbols"),
+        CategorySymbol("Discount", "Discount", "Shopping"),
+        CategorySymbol("DisplaySettings", "Display Settings", "Tools"),
         CategorySymbol("Diversity1", "Diversity1", "Other"),
         CategorySymbol("Diversity2", "Diversity2", "Other"),
         CategorySymbol("Diversity3", "Diversity3", "Other"),
@@ -534,31 +548,32 @@ object CategorySymbols {
         CategorySymbol("DomainAdd", "Domain Add", "Symbols"),
         CategorySymbol("DomainDisabled", "Domain Disabled", "Other"),
         CategorySymbol("DomainVerification", "Domain Verification", "Other"),
+        CategorySymbol("Done", "Done", "Other"),
         CategorySymbol("DoneAll", "Done All", "Other"),
         CategorySymbol("DoneOutline", "Done Outline", "Other"),
-        CategorySymbol("DonutLarge", "Donut Large", "Other"),
-        CategorySymbol("DonutSmall", "Donut Small", "Other"),
+        CategorySymbol("DonutLarge", "Donut Large", "Food & Drink"),
+        CategorySymbol("DonutSmall", "Donut Small", "Food & Drink"),
         CategorySymbol("DoorBack", "Door Back", "Home"),
         CategorySymbol("DoorFront", "Door Front", "Home"),
         CategorySymbol("DoorSliding", "Door Sliding", "Home"),
-        CategorySymbol("Doorbell", "Doorbell", "Home"),
+        CategorySymbol("Doorbell", "Doorbell", "Other"),
         CategorySymbol("DoubleArrow", "Double Arrow", "Symbols"),
         CategorySymbol("DownhillSkiing", "Downhill Skiing", "Other"),
-        CategorySymbol("Download", "Download", "Symbols"),
+        CategorySymbol("Download", "Download", "Common"),
         CategorySymbol("DownloadDone", "Download Done", "Symbols"),
         CategorySymbol("DownloadForOffline", "Download For Offline", "Symbols"),
-        CategorySymbol("Downloading", "Downloading", "Symbols"),
+        CategorySymbol("Downloading", "Downloading", "Other"),
         CategorySymbol("Drafts", "Drafts", "Other"),
         CategorySymbol("DragHandle", "Drag Handle", "Other"),
         CategorySymbol("DragIndicator", "Drag Indicator", "Other"),
-        CategorySymbol("Draw", "Draw", "Other"),
+        CategorySymbol("Draw", "Draw", "Media & Art"),
         CategorySymbol("DriveEta", "Drive Eta", "Other"),
         CategorySymbol("DriveFileMove", "Drive File Move", "Other"),
         CategorySymbol("DriveFileMoveRtl", "Drive File Move Rtl", "Other"),
         CategorySymbol("DriveFileRenameOutline", "Drive File Rename Outline", "Other"),
         CategorySymbol("DriveFolderUpload", "Drive Folder Upload", "Symbols"),
         CategorySymbol("Dry", "Dry", "Other"),
-        CategorySymbol("DryCleaning", "Dry Cleaning", "Home"),
+        CategorySymbol("DryCleaning", "Dry Cleaning", "Tools"),
         CategorySymbol("Duo", "Duo", "Other"),
         CategorySymbol("Dvr", "Dvr", "Other"),
         CategorySymbol("DynamicFeed", "Dynamic Feed", "Other"),
@@ -567,9 +582,10 @@ object CategorySymbols {
         CategorySymbol("Earbuds", "Earbuds", "Other"),
         CategorySymbol("EarbudsBattery", "Earbuds Battery", "Other"),
         CategorySymbol("East", "East", "Other"),
-        CategorySymbol("Eco", "Eco", "Other"),
+        CategorySymbol("Eco", "Eco", "Nature & Weather"),
         CategorySymbol("EdgesensorHigh", "Edgesensor High", "Other"),
         CategorySymbol("EdgesensorLow", "Edgesensor Low", "Other"),
+        CategorySymbol("Edit", "Edit", "Common"),
         CategorySymbol("EditAttributes", "Edit Attributes", "Symbols"),
         CategorySymbol("EditCalendar", "Edit Calendar", "Symbols"),
         CategorySymbol("EditLocation", "Edit Location", "Symbols"),
@@ -581,17 +597,18 @@ object CategorySymbols {
         CategorySymbol("Egg", "Egg", "Food & Drink"),
         CategorySymbol("EggAlt", "Egg Alt", "Food & Drink"),
         CategorySymbol("Eject", "Eject", "Other"),
-        CategorySymbol("Elderly", "Elderly", "People"),
-        CategorySymbol("ElderlyWoman", "Elderly Woman", "People"),
+        CategorySymbol("Elderly", "Elderly", "Health"),
+        CategorySymbol("ElderlyWoman", "Elderly Woman", "Health"),
         CategorySymbol("ElectricBike", "Electric Bike", "Transport"),
-        CategorySymbol("ElectricBolt", "Electric Bolt", "Transport"),
+        CategorySymbol("ElectricBolt", "Electric Bolt", "Home"),
         CategorySymbol("ElectricCar", "Electric Car", "Transport"),
-        CategorySymbol("ElectricMeter", "Electric Meter", "Transport"),
-        CategorySymbol("ElectricMoped", "Electric Moped", "Transport"),
-        CategorySymbol("ElectricRickshaw", "Electric Rickshaw", "Transport"),
+        CategorySymbol("ElectricMeter", "Electric Meter", "Other"),
+        CategorySymbol("ElectricMoped", "Electric Moped", "Other"),
+        CategorySymbol("ElectricRickshaw", "Electric Rickshaw", "Other"),
         CategorySymbol("ElectricScooter", "Electric Scooter", "Transport"),
-        CategorySymbol("ElectricalServices", "Electrical Services", "Transport"),
+        CategorySymbol("ElectricalServices", "Electrical Services", "Tools"),
         CategorySymbol("Elevator", "Elevator", "Other"),
+        CategorySymbol("Email", "Email", "Common"),
         CategorySymbol("Emergency", "Emergency", "Other"),
         CategorySymbol("EmergencyRecording", "Emergency Recording", "Other"),
         CategorySymbol("EmergencyShare", "Emergency Share", "Symbols"),
@@ -603,31 +620,32 @@ object CategorySymbols {
         CategorySymbol("EmojiObjects", "Emoji Objects", "Other"),
         CategorySymbol("EmojiPeople", "Emoji People", "People"),
         CategorySymbol("EmojiSymbols", "Emoji Symbols", "Other"),
-        CategorySymbol("EmojiTransportation", "Emoji Transportation", "Transport"),
+        CategorySymbol("EmojiTransportation", "Emoji Transportation", "Other"),
         CategorySymbol("EnergySavingsLeaf", "Energy Savings Leaf", "Finance"),
         CategorySymbol("Engineering", "Engineering", "Work & Devices"),
         CategorySymbol("EnhancedEncryption", "Enhanced Encryption", "Other"),
-        CategorySymbol("Equalizer", "Equalizer", "Other"),
+        CategorySymbol("Equalizer", "Equalizer", "Media & Art"),
         CategorySymbol("Error", "Error", "Symbols"),
         CategorySymbol("ErrorOutline", "Error Outline", "Symbols"),
         CategorySymbol("Escalator", "Escalator", "Other"),
         CategorySymbol("EscalatorWarning", "Escalator Warning", "Symbols"),
         CategorySymbol("Euro", "Euro", "Other"),
         CategorySymbol("EuroSymbol", "Euro Symbol", "Other"),
-        CategorySymbol("EvStation", "Ev Station", "Other"),
+        CategorySymbol("EvStation", "Ev Station", "Transport"),
         CategorySymbol("Event", "Event", "Other"),
         CategorySymbol("EventAvailable", "Event Available", "Other"),
-        CategorySymbol("EventBusy", "Event Busy", "Transport"),
+        CategorySymbol("EventBusy", "Event Busy", "Other"),
         CategorySymbol("EventNote", "Event Note", "Other"),
         CategorySymbol("EventRepeat", "Event Repeat", "Other"),
         CategorySymbol("EventSeat", "Event Seat", "Other"),
-        CategorySymbol("Expand", "Expand", "Other"),
-        CategorySymbol("ExpandCircleDown", "Expand Circle Down", "Other"),
-        CategorySymbol("ExpandLess", "Expand Less", "Other"),
-        CategorySymbol("ExpandMore", "Expand More", "Other"),
+        CategorySymbol("ExitToApp", "Exit To App", "Other"),
+        CategorySymbol("Expand", "Expand", "Symbols"),
+        CategorySymbol("ExpandCircleDown", "Expand Circle Down", "Symbols"),
+        CategorySymbol("ExpandLess", "Expand Less", "Symbols"),
+        CategorySymbol("ExpandMore", "Expand More", "Symbols"),
         CategorySymbol("Explicit", "Explicit", "Other"),
-        CategorySymbol("Explore", "Explore", "Other"),
-        CategorySymbol("ExploreOff", "Explore Off", "Other"),
+        CategorySymbol("Explore", "Explore", "Travel"),
+        CategorySymbol("ExploreOff", "Explore Off", "Travel"),
         CategorySymbol("Exposure", "Exposure", "Other"),
         CategorySymbol("ExposureNeg1", "Exposure Neg1", "Other"),
         CategorySymbol("ExposureNeg2", "Exposure Neg2", "Other"),
@@ -636,30 +654,33 @@ object CategorySymbols {
         CategorySymbol("ExposureZero", "Exposure Zero", "Other"),
         CategorySymbol("Extension", "Extension", "Other"),
         CategorySymbol("ExtensionOff", "Extension Off", "Other"),
-        CategorySymbol("Face2", "Face2", "People"),
-        CategorySymbol("Face3", "Face3", "People"),
-        CategorySymbol("Face4", "Face4", "People"),
-        CategorySymbol("Face5", "Face5", "People"),
-        CategorySymbol("Face6", "Face6", "People"),
+        CategorySymbol("Face", "Face", "People"),
+        CategorySymbol("Face2", "Face2", "Other"),
+        CategorySymbol("Face3", "Face3", "Other"),
+        CategorySymbol("Face4", "Face4", "Other"),
+        CategorySymbol("Face5", "Face5", "Other"),
+        CategorySymbol("Face6", "Face6", "Other"),
         CategorySymbol("FaceRetouchingNatural", "Face Retouching Natural", "People"),
         CategorySymbol("FaceRetouchingOff", "Face Retouching Off", "People"),
-        CategorySymbol("Facebook", "Facebook", "Leisure"),
+        CategorySymbol("Facebook", "Facebook", "Other"),
         CategorySymbol("FactCheck", "Fact Check", "Symbols"),
-        CategorySymbol("Factory", "Factory", "Other"),
-        CategorySymbol("FamilyRestroom", "Family Restroom", "Other"),
+        CategorySymbol("Factory", "Factory", "Work & Devices"),
+        CategorySymbol("FamilyRestroom", "Family Restroom", "People"),
         CategorySymbol("FastForward", "Fast Forward", "Other"),
         CategorySymbol("FastRewind", "Fast Rewind", "Other"),
         CategorySymbol("Fastfood", "Fastfood", "Food & Drink"),
+        CategorySymbol("Favorite", "Favorite", "Common"),
+        CategorySymbol("FavoriteBorder", "Favorite Border", "Symbols"),
         CategorySymbol("Fax", "Fax", "Other"),
-        CategorySymbol("FeaturedPlayList", "Featured Play List", "Other"),
-        CategorySymbol("FeaturedVideo", "Featured Video", "Other"),
+        CategorySymbol("FeaturedPlayList", "Featured Play List", "Media & Art"),
+        CategorySymbol("FeaturedVideo", "Featured Video", "Media & Art"),
         CategorySymbol("Feed", "Feed", "Other"),
         CategorySymbol("Feedback", "Feedback", "Other"),
         CategorySymbol("Female", "Female", "Other"),
         CategorySymbol("Fence", "Fence", "Other"),
-        CategorySymbol("Festival", "Festival", "Other"),
+        CategorySymbol("Festival", "Festival", "Leisure"),
         CategorySymbol("FiberDvr", "Fiber Dvr", "Other"),
-        CategorySymbol("FiberManualRecord", "Fiber Manual Record", "People"),
+        CategorySymbol("FiberManualRecord", "Fiber Manual Record", "Other"),
         CategorySymbol("FiberNew", "Fiber New", "Other"),
         CategorySymbol("FiberPin", "Fiber Pin", "Other"),
         CategorySymbol("FiberSmartRecord", "Fiber Smart Record", "Other"),
@@ -670,7 +691,7 @@ object CategorySymbols {
         CategorySymbol("FileOpen", "File Open", "Other"),
         CategorySymbol("FilePresent", "File Present", "Other"),
         CategorySymbol("FileUpload", "File Upload", "Symbols"),
-        CategorySymbol("Filter", "Filter", "Other"),
+        CategorySymbol("Filter", "Filter", "Tools"),
         CategorySymbol("Filter1", "Filter1", "Other"),
         CategorySymbol("Filter2", "Filter2", "Other"),
         CategorySymbol("Filter3", "Filter3", "Other"),
@@ -681,34 +702,34 @@ object CategorySymbols {
         CategorySymbol("Filter8", "Filter8", "Other"),
         CategorySymbol("Filter9", "Filter9", "Other"),
         CategorySymbol("Filter9Plus", "Filter9 Plus", "Other"),
-        CategorySymbol("FilterAlt", "Filter Alt", "Other"),
-        CategorySymbol("FilterAltOff", "Filter Alt Off", "Other"),
-        CategorySymbol("FilterBAndW", "Filter B And W", "Other"),
-        CategorySymbol("FilterCenterFocus", "Filter Center Focus", "Other"),
-        CategorySymbol("FilterDrama", "Filter Drama", "Other"),
-        CategorySymbol("FilterFrames", "Filter Frames", "Other"),
-        CategorySymbol("FilterHdr", "Filter Hdr", "Other"),
-        CategorySymbol("FilterList", "Filter List", "Other"),
-        CategorySymbol("FilterListOff", "Filter List Off", "Other"),
-        CategorySymbol("FilterNone", "Filter None", "Other"),
-        CategorySymbol("FilterTiltShift", "Filter Tilt Shift", "Other"),
-        CategorySymbol("FilterVintage", "Filter Vintage", "Other"),
+        CategorySymbol("FilterAlt", "Filter Alt", "Tools"),
+        CategorySymbol("FilterAltOff", "Filter Alt Off", "Tools"),
+        CategorySymbol("FilterBAndW", "Filter B And W", "Tools"),
+        CategorySymbol("FilterCenterFocus", "Filter Center Focus", "Tools"),
+        CategorySymbol("FilterDrama", "Filter Drama", "Tools"),
+        CategorySymbol("FilterFrames", "Filter Frames", "Tools"),
+        CategorySymbol("FilterHdr", "Filter Hdr", "Tools"),
+        CategorySymbol("FilterList", "Filter List", "Tools"),
+        CategorySymbol("FilterListOff", "Filter List Off", "Tools"),
+        CategorySymbol("FilterNone", "Filter None", "Tools"),
+        CategorySymbol("FilterTiltShift", "Filter Tilt Shift", "Tools"),
+        CategorySymbol("FilterVintage", "Filter Vintage", "Tools"),
         CategorySymbol("FindInPage", "Find In Page", "Other"),
         CategorySymbol("FindReplace", "Find Replace", "Other"),
-        CategorySymbol("Fingerprint", "Fingerprint", "Work & Devices"),
-        CategorySymbol("FireExtinguisher", "Fire Extinguisher", "Other"),
-        CategorySymbol("FireHydrantAlt", "Fire Hydrant Alt", "Other"),
-        CategorySymbol("FireTruck", "Fire Truck", "Other"),
-        CategorySymbol("Fireplace", "Fireplace", "Other"),
+        CategorySymbol("Fingerprint", "Fingerprint", "Security"),
+        CategorySymbol("FireExtinguisher", "Fire Extinguisher", "Nature & Weather"),
+        CategorySymbol("FireHydrantAlt", "Fire Hydrant Alt", "Nature & Weather"),
+        CategorySymbol("FireTruck", "Fire Truck", "Transport"),
+        CategorySymbol("Fireplace", "Fireplace", "Leisure"),
         CategorySymbol("FirstPage", "First Page", "Other"),
         CategorySymbol("FitScreen", "Fit Screen", "Other"),
         CategorySymbol("Fitbit", "Fitbit", "Other"),
         CategorySymbol("FitnessCenter", "Fitness Center", "Common"),
         CategorySymbol("Flag", "Flag", "Other"),
-        CategorySymbol("FlagCircle", "Flag Circle", "Other"),
+        CategorySymbol("FlagCircle", "Flag Circle", "Symbols"),
         CategorySymbol("Flaky", "Flaky", "Other"),
         CategorySymbol("Flare", "Flare", "Other"),
-        CategorySymbol("FlashAuto", "Flash Auto", "Other"),
+        CategorySymbol("FlashAuto", "Flash Auto", "Tools"),
         CategorySymbol("FlashOff", "Flash Off", "Other"),
         CategorySymbol("FlashOn", "Flash On", "Other"),
         CategorySymbol("FlashlightOff", "Flashlight Off", "Other"),
@@ -734,49 +755,49 @@ object CategorySymbols {
         CategorySymbol("FolderDelete", "Folder Delete", "Symbols"),
         CategorySymbol("FolderOff", "Folder Off", "Other"),
         CategorySymbol("FolderOpen", "Folder Open", "Other"),
-        CategorySymbol("FolderShared", "Folder Shared", "Symbols"),
+        CategorySymbol("FolderShared", "Folder Shared", "Other"),
         CategorySymbol("FolderSpecial", "Folder Special", "Other"),
         CategorySymbol("FolderZip", "Folder Zip", "Other"),
         CategorySymbol("FollowTheSigns", "Follow The Signs", "Other"),
         CategorySymbol("FontDownload", "Font Download", "Symbols"),
         CategorySymbol("FontDownloadOff", "Font Download Off", "Symbols"),
         CategorySymbol("FoodBank", "Food Bank", "Food & Drink"),
-        CategorySymbol("Forest", "Forest", "Other"),
+        CategorySymbol("Forest", "Forest", "Nature & Weather"),
         CategorySymbol("ForkLeft", "Fork Left", "Other"),
         CategorySymbol("ForkRight", "Fork Right", "Other"),
-        CategorySymbol("FormatAlignCenter", "Format Align Center", "Other"),
-        CategorySymbol("FormatAlignJustify", "Format Align Justify", "Other"),
-        CategorySymbol("FormatAlignLeft", "Format Align Left", "Other"),
-        CategorySymbol("FormatAlignRight", "Format Align Right", "Other"),
-        CategorySymbol("FormatBold", "Format Bold", "Other"),
-        CategorySymbol("FormatClear", "Format Clear", "Other"),
-        CategorySymbol("FormatColorFill", "Format Color Fill", "Other"),
-        CategorySymbol("FormatColorReset", "Format Color Reset", "Other"),
-        CategorySymbol("FormatColorText", "Format Color Text", "Other"),
-        CategorySymbol("FormatIndentDecrease", "Format Indent Decrease", "Other"),
-        CategorySymbol("FormatIndentIncrease", "Format Indent Increase", "Other"),
-        CategorySymbol("FormatItalic", "Format Italic", "Other"),
-        CategorySymbol("FormatLineSpacing", "Format Line Spacing", "Health"),
-        CategorySymbol("FormatListBulleted", "Format List Bulleted", "Other"),
-        CategorySymbol("FormatListNumbered", "Format List Numbered", "Other"),
-        CategorySymbol("FormatListNumberedRtl", "Format List Numbered Rtl", "Other"),
-        CategorySymbol("FormatOverline", "Format Overline", "Other"),
-        CategorySymbol("FormatPaint", "Format Paint", "Other"),
-        CategorySymbol("FormatQuote", "Format Quote", "Other"),
-        CategorySymbol("FormatShapes", "Format Shapes", "Other"),
-        CategorySymbol("FormatSize", "Format Size", "Other"),
-        CategorySymbol("FormatStrikethrough", "Format Strikethrough", "Other"),
-        CategorySymbol("FormatTextdirectionLToR", "Format Textdirection L To R", "Other"),
-        CategorySymbol("FormatTextdirectionRToL", "Format Textdirection R To L", "Other"),
-        CategorySymbol("FormatUnderlined", "Format Underlined", "Other"),
+        CategorySymbol("FormatAlignCenter", "Format Align Center", "Media & Art"),
+        CategorySymbol("FormatAlignJustify", "Format Align Justify", "Media & Art"),
+        CategorySymbol("FormatAlignLeft", "Format Align Left", "Media & Art"),
+        CategorySymbol("FormatAlignRight", "Format Align Right", "Media & Art"),
+        CategorySymbol("FormatBold", "Format Bold", "Media & Art"),
+        CategorySymbol("FormatClear", "Format Clear", "Media & Art"),
+        CategorySymbol("FormatColorFill", "Format Color Fill", "Media & Art"),
+        CategorySymbol("FormatColorReset", "Format Color Reset", "Media & Art"),
+        CategorySymbol("FormatColorText", "Format Color Text", "Media & Art"),
+        CategorySymbol("FormatIndentDecrease", "Format Indent Decrease", "Media & Art"),
+        CategorySymbol("FormatIndentIncrease", "Format Indent Increase", "Media & Art"),
+        CategorySymbol("FormatItalic", "Format Italic", "Media & Art"),
+        CategorySymbol("FormatLineSpacing", "Format Line Spacing", "Media & Art"),
+        CategorySymbol("FormatListBulleted", "Format List Bulleted", "Media & Art"),
+        CategorySymbol("FormatListNumbered", "Format List Numbered", "Media & Art"),
+        CategorySymbol("FormatListNumberedRtl", "Format List Numbered Rtl", "Media & Art"),
+        CategorySymbol("FormatOverline", "Format Overline", "Media & Art"),
+        CategorySymbol("FormatPaint", "Format Paint", "Media & Art"),
+        CategorySymbol("FormatQuote", "Format Quote", "Finance"),
+        CategorySymbol("FormatShapes", "Format Shapes", "Media & Art"),
+        CategorySymbol("FormatSize", "Format Size", "Media & Art"),
+        CategorySymbol("FormatStrikethrough", "Format Strikethrough", "Media & Art"),
+        CategorySymbol("FormatTextdirectionLToR", "Format Textdirection L To R", "Media & Art"),
+        CategorySymbol("FormatTextdirectionRToL", "Format Textdirection R To L", "Media & Art"),
+        CategorySymbol("FormatUnderlined", "Format Underlined", "Media & Art"),
         CategorySymbol("Fort", "Fort", "Other"),
-        CategorySymbol("Forum", "Forum", "Other"),
+        CategorySymbol("Forum", "Forum", "Communication"),
         CategorySymbol("Forward", "Forward", "Other"),
         CategorySymbol("Forward10", "Forward10", "Other"),
         CategorySymbol("Forward30", "Forward30", "Other"),
         CategorySymbol("Forward5", "Forward5", "Other"),
-        CategorySymbol("ForwardToInbox", "Forward To Inbox", "Other"),
-        CategorySymbol("Foundation", "Foundation", "Other"),
+        CategorySymbol("ForwardToInbox", "Forward To Inbox", "Communication"),
+        CategorySymbol("Foundation", "Foundation", "Home"),
         CategorySymbol("FreeBreakfast", "Free Breakfast", "Food & Drink"),
         CategorySymbol("FreeCancellation", "Free Cancellation", "Other"),
         CategorySymbol("FrontHand", "Front Hand", "Other"),
@@ -785,8 +806,8 @@ object CategorySymbols {
         CategorySymbol("Functions", "Functions", "Other"),
         CategorySymbol("GMobiledata", "G Mobiledata", "Other"),
         CategorySymbol("GTranslate", "G Translate", "Other"),
-        CategorySymbol("Gamepad", "Gamepad", "Leisure"),
-        CategorySymbol("Games", "Games", "Leisure"),
+        CategorySymbol("Gamepad", "Gamepad", "Other"),
+        CategorySymbol("Games", "Games", "Other"),
         CategorySymbol("Garage", "Garage", "Home"),
         CategorySymbol("GasMeter", "Gas Meter", "Transport"),
         CategorySymbol("Gavel", "Gavel", "Other"),
@@ -795,12 +816,12 @@ object CategorySymbols {
         CategorySymbol("GetApp", "Get App", "Other"),
         CategorySymbol("Gif", "Gif", "Other"),
         CategorySymbol("GifBox", "Gif Box", "Other"),
-        CategorySymbol("Girl", "Girl", "Other"),
+        CategorySymbol("Girl", "Girl", "People"),
         CategorySymbol("Gite", "Gite", "Other"),
-        CategorySymbol("GolfCourse", "Golf Course", "Other"),
-        CategorySymbol("GppBad", "Gpp Bad", "Other"),
-        CategorySymbol("GppGood", "Gpp Good", "Other"),
-        CategorySymbol("GppMaybe", "Gpp Maybe", "Other"),
+        CategorySymbol("GolfCourse", "Golf Course", "Leisure"),
+        CategorySymbol("GppBad", "Gpp Bad", "Security"),
+        CategorySymbol("GppGood", "Gpp Good", "Security"),
+        CategorySymbol("GppMaybe", "Gpp Maybe", "Security"),
         CategorySymbol("GpsFixed", "Gps Fixed", "Other"),
         CategorySymbol("GpsNotFixed", "Gps Not Fixed", "Other"),
         CategorySymbol("GpsOff", "Gps Off", "Other"),
@@ -808,8 +829,8 @@ object CategorySymbols {
         CategorySymbol("Gradient", "Gradient", "Other"),
         CategorySymbol("Grading", "Grading", "Other"),
         CategorySymbol("Grain", "Grain", "Other"),
-        CategorySymbol("GraphicEq", "Graphic Eq", "Other"),
-        CategorySymbol("Grass", "Grass", "Other"),
+        CategorySymbol("GraphicEq", "Graphic Eq", "Media & Art"),
+        CategorySymbol("Grass", "Grass", "Nature & Weather"),
         CategorySymbol("Grid3x3", "Grid3x3", "Other"),
         CategorySymbol("Grid4x4", "Grid4x4", "Other"),
         CategorySymbol("GridGoldenratio", "Grid Goldenratio", "Other"),
@@ -821,18 +842,18 @@ object CategorySymbols {
         CategorySymbol("GroupOff", "Group Off", "People"),
         CategorySymbol("GroupRemove", "Group Remove", "People"),
         CategorySymbol("GroupWork", "Group Work", "Work & Devices"),
-        CategorySymbol("Groups", "Groups", "People"),
-        CategorySymbol("Groups2", "Groups2", "People"),
-        CategorySymbol("Groups3", "Groups3", "People"),
+        CategorySymbol("Groups", "Groups", "Other"),
+        CategorySymbol("Groups2", "Groups2", "Other"),
+        CategorySymbol("Groups3", "Groups3", "Other"),
         CategorySymbol("HMobiledata", "H Mobiledata", "Other"),
         CategorySymbol("HPlusMobiledata", "H Plus Mobiledata", "Other"),
         CategorySymbol("Hail", "Hail", "Other"),
         CategorySymbol("Handshake", "Handshake", "Other"),
         CategorySymbol("Handyman", "Handyman", "Home"),
-        CategorySymbol("Hardware", "Hardware", "Other"),
+        CategorySymbol("Hardware", "Hardware", "Tools"),
         CategorySymbol("Hd", "Hd", "Other"),
-        CategorySymbol("HdrAuto", "Hdr Auto", "Other"),
-        CategorySymbol("HdrAutoSelect", "Hdr Auto Select", "Other"),
+        CategorySymbol("HdrAuto", "Hdr Auto", "Tools"),
+        CategorySymbol("HdrAutoSelect", "Hdr Auto Select", "Tools"),
         CategorySymbol("HdrEnhancedSelect", "Hdr Enhanced Select", "Other"),
         CategorySymbol("HdrOff", "Hdr Off", "Other"),
         CategorySymbol("HdrOffSelect", "Hdr Off Select", "Other"),
@@ -841,16 +862,16 @@ object CategorySymbols {
         CategorySymbol("HdrPlus", "Hdr Plus", "Other"),
         CategorySymbol("HdrStrong", "Hdr Strong", "Other"),
         CategorySymbol("HdrWeak", "Hdr Weak", "Other"),
-        CategorySymbol("Headphones", "Headphones", "Work & Devices"),
-        CategorySymbol("HeadphonesBattery", "Headphones Battery", "Work & Devices"),
+        CategorySymbol("Headphones", "Headphones", "Media & Art"),
+        CategorySymbol("HeadphonesBattery", "Headphones Battery", "Media & Art"),
         CategorySymbol("Headset", "Headset", "Other"),
-        CategorySymbol("HeadsetMic", "Headset Mic", "Other"),
+        CategorySymbol("HeadsetMic", "Headset Mic", "Media & Art"),
         CategorySymbol("HeadsetOff", "Headset Off", "Other"),
         CategorySymbol("Healing", "Healing", "Health"),
         CategorySymbol("HealthAndSafety", "Health And Safety", "Health"),
         CategorySymbol("Hearing", "Hearing", "Other"),
         CategorySymbol("HearingDisabled", "Hearing Disabled", "Other"),
-        CategorySymbol("HeartBroken", "Heart Broken", "Other"),
+        CategorySymbol("HeartBroken", "Heart Broken", "Health"),
         CategorySymbol("HeatPump", "Heat Pump", "Other"),
         CategorySymbol("Height", "Height", "Other"),
         CategorySymbol("Help", "Help", "Symbols"),
@@ -867,11 +888,12 @@ object CategorySymbols {
         CategorySymbol("Hiking", "Hiking", "Leisure"),
         CategorySymbol("History", "History", "Other"),
         CategorySymbol("HistoryEdu", "History Edu", "Other"),
-        CategorySymbol("HistoryToggleOff", "History Toggle Off", "Other"),
+        CategorySymbol("HistoryToggleOff", "History Toggle Off", "Symbols"),
         CategorySymbol("Hive", "Hive", "Other"),
         CategorySymbol("Hls", "Hls", "Other"),
         CategorySymbol("HlsOff", "Hls Off", "Other"),
         CategorySymbol("HolidayVillage", "Holiday Village", "Other"),
+        CategorySymbol("Home", "Home", "Common"),
         CategorySymbol("HomeMax", "Home Max", "Home"),
         CategorySymbol("HomeMini", "Home Mini", "Home"),
         CategorySymbol("HomeRepairService", "Home Repair Service", "Home"),
@@ -880,8 +902,8 @@ object CategorySymbols {
         CategorySymbol("HorizontalRule", "Horizontal Rule", "Other"),
         CategorySymbol("HorizontalSplit", "Horizontal Split", "Other"),
         CategorySymbol("HotTub", "Hot Tub", "Other"),
-        CategorySymbol("Hotel", "Hotel", "Other"),
-        CategorySymbol("HotelClass", "Hotel Class", "Other"),
+        CategorySymbol("Hotel", "Hotel", "Travel"),
+        CategorySymbol("HotelClass", "Hotel Class", "Travel"),
         CategorySymbol("HourglassBottom", "Hourglass Bottom", "Other"),
         CategorySymbol("HourglassDisabled", "Hourglass Disabled", "Other"),
         CategorySymbol("HourglassEmpty", "Hourglass Empty", "Other"),
@@ -889,7 +911,7 @@ object CategorySymbols {
         CategorySymbol("HourglassTop", "Hourglass Top", "Other"),
         CategorySymbol("House", "House", "Home"),
         CategorySymbol("HouseSiding", "House Siding", "Home"),
-        CategorySymbol("Houseboat", "Houseboat", "Home"),
+        CategorySymbol("Houseboat", "Houseboat", "Other"),
         CategorySymbol("HowToReg", "How To Reg", "Other"),
         CategorySymbol("HowToVote", "How To Vote", "Other"),
         CategorySymbol("Html", "Html", "Other"),
@@ -903,23 +925,24 @@ object CategorySymbols {
         CategorySymbol("ImageAspectRatio", "Image Aspect Ratio", "Other"),
         CategorySymbol("ImageNotSupported", "Image Not Supported", "Other"),
         CategorySymbol("ImageSearch", "Image Search", "Symbols"),
-        CategorySymbol("ImagesearchRoller", "Imagesearch Roller", "Symbols"),
+        CategorySymbol("ImagesearchRoller", "Imagesearch Roller", "Other"),
         CategorySymbol("ImportContacts", "Import Contacts", "Other"),
         CategorySymbol("ImportExport", "Import Export", "Other"),
         CategorySymbol("ImportantDevices", "Important Devices", "Work & Devices"),
-        CategorySymbol("Inbox", "Inbox", "Other"),
-        CategorySymbol("IncompleteCircle", "Incomplete Circle", "Other"),
+        CategorySymbol("Inbox", "Inbox", "Communication"),
+        CategorySymbol("IncompleteCircle", "Incomplete Circle", "Symbols"),
         CategorySymbol("IndeterminateCheckBox", "Indeterminate Check Box", "Symbols"),
+        CategorySymbol("Info", "Info", "Common"),
         CategorySymbol("Input", "Input", "Other"),
         CategorySymbol("InsertChart", "Insert Chart", "Finance"),
         CategorySymbol("InsertChartOutlined", "Insert Chart Outlined", "Finance"),
-        CategorySymbol("InsertComment", "Insert Comment", "Other"),
+        CategorySymbol("InsertComment", "Insert Comment", "Communication"),
         CategorySymbol("InsertDriveFile", "Insert Drive File", "Other"),
         CategorySymbol("InsertEmoticon", "Insert Emoticon", "Other"),
         CategorySymbol("InsertInvitation", "Insert Invitation", "Other"),
         CategorySymbol("InsertLink", "Insert Link", "Other"),
         CategorySymbol("InsertPageBreak", "Insert Page Break", "Other"),
-        CategorySymbol("InsertPhoto", "Insert Photo", "Other"),
+        CategorySymbol("InsertPhoto", "Insert Photo", "Media & Art"),
         CategorySymbol("Insights", "Insights", "Other"),
         CategorySymbol("InstallDesktop", "Install Desktop", "Other"),
         CategorySymbol("InstallMobile", "Install Mobile", "Other"),
@@ -940,20 +963,24 @@ object CategorySymbols {
         CategorySymbol("JoinRight", "Join Right", "Other"),
         CategorySymbol("Kayaking", "Kayaking", "Other"),
         CategorySymbol("KebabDining", "Kebab Dining", "Food & Drink"),
-        CategorySymbol("Key", "Key", "Other"),
-        CategorySymbol("KeyOff", "Key Off", "Other"),
+        CategorySymbol("Key", "Key", "Security"),
+        CategorySymbol("KeyOff", "Key Off", "Security"),
         CategorySymbol("Keyboard", "Keyboard", "Symbols"),
         CategorySymbol("KeyboardAlt", "Keyboard Alt", "Symbols"),
-        CategorySymbol("KeyboardBackspace", "Keyboard Backspace", "Health"),
+        CategorySymbol("KeyboardArrowDown", "Keyboard Arrow Down", "Symbols"),
+        CategorySymbol("KeyboardArrowLeft", "Keyboard Arrow Left", "Symbols"),
+        CategorySymbol("KeyboardArrowRight", "Keyboard Arrow Right", "Symbols"),
+        CategorySymbol("KeyboardArrowUp", "Keyboard Arrow Up", "Symbols"),
+        CategorySymbol("KeyboardBackspace", "Keyboard Backspace", "Symbols"),
         CategorySymbol("KeyboardCapslock", "Keyboard Capslock", "Symbols"),
-        CategorySymbol("KeyboardCommandKey", "Keyboard Command Key", "People"),
-        CategorySymbol("KeyboardControlKey", "Keyboard Control Key", "Symbols"),
+        CategorySymbol("KeyboardCommandKey", "Keyboard Command Key", "Security"),
+        CategorySymbol("KeyboardControlKey", "Keyboard Control Key", "Security"),
         CategorySymbol("KeyboardDoubleArrowDown", "Keyboard Double Arrow Down", "Symbols"),
         CategorySymbol("KeyboardDoubleArrowLeft", "Keyboard Double Arrow Left", "Symbols"),
         CategorySymbol("KeyboardDoubleArrowRight", "Keyboard Double Arrow Right", "Symbols"),
         CategorySymbol("KeyboardDoubleArrowUp", "Keyboard Double Arrow Up", "Symbols"),
         CategorySymbol("KeyboardHide", "Keyboard Hide", "Symbols"),
-        CategorySymbol("KeyboardOptionKey", "Keyboard Option Key", "Symbols"),
+        CategorySymbol("KeyboardOptionKey", "Keyboard Option Key", "Security"),
         CategorySymbol("KeyboardReturn", "Keyboard Return", "Symbols"),
         CategorySymbol("KeyboardTab", "Keyboard Tab", "Symbols"),
         CategorySymbol("KeyboardVoice", "Keyboard Voice", "Symbols"),
@@ -964,13 +991,13 @@ object CategorySymbols {
         CategorySymbol("LabelImportant", "Label Important", "Other"),
         CategorySymbol("LabelOff", "Label Off", "Other"),
         CategorySymbol("Lan", "Lan", "Other"),
-        CategorySymbol("Landscape", "Landscape", "Other"),
+        CategorySymbol("Landscape", "Landscape", "Nature & Weather"),
         CategorySymbol("Landslide", "Landslide", "Other"),
         CategorySymbol("Language", "Language", "Common"),
         CategorySymbol("Laptop", "Laptop", "Work & Devices"),
-        CategorySymbol("LaptopChromebook", "Laptop Chromebook", "Leisure"),
+        CategorySymbol("LaptopChromebook", "Laptop Chromebook", "Work & Devices"),
         CategorySymbol("LaptopMac", "Laptop Mac", "Work & Devices"),
-        CategorySymbol("LaptopWindows", "Laptop Windows", "Home"),
+        CategorySymbol("LaptopWindows", "Laptop Windows", "Work & Devices"),
         CategorySymbol("LastPage", "Last Page", "Other"),
         CategorySymbol("Launch", "Launch", "Other"),
         CategorySymbol("Layers", "Layers", "Other"),
@@ -979,12 +1006,12 @@ object CategorySymbols {
         CategorySymbol("LeakAdd", "Leak Add", "Symbols"),
         CategorySymbol("LeakRemove", "Leak Remove", "Symbols"),
         CategorySymbol("LeaveBagsAtHome", "Leave Bags At Home", "Home"),
-        CategorySymbol("LegendToggle", "Legend Toggle", "Other"),
+        CategorySymbol("LegendToggle", "Legend Toggle", "Symbols"),
         CategorySymbol("Lens", "Lens", "Other"),
         CategorySymbol("LensBlur", "Lens Blur", "Other"),
-        CategorySymbol("LibraryAdd", "Library Add", "Symbols"),
-        CategorySymbol("LibraryAddCheck", "Library Add Check", "Symbols"),
-        CategorySymbol("LibraryBooks", "Library Books", "Leisure"),
+        CategorySymbol("LibraryAdd", "Library Add", "Media & Art"),
+        CategorySymbol("LibraryAddCheck", "Library Add Check", "Media & Art"),
+        CategorySymbol("LibraryBooks", "Library Books", "Media & Art"),
         CategorySymbol("LibraryMusic", "Library Music", "Leisure"),
         CategorySymbol("Light", "Light", "Other"),
         CategorySymbol("LightMode", "Light Mode", "Other"),
@@ -998,92 +1025,96 @@ object CategorySymbols {
         CategorySymbol("LinkOff", "Link Off", "Other"),
         CategorySymbol("LinkedCamera", "Linked Camera", "Work & Devices"),
         CategorySymbol("Liquor", "Liquor", "Food & Drink"),
+        CategorySymbol("List", "List", "Common"),
         CategorySymbol("ListAlt", "List Alt", "Other"),
         CategorySymbol("LiveHelp", "Live Help", "Symbols"),
-        CategorySymbol("LiveTv", "Live Tv", "Other"),
+        CategorySymbol("LiveTv", "Live Tv", "Media & Art"),
         CategorySymbol("Living", "Living", "Other"),
-        CategorySymbol("LocalActivity", "Local Activity", "Other"),
-        CategorySymbol("LocalAirport", "Local Airport", "Transport"),
-        CategorySymbol("LocalAtm", "Local Atm", "Other"),
+        CategorySymbol("LocalActivity", "Local Activity", "Shopping"),
+        CategorySymbol("LocalAirport", "Local Airport", "Shopping"),
+        CategorySymbol("LocalAtm", "Local Atm", "Shopping"),
         CategorySymbol("LocalBar", "Local Bar", "Food & Drink"),
         CategorySymbol("LocalCafe", "Local Cafe", "Common"),
-        CategorySymbol("LocalCarWash", "Local Car Wash", "Transport"),
-        CategorySymbol("LocalConvenienceStore", "Local Convenience Store", "Other"),
-        CategorySymbol("LocalDining", "Local Dining", "Other"),
-        CategorySymbol("LocalDrink", "Local Drink", "Other"),
-        CategorySymbol("LocalFireDepartment", "Local Fire Department", "Other"),
-        CategorySymbol("LocalFlorist", "Local Florist", "Other"),
+        CategorySymbol("LocalCarWash", "Local Car Wash", "Shopping"),
+        CategorySymbol("LocalConvenienceStore", "Local Convenience Store", "Shopping"),
+        CategorySymbol("LocalDining", "Local Dining", "Food & Drink"),
+        CategorySymbol("LocalDrink", "Local Drink", "Shopping"),
+        CategorySymbol("LocalFireDepartment", "Local Fire Department", "Shopping"),
+        CategorySymbol("LocalFlorist", "Local Florist", "Shopping"),
         CategorySymbol("LocalGasStation", "Local Gas Station", "Common"),
         CategorySymbol("LocalGroceryStore", "Local Grocery Store", "Food & Drink"),
         CategorySymbol("LocalHospital", "Local Hospital", "Common"),
-        CategorySymbol("LocalHotel", "Local Hotel", "Other"),
-        CategorySymbol("LocalLaundryService", "Local Laundry Service", "Home"),
-        CategorySymbol("LocalLibrary", "Local Library", "Other"),
-        CategorySymbol("LocalMall", "Local Mall", "Other"),
-        CategorySymbol("LocalMovies", "Local Movies", "Leisure"),
-        CategorySymbol("LocalOffer", "Local Offer", "Other"),
-        CategorySymbol("LocalParking", "Local Parking", "Leisure"),
-        CategorySymbol("LocalPharmacy", "Local Pharmacy", "Other"),
-        CategorySymbol("LocalPhone", "Local Phone", "Work & Devices"),
+        CategorySymbol("LocalHotel", "Local Hotel", "Shopping"),
+        CategorySymbol("LocalLaundryService", "Local Laundry Service", "Shopping"),
+        CategorySymbol("LocalLibrary", "Local Library", "Shopping"),
+        CategorySymbol("LocalMall", "Local Mall", "Shopping"),
+        CategorySymbol("LocalMovies", "Local Movies", "Shopping"),
+        CategorySymbol("LocalOffer", "Local Offer", "Shopping"),
+        CategorySymbol("LocalParking", "Local Parking", "Shopping"),
+        CategorySymbol("LocalPharmacy", "Local Pharmacy", "Shopping"),
+        CategorySymbol("LocalPhone", "Local Phone", "Shopping"),
         CategorySymbol("LocalPizza", "Local Pizza", "Food & Drink"),
-        CategorySymbol("LocalPlay", "Local Play", "Other"),
-        CategorySymbol("LocalPolice", "Local Police", "Other"),
-        CategorySymbol("LocalPostOffice", "Local Post Office", "Other"),
-        CategorySymbol("LocalPrintshop", "Local Printshop", "Work & Devices"),
-        CategorySymbol("LocalSee", "Local See", "Other"),
-        CategorySymbol("LocalShipping", "Local Shipping", "Other"),
-        CategorySymbol("LocalTaxi", "Local Taxi", "Transport"),
+        CategorySymbol("LocalPlay", "Local Play", "Shopping"),
+        CategorySymbol("LocalPolice", "Local Police", "Shopping"),
+        CategorySymbol("LocalPostOffice", "Local Post Office", "Shopping"),
+        CategorySymbol("LocalPrintshop", "Local Printshop", "Shopping"),
+        CategorySymbol("LocalSee", "Local See", "Shopping"),
+        CategorySymbol("LocalShipping", "Local Shipping", "Shopping"),
+        CategorySymbol("LocalTaxi", "Local Taxi", "Shopping"),
         CategorySymbol("LocationCity", "Location City", "Other"),
         CategorySymbol("LocationDisabled", "Location Disabled", "Other"),
         CategorySymbol("LocationOff", "Location Off", "Other"),
-        CategorySymbol("LocationSearching", "Location Searching", "Symbols"),
-        CategorySymbol("LockClock", "Lock Clock", "Symbols"),
-        CategorySymbol("LockOpen", "Lock Open", "Symbols"),
+        CategorySymbol("LocationOn", "Location On", "Other"),
+        CategorySymbol("LocationSearching", "Location Searching", "Other"),
+        CategorySymbol("Lock", "Lock", "Common"),
+        CategorySymbol("LockClock", "Lock Clock", "Security"),
+        CategorySymbol("LockOpen", "Lock Open", "Security"),
         CategorySymbol("LockPerson", "Lock Person", "People"),
-        CategorySymbol("LockReset", "Lock Reset", "Symbols"),
+        CategorySymbol("LockReset", "Lock Reset", "Security"),
         CategorySymbol("Login", "Login", "Other"),
         CategorySymbol("LogoDev", "Logo Dev", "Other"),
         CategorySymbol("Logout", "Logout", "Other"),
-        CategorySymbol("Looks", "Looks", "Other"),
+        CategorySymbol("Looks", "Looks", "Symbols"),
         CategorySymbol("Looks3", "Looks3", "Other"),
         CategorySymbol("Looks4", "Looks4", "Other"),
         CategorySymbol("Looks5", "Looks5", "Other"),
         CategorySymbol("Looks6", "Looks6", "Other"),
-        CategorySymbol("LooksOne", "Looks One", "Other"),
-        CategorySymbol("LooksTwo", "Looks Two", "Other"),
+        CategorySymbol("LooksOne", "Looks One", "Symbols"),
+        CategorySymbol("LooksTwo", "Looks Two", "Symbols"),
         CategorySymbol("Loop", "Loop", "Other"),
         CategorySymbol("Loupe", "Loupe", "Other"),
         CategorySymbol("LowPriority", "Low Priority", "Other"),
         CategorySymbol("Loyalty", "Loyalty", "Other"),
         CategorySymbol("LteMobiledata", "Lte Mobiledata", "Other"),
         CategorySymbol("LtePlusMobiledata", "Lte Plus Mobiledata", "Other"),
-        CategorySymbol("Luggage", "Luggage", "Other"),
+        CategorySymbol("Luggage", "Luggage", "Travel"),
         CategorySymbol("LunchDining", "Lunch Dining", "Food & Drink"),
         CategorySymbol("Lyrics", "Lyrics", "Other"),
-        CategorySymbol("MacroOff", "Macro Off", "Home"),
-        CategorySymbol("Mail", "Mail", "Other"),
-        CategorySymbol("MailLock", "Mail Lock", "Symbols"),
+        CategorySymbol("MacroOff", "Macro Off", "Other"),
+        CategorySymbol("Mail", "Mail", "Communication"),
+        CategorySymbol("MailLock", "Mail Lock", "Communication"),
+        CategorySymbol("MailOutline", "Mail Outline", "Communication"),
         CategorySymbol("Male", "Male", "Other"),
         CategorySymbol("Man", "Man", "People"),
-        CategorySymbol("Man2", "Man2", "People"),
-        CategorySymbol("Man3", "Man3", "People"),
-        CategorySymbol("Man4", "Man4", "People"),
-        CategorySymbol("ManageAccounts", "Manage Accounts", "People"),
-        CategorySymbol("ManageHistory", "Manage History", "People"),
-        CategorySymbol("ManageSearch", "Manage Search", "People"),
-        CategorySymbol("Map", "Map", "Other"),
+        CategorySymbol("Man2", "Man2", "Other"),
+        CategorySymbol("Man3", "Man3", "Other"),
+        CategorySymbol("Man4", "Man4", "Other"),
+        CategorySymbol("ManageAccounts", "Manage Accounts", "Other"),
+        CategorySymbol("ManageHistory", "Manage History", "Other"),
+        CategorySymbol("ManageSearch", "Manage Search", "Symbols"),
+        CategorySymbol("Map", "Map", "Travel"),
         CategorySymbol("MapsHomeWork", "Maps Home Work", "Home"),
         CategorySymbol("MapsUgc", "Maps Ugc", "Other"),
         CategorySymbol("Margin", "Margin", "Other"),
         CategorySymbol("MarkAsUnread", "Mark As Unread", "Other"),
-        CategorySymbol("MarkChatRead", "Mark Chat Read", "Other"),
-        CategorySymbol("MarkChatUnread", "Mark Chat Unread", "Other"),
-        CategorySymbol("MarkEmailRead", "Mark Email Read", "Other"),
-        CategorySymbol("MarkEmailUnread", "Mark Email Unread", "Other"),
-        CategorySymbol("MarkUnreadChatAlt", "Mark Unread Chat Alt", "Other"),
+        CategorySymbol("MarkChatRead", "Mark Chat Read", "Communication"),
+        CategorySymbol("MarkChatUnread", "Mark Chat Unread", "Communication"),
+        CategorySymbol("MarkEmailRead", "Mark Email Read", "Communication"),
+        CategorySymbol("MarkEmailUnread", "Mark Email Unread", "Communication"),
+        CategorySymbol("MarkUnreadChatAlt", "Mark Unread Chat Alt", "Communication"),
         CategorySymbol("Markunread", "Markunread", "Other"),
         CategorySymbol("MarkunreadMailbox", "Markunread Mailbox", "Other"),
-        CategorySymbol("Masks", "Masks", "Other"),
+        CategorySymbol("Masks", "Masks", "Health"),
         CategorySymbol("Maximize", "Maximize", "Other"),
         CategorySymbol("MediaBluetoothOff", "Media Bluetooth Off", "Other"),
         CategorySymbol("MediaBluetoothOn", "Media Bluetooth On", "Other"),
@@ -1091,62 +1122,64 @@ object CategorySymbols {
         CategorySymbol("MedicalInformation", "Medical Information", "Health"),
         CategorySymbol("MedicalServices", "Medical Services", "Health"),
         CategorySymbol("Medication", "Medication", "Common"),
-        CategorySymbol("MeetingRoom", "Meeting Room", "Other"),
-        CategorySymbol("Memory", "Memory", "Other"),
+        CategorySymbol("MeetingRoom", "Meeting Room", "Work & Devices"),
+        CategorySymbol("Memory", "Memory", "Work & Devices"),
+        CategorySymbol("Menu", "Menu", "Common"),
         CategorySymbol("MenuBook", "Menu Book", "Common"),
         CategorySymbol("MenuOpen", "Menu Open", "Symbols"),
         CategorySymbol("Merge", "Merge", "Other"),
         CategorySymbol("MergeType", "Merge Type", "Other"),
-        CategorySymbol("Message", "Message", "Other"),
-        CategorySymbol("Mic", "Mic", "Other"),
-        CategorySymbol("MicExternalOff", "Mic External Off", "Other"),
-        CategorySymbol("MicExternalOn", "Mic External On", "Other"),
-        CategorySymbol("MicNone", "Mic None", "Other"),
-        CategorySymbol("MicOff", "Mic Off", "Other"),
-        CategorySymbol("Microwave", "Microwave", "Other"),
+        CategorySymbol("Message", "Message", "Communication"),
+        CategorySymbol("Mic", "Mic", "Media & Art"),
+        CategorySymbol("MicExternalOff", "Mic External Off", "Media & Art"),
+        CategorySymbol("MicExternalOn", "Mic External On", "Media & Art"),
+        CategorySymbol("MicNone", "Mic None", "Media & Art"),
+        CategorySymbol("MicOff", "Mic Off", "Media & Art"),
+        CategorySymbol("Microwave", "Microwave", "Home"),
         CategorySymbol("MilitaryTech", "Military Tech", "Other"),
         CategorySymbol("Minimize", "Minimize", "Other"),
         CategorySymbol("MinorCrash", "Minor Crash", "Other"),
         CategorySymbol("MiscellaneousServices", "Miscellaneous Services", "Other"),
-        CategorySymbol("MissedVideoCall", "Missed Video Call", "Other"),
+        CategorySymbol("MissedVideoCall", "Missed Video Call", "Communication"),
         CategorySymbol("Mms", "Mms", "Other"),
         CategorySymbol("MobileFriendly", "Mobile Friendly", "Other"),
         CategorySymbol("MobileOff", "Mobile Off", "Other"),
         CategorySymbol("MobileScreenShare", "Mobile Screen Share", "Symbols"),
         CategorySymbol("MobiledataOff", "Mobiledata Off", "Other"),
         CategorySymbol("Mode", "Mode", "Other"),
-        CategorySymbol("ModeComment", "Mode Comment", "Other"),
+        CategorySymbol("ModeComment", "Mode Comment", "Communication"),
         CategorySymbol("ModeEdit", "Mode Edit", "Symbols"),
         CategorySymbol("ModeEditOutline", "Mode Edit Outline", "Symbols"),
         CategorySymbol("ModeFanOff", "Mode Fan Off", "Other"),
         CategorySymbol("ModeNight", "Mode Night", "Other"),
-        CategorySymbol("ModeOfTravel", "Mode Of Travel", "Other"),
+        CategorySymbol("ModeOfTravel", "Mode Of Travel", "Travel"),
         CategorySymbol("ModeStandby", "Mode Standby", "Other"),
-        CategorySymbol("ModelTraining", "Model Training", "Transport"),
+        CategorySymbol("ModelTraining", "Model Training", "Other"),
         CategorySymbol("MonetizationOn", "Monetization On", "Other"),
         CategorySymbol("Money", "Money", "Finance"),
         CategorySymbol("MoneyOff", "Money Off", "Finance"),
         CategorySymbol("MoneyOffCsred", "Money Off Csred", "Finance"),
-        CategorySymbol("Monitor", "Monitor", "Other"),
-        CategorySymbol("MonitorHeart", "Monitor Heart", "Other"),
-        CategorySymbol("MonitorWeight", "Monitor Weight", "Other"),
+        CategorySymbol("Monitor", "Monitor", "Health"),
+        CategorySymbol("MonitorHeart", "Monitor Heart", "Health"),
+        CategorySymbol("MonitorWeight", "Monitor Weight", "Health"),
         CategorySymbol("MonochromePhotos", "Monochrome Photos", "Other"),
         CategorySymbol("Mood", "Mood", "People"),
         CategorySymbol("MoodBad", "Mood Bad", "People"),
         CategorySymbol("Moped", "Moped", "Other"),
-        CategorySymbol("More", "More", "Other"),
-        CategorySymbol("MoreHoriz", "More Horiz", "Other"),
-        CategorySymbol("MoreTime", "More Time", "Other"),
+        CategorySymbol("More", "More", "Symbols"),
+        CategorySymbol("MoreHoriz", "More Horiz", "Common"),
+        CategorySymbol("MoreTime", "More Time", "Symbols"),
+        CategorySymbol("MoreVert", "More Vert", "Common"),
         CategorySymbol("Mosque", "Mosque", "Other"),
-        CategorySymbol("MotionPhotosAuto", "Motion Photos Auto", "Other"),
+        CategorySymbol("MotionPhotosAuto", "Motion Photos Auto", "Tools"),
         CategorySymbol("MotionPhotosOff", "Motion Photos Off", "Other"),
         CategorySymbol("MotionPhotosOn", "Motion Photos On", "Other"),
-        CategorySymbol("MotionPhotosPause", "Motion Photos Pause", "Health"),
-        CategorySymbol("MotionPhotosPaused", "Motion Photos Paused", "Health"),
-        CategorySymbol("Motorcycle", "Motorcycle", "Other"),
+        CategorySymbol("MotionPhotosPause", "Motion Photos Pause", "Media & Art"),
+        CategorySymbol("MotionPhotosPaused", "Motion Photos Paused", "Other"),
+        CategorySymbol("Motorcycle", "Motorcycle", "Transport"),
         CategorySymbol("Mouse", "Mouse", "Other"),
         CategorySymbol("MoveDown", "Move Down", "Other"),
-        CategorySymbol("MoveToInbox", "Move To Inbox", "Other"),
+        CategorySymbol("MoveToInbox", "Move To Inbox", "Communication"),
         CategorySymbol("MoveUp", "Move Up", "Other"),
         CategorySymbol("Movie", "Movie", "Common"),
         CategorySymbol("MovieCreation", "Movie Creation", "Leisure"),
@@ -1155,7 +1188,7 @@ object CategorySymbols {
         CategorySymbol("Mp", "Mp", "Other"),
         CategorySymbol("MultilineChart", "Multiline Chart", "Finance"),
         CategorySymbol("MultipleStop", "Multiple Stop", "Other"),
-        CategorySymbol("Museum", "Museum", "Other"),
+        CategorySymbol("Museum", "Museum", "Leisure"),
         CategorySymbol("MusicNote", "Music Note", "Leisure"),
         CategorySymbol("MusicOff", "Music Off", "Leisure"),
         CategorySymbol("MusicVideo", "Music Video", "Leisure"),
@@ -1171,17 +1204,17 @@ object CategorySymbols {
         CategorySymbol("NearbyError", "Nearby Error", "Symbols"),
         CategorySymbol("NearbyOff", "Nearby Off", "Other"),
         CategorySymbol("NestCamWiredStand", "Nest Cam Wired Stand", "Other"),
-        CategorySymbol("NetworkCell", "Network Cell", "Work & Devices"),
-        CategorySymbol("NetworkCheck", "Network Check", "Work & Devices"),
-        CategorySymbol("NetworkLocked", "Network Locked", "Work & Devices"),
-        CategorySymbol("NetworkPing", "Network Ping", "Work & Devices"),
-        CategorySymbol("NetworkWifi", "Network Wifi", "Work & Devices"),
+        CategorySymbol("NetworkCell", "Network Cell", "Communication"),
+        CategorySymbol("NetworkCheck", "Network Check", "Communication"),
+        CategorySymbol("NetworkLocked", "Network Locked", "Communication"),
+        CategorySymbol("NetworkPing", "Network Ping", "Communication"),
+        CategorySymbol("NetworkWifi", "Network Wifi", "Communication"),
         CategorySymbol("NetworkWifi1Bar", "Network Wifi1 Bar", "Food & Drink"),
         CategorySymbol("NetworkWifi2Bar", "Network Wifi2 Bar", "Food & Drink"),
         CategorySymbol("NetworkWifi3Bar", "Network Wifi3 Bar", "Food & Drink"),
         CategorySymbol("NewLabel", "New Label", "Other"),
         CategorySymbol("NewReleases", "New Releases", "Other"),
-        CategorySymbol("Newspaper", "Newspaper", "Health"),
+        CategorySymbol("Newspaper", "Newspaper", "Other"),
         CategorySymbol("NextPlan", "Next Plan", "Other"),
         CategorySymbol("NextWeek", "Next Week", "Other"),
         CategorySymbol("Nfc", "Nfc", "Other"),
@@ -1197,12 +1230,12 @@ object CategorySymbols {
         CategorySymbol("NoCrash", "No Crash", "Other"),
         CategorySymbol("NoDrinks", "No Drinks", "Other"),
         CategorySymbol("NoEncryption", "No Encryption", "Other"),
-        CategorySymbol("NoEncryptionGmailerrorred", "No Encryption Gmailerrorred", "Symbols"),
+        CategorySymbol("NoEncryptionGmailerrorred", "No Encryption Gmailerrorred", "Other"),
         CategorySymbol("NoFlash", "No Flash", "Other"),
         CategorySymbol("NoFood", "No Food", "Food & Drink"),
-        CategorySymbol("NoLuggage", "No Luggage", "Other"),
-        CategorySymbol("NoMeals", "No Meals", "Food & Drink"),
-        CategorySymbol("NoMeetingRoom", "No Meeting Room", "Other"),
+        CategorySymbol("NoLuggage", "No Luggage", "Travel"),
+        CategorySymbol("NoMeals", "No Meals", "Other"),
+        CategorySymbol("NoMeetingRoom", "No Meeting Room", "Work & Devices"),
         CategorySymbol("NoPhotography", "No Photography", "Other"),
         CategorySymbol("NoSim", "No Sim", "Other"),
         CategorySymbol("NoStroller", "No Stroller", "Other"),
@@ -1216,24 +1249,25 @@ object CategorySymbols {
         CategorySymbol("NotAccessible", "Not Accessible", "Other"),
         CategorySymbol("NotInterested", "Not Interested", "Other"),
         CategorySymbol("NotListedLocation", "Not Listed Location", "Other"),
-        CategorySymbol("NotStarted", "Not Started", "Symbols"),
+        CategorySymbol("NotStarted", "Not Started", "Other"),
         CategorySymbol("Note", "Note", "Other"),
         CategorySymbol("NoteAdd", "Note Add", "Symbols"),
         CategorySymbol("NoteAlt", "Note Alt", "Other"),
         CategorySymbol("Notes", "Notes", "Other"),
-        CategorySymbol("NotificationAdd", "Notification Add", "Symbols"),
-        CategorySymbol("NotificationImportant", "Notification Important", "Other"),
+        CategorySymbol("NotificationAdd", "Notification Add", "Communication"),
+        CategorySymbol("NotificationImportant", "Notification Important", "Communication"),
+        CategorySymbol("Notifications", "Notifications", "Common"),
         CategorySymbol("NotificationsActive", "Notifications Active", "Other"),
         CategorySymbol("NotificationsNone", "Notifications None", "Other"),
         CategorySymbol("NotificationsOff", "Notifications Off", "Other"),
-        CategorySymbol("NotificationsPaused", "Notifications Paused", "Health"),
+        CategorySymbol("NotificationsPaused", "Notifications Paused", "Other"),
         CategorySymbol("Numbers", "Numbers", "Other"),
         CategorySymbol("OfflineBolt", "Offline Bolt", "Home"),
         CategorySymbol("OfflinePin", "Offline Pin", "Other"),
         CategorySymbol("OfflineShare", "Offline Share", "Symbols"),
-        CategorySymbol("OilBarrel", "Oil Barrel", "Food & Drink"),
-        CategorySymbol("OnDeviceTraining", "On Device Training", "Transport"),
-        CategorySymbol("OndemandVideo", "Ondemand Video", "People"),
+        CategorySymbol("OilBarrel", "Oil Barrel", "Other"),
+        CategorySymbol("OnDeviceTraining", "On Device Training", "Other"),
+        CategorySymbol("OndemandVideo", "Ondemand Video", "Media & Art"),
         CategorySymbol("OnlinePrediction", "Online Prediction", "Other"),
         CategorySymbol("Opacity", "Opacity", "Other"),
         CategorySymbol("OpenInBrowser", "Open In Browser", "Other"),
@@ -1241,19 +1275,19 @@ object CategorySymbols {
         CategorySymbol("OpenInNew", "Open In New", "Other"),
         CategorySymbol("OpenInNewOff", "Open In New Off", "Other"),
         CategorySymbol("OpenWith", "Open With", "Other"),
-        CategorySymbol("OtherHouses", "Other Houses", "Home"),
+        CategorySymbol("OtherHouses", "Other Houses", "Other"),
         CategorySymbol("Outbond", "Outbond", "Other"),
         CategorySymbol("Outbound", "Outbound", "Other"),
         CategorySymbol("Outbox", "Outbox", "Other"),
-        CategorySymbol("OutdoorGrill", "Outdoor Grill", "Home"),
+        CategorySymbol("OutdoorGrill", "Outdoor Grill", "Other"),
         CategorySymbol("Outlet", "Outlet", "Other"),
         CategorySymbol("OutlinedFlag", "Outlined Flag", "Other"),
         CategorySymbol("Output", "Output", "Other"),
-        CategorySymbol("Padding", "Padding", "Symbols"),
+        CategorySymbol("Padding", "Padding", "Other"),
         CategorySymbol("Pages", "Pages", "Other"),
         CategorySymbol("Pageview", "Pageview", "Other"),
         CategorySymbol("Paid", "Paid", "Finance"),
-        CategorySymbol("Palette", "Palette", "Other"),
+        CategorySymbol("Palette", "Palette", "Leisure"),
         CategorySymbol("PanTool", "Pan Tool", "Other"),
         CategorySymbol("PanToolAlt", "Pan Tool Alt", "Other"),
         CategorySymbol("Panorama", "Panorama", "Other"),
@@ -1268,14 +1302,14 @@ object CategorySymbols {
         CategorySymbol("PanoramaWideAngleSelect", "Panorama Wide Angle Select", "Other"),
         CategorySymbol("Paragliding", "Paragliding", "Other"),
         CategorySymbol("Park", "Park", "Leisure"),
-        CategorySymbol("PartyMode", "Party Mode", "Other"),
-        CategorySymbol("Password", "Password", "Other"),
+        CategorySymbol("PartyMode", "Party Mode", "Leisure"),
+        CategorySymbol("Password", "Password", "Security"),
         CategorySymbol("Pattern", "Pattern", "Other"),
-        CategorySymbol("Pause", "Pause", "Other"),
-        CategorySymbol("PauseCircle", "Pause Circle", "Other"),
-        CategorySymbol("PauseCircleFilled", "Pause Circle Filled", "Other"),
-        CategorySymbol("PauseCircleOutline", "Pause Circle Outline", "Other"),
-        CategorySymbol("PausePresentation", "Pause Presentation", "Other"),
+        CategorySymbol("Pause", "Pause", "Media & Art"),
+        CategorySymbol("PauseCircle", "Pause Circle", "Media & Art"),
+        CategorySymbol("PauseCircleFilled", "Pause Circle Filled", "Media & Art"),
+        CategorySymbol("PauseCircleOutline", "Pause Circle Outline", "Media & Art"),
+        CategorySymbol("PausePresentation", "Pause Presentation", "Work & Devices"),
         CategorySymbol("Payment", "Payment", "Finance"),
         CategorySymbol("Payments", "Payments", "Common"),
         CategorySymbol("PedalBike", "Pedal Bike", "Transport"),
@@ -1285,18 +1319,19 @@ object CategorySymbols {
         CategorySymbol("People", "People", "People"),
         CategorySymbol("PeopleAlt", "People Alt", "People"),
         CategorySymbol("PeopleOutline", "People Outline", "People"),
-        CategorySymbol("Percent", "Percent", "Other"),
+        CategorySymbol("Percent", "Percent", "Finance"),
         CategorySymbol("PermCameraMic", "Perm Camera Mic", "Work & Devices"),
-        CategorySymbol("PermContactCalendar", "Perm Contact Calendar", "Other"),
+        CategorySymbol("PermContactCalendar", "Perm Contact Calendar", "Communication"),
         CategorySymbol("PermDataSetting", "Perm Data Setting", "Other"),
-        CategorySymbol("PermDeviceInformation", "Perm Device Information", "Symbols"),
+        CategorySymbol("PermDeviceInformation", "Perm Device Information", "Other"),
         CategorySymbol("PermIdentity", "Perm Identity", "Other"),
         CategorySymbol("PermMedia", "Perm Media", "Other"),
         CategorySymbol("PermPhoneMsg", "Perm Phone Msg", "Work & Devices"),
-        CategorySymbol("PermScanWifi", "Perm Scan Wifi", "Other"),
-        CategorySymbol("Person2", "Person2", "People"),
-        CategorySymbol("Person3", "Person3", "People"),
-        CategorySymbol("Person4", "Person4", "People"),
+        CategorySymbol("PermScanWifi", "Perm Scan Wifi", "Communication"),
+        CategorySymbol("Person", "Person", "Common"),
+        CategorySymbol("Person2", "Person2", "Other"),
+        CategorySymbol("Person3", "Person3", "Other"),
+        CategorySymbol("Person4", "Person4", "Other"),
         CategorySymbol("PersonAdd", "Person Add", "People"),
         CategorySymbol("PersonAddAlt", "Person Add Alt", "People"),
         CategorySymbol("PersonAddAlt1", "Person Add Alt1", "People"),
@@ -1308,12 +1343,13 @@ object CategorySymbols {
         CategorySymbol("PersonRemove", "Person Remove", "People"),
         CategorySymbol("PersonRemoveAlt1", "Person Remove Alt1", "People"),
         CategorySymbol("PersonSearch", "Person Search", "People"),
-        CategorySymbol("PersonalInjury", "Personal Injury", "People"),
-        CategorySymbol("PersonalVideo", "Personal Video", "People"),
-        CategorySymbol("PestControl", "Pest Control", "Other"),
-        CategorySymbol("PestControlRodent", "Pest Control Rodent", "Other"),
+        CategorySymbol("PersonalInjury", "Personal Injury", "Other"),
+        CategorySymbol("PersonalVideo", "Personal Video", "Media & Art"),
+        CategorySymbol("PestControl", "Pest Control", "Nature & Weather"),
+        CategorySymbol("PestControlRodent", "Pest Control Rodent", "Nature & Weather"),
         CategorySymbol("Pets", "Pets", "Common"),
         CategorySymbol("Phishing", "Phishing", "Other"),
+        CategorySymbol("Phone", "Phone", "Common"),
         CategorySymbol("PhoneAndroid", "Phone Android", "Work & Devices"),
         CategorySymbol("PhoneBluetoothSpeaker", "Phone Bluetooth Speaker", "Work & Devices"),
         CategorySymbol("PhoneCallback", "Phone Callback", "Work & Devices"),
@@ -1325,22 +1361,22 @@ object CategorySymbols {
         CategorySymbol("PhoneLocked", "Phone Locked", "Work & Devices"),
         CategorySymbol("PhoneMissed", "Phone Missed", "Work & Devices"),
         CategorySymbol("PhonePaused", "Phone Paused", "Work & Devices"),
-        CategorySymbol("Phonelink", "Phonelink", "Work & Devices"),
-        CategorySymbol("PhonelinkErase", "Phonelink Erase", "Work & Devices"),
-        CategorySymbol("PhonelinkLock", "Phonelink Lock", "Work & Devices"),
-        CategorySymbol("PhonelinkOff", "Phonelink Off", "Work & Devices"),
-        CategorySymbol("PhonelinkRing", "Phonelink Ring", "Work & Devices"),
-        CategorySymbol("PhonelinkSetup", "Phonelink Setup", "Work & Devices"),
-        CategorySymbol("Photo", "Photo", "Other"),
-        CategorySymbol("PhotoAlbum", "Photo Album", "Other"),
+        CategorySymbol("Phonelink", "Phonelink", "Other"),
+        CategorySymbol("PhonelinkErase", "Phonelink Erase", "Other"),
+        CategorySymbol("PhonelinkLock", "Phonelink Lock", "Security"),
+        CategorySymbol("PhonelinkOff", "Phonelink Off", "Other"),
+        CategorySymbol("PhonelinkRing", "Phonelink Ring", "Other"),
+        CategorySymbol("PhonelinkSetup", "Phonelink Setup", "Other"),
+        CategorySymbol("Photo", "Photo", "Media & Art"),
+        CategorySymbol("PhotoAlbum", "Photo Album", "Media & Art"),
         CategorySymbol("PhotoCamera", "Photo Camera", "Work & Devices"),
         CategorySymbol("PhotoCameraBack", "Photo Camera Back", "Work & Devices"),
         CategorySymbol("PhotoCameraFront", "Photo Camera Front", "Work & Devices"),
-        CategorySymbol("PhotoFilter", "Photo Filter", "Other"),
-        CategorySymbol("PhotoLibrary", "Photo Library", "Other"),
-        CategorySymbol("PhotoSizeSelectActual", "Photo Size Select Actual", "Other"),
-        CategorySymbol("PhotoSizeSelectLarge", "Photo Size Select Large", "Other"),
-        CategorySymbol("PhotoSizeSelectSmall", "Photo Size Select Small", "Other"),
+        CategorySymbol("PhotoFilter", "Photo Filter", "Media & Art"),
+        CategorySymbol("PhotoLibrary", "Photo Library", "Media & Art"),
+        CategorySymbol("PhotoSizeSelectActual", "Photo Size Select Actual", "Media & Art"),
+        CategorySymbol("PhotoSizeSelectLarge", "Photo Size Select Large", "Media & Art"),
+        CategorySymbol("PhotoSizeSelectSmall", "Photo Size Select Small", "Media & Art"),
         CategorySymbol("Php", "Php", "Other"),
         CategorySymbol("Piano", "Piano", "Other"),
         CategorySymbol("PianoOff", "Piano Off", "Other"),
@@ -1350,88 +1386,90 @@ object CategorySymbols {
         CategorySymbol("PieChart", "Pie Chart", "Finance"),
         CategorySymbol("PieChartOutline", "Pie Chart Outline", "Finance"),
         CategorySymbol("Pin", "Pin", "Other"),
-        CategorySymbol("PinDrop", "Pin Drop", "Other"),
+        CategorySymbol("PinDrop", "Pin Drop", "Nature & Weather"),
         CategorySymbol("PinEnd", "Pin End", "Other"),
         CategorySymbol("PinInvoke", "Pin Invoke", "Other"),
         CategorySymbol("Pinch", "Pinch", "Other"),
         CategorySymbol("PivotTableChart", "Pivot Table Chart", "Finance"),
         CategorySymbol("Pix", "Pix", "Other"),
+        CategorySymbol("Place", "Place", "Common"),
         CategorySymbol("Plagiarism", "Plagiarism", "Other"),
-        CategorySymbol("PlayCircle", "Play Circle", "Other"),
-        CategorySymbol("PlayCircleFilled", "Play Circle Filled", "Other"),
-        CategorySymbol("PlayCircleOutline", "Play Circle Outline", "Other"),
-        CategorySymbol("PlayDisabled", "Play Disabled", "Other"),
+        CategorySymbol("PlayArrow", "Play Arrow", "Common"),
+        CategorySymbol("PlayCircle", "Play Circle", "Media & Art"),
+        CategorySymbol("PlayCircleFilled", "Play Circle Filled", "Media & Art"),
+        CategorySymbol("PlayCircleOutline", "Play Circle Outline", "Media & Art"),
+        CategorySymbol("PlayDisabled", "Play Disabled", "Media & Art"),
         CategorySymbol("PlayForWork", "Play For Work", "Work & Devices"),
-        CategorySymbol("PlayLesson", "Play Lesson", "Other"),
+        CategorySymbol("PlayLesson", "Play Lesson", "Media & Art"),
         CategorySymbol("PlaylistAdd", "Playlist Add", "Symbols"),
         CategorySymbol("PlaylistAddCheck", "Playlist Add Check", "Symbols"),
         CategorySymbol("PlaylistAddCheckCircle", "Playlist Add Check Circle", "Symbols"),
         CategorySymbol("PlaylistAddCircle", "Playlist Add Circle", "Symbols"),
-        CategorySymbol("PlaylistPlay", "Playlist Play", "Other"),
+        CategorySymbol("PlaylistPlay", "Playlist Play", "Media & Art"),
         CategorySymbol("PlaylistRemove", "Playlist Remove", "Symbols"),
-        CategorySymbol("Plumbing", "Plumbing", "Other"),
+        CategorySymbol("Plumbing", "Plumbing", "Tools"),
         CategorySymbol("PlusOne", "Plus One", "Other"),
         CategorySymbol("Podcasts", "Podcasts", "Other"),
         CategorySymbol("PointOfSale", "Point Of Sale", "Other"),
-        CategorySymbol("Policy", "Policy", "Other"),
+        CategorySymbol("Policy", "Policy", "Security"),
         CategorySymbol("Poll", "Poll", "Other"),
         CategorySymbol("Polyline", "Polyline", "Other"),
         CategorySymbol("Polymer", "Polymer", "Other"),
         CategorySymbol("Pool", "Pool", "Leisure"),
-        CategorySymbol("PortableWifiOff", "Portable Wifi Off", "Other"),
+        CategorySymbol("PortableWifiOff", "Portable Wifi Off", "Communication"),
         CategorySymbol("Portrait", "Portrait", "Other"),
         CategorySymbol("PostAdd", "Post Add", "Symbols"),
         CategorySymbol("Power", "Power", "Other"),
         CategorySymbol("PowerInput", "Power Input", "Other"),
         CategorySymbol("PowerOff", "Power Off", "Other"),
-        CategorySymbol("PowerSettingsNew", "Power Settings New", "Symbols"),
-        CategorySymbol("PrecisionManufacturing", "Precision Manufacturing", "People"),
-        CategorySymbol("PregnantWoman", "Pregnant Woman", "People"),
+        CategorySymbol("PowerSettingsNew", "Power Settings New", "Tools"),
+        CategorySymbol("PrecisionManufacturing", "Precision Manufacturing", "Other"),
+        CategorySymbol("PregnantWoman", "Pregnant Woman", "Health"),
         CategorySymbol("PresentToAll", "Present To All", "Other"),
         CategorySymbol("Preview", "Preview", "Other"),
-        CategorySymbol("PriceChange", "Price Change", "Finance"),
-        CategorySymbol("PriceCheck", "Price Check", "Finance"),
+        CategorySymbol("PriceChange", "Price Change", "Shopping"),
+        CategorySymbol("PriceCheck", "Price Check", "Shopping"),
         CategorySymbol("Print", "Print", "Work & Devices"),
         CategorySymbol("PrintDisabled", "Print Disabled", "Work & Devices"),
         CategorySymbol("PriorityHigh", "Priority High", "Other"),
-        CategorySymbol("PrivacyTip", "Privacy Tip", "Other"),
+        CategorySymbol("PrivacyTip", "Privacy Tip", "Security"),
         CategorySymbol("PrivateConnectivity", "Private Connectivity", "Other"),
         CategorySymbol("ProductionQuantityLimits", "Production Quantity Limits", "Other"),
         CategorySymbol("Propane", "Propane", "Other"),
         CategorySymbol("PropaneTank", "Propane Tank", "Other"),
         CategorySymbol("Psychology", "Psychology", "Health"),
         CategorySymbol("PsychologyAlt", "Psychology Alt", "Health"),
-        CategorySymbol("Public", "Public", "Other"),
-        CategorySymbol("PublicOff", "Public Off", "Other"),
+        CategorySymbol("Public", "Public", "Travel"),
+        CategorySymbol("PublicOff", "Public Off", "Travel"),
         CategorySymbol("Publish", "Publish", "Other"),
         CategorySymbol("PublishedWithChanges", "Published With Changes", "Other"),
-        CategorySymbol("PunchClock", "Punch Clock", "Symbols"),
+        CategorySymbol("PunchClock", "Punch Clock", "Other"),
         CategorySymbol("PushPin", "Push Pin", "Other"),
         CategorySymbol("QrCode", "Qr Code", "Work & Devices"),
-        CategorySymbol("QrCode2", "Qr Code2", "Work & Devices"),
+        CategorySymbol("QrCode2", "Qr Code2", "Other"),
         CategorySymbol("QrCodeScanner", "Qr Code Scanner", "Work & Devices"),
         CategorySymbol("QueryBuilder", "Query Builder", "Other"),
         CategorySymbol("QueryStats", "Query Stats", "Other"),
-        CategorySymbol("QuestionAnswer", "Question Answer", "Other"),
-        CategorySymbol("QuestionMark", "Question Mark", "Other"),
+        CategorySymbol("QuestionAnswer", "Question Answer", "Communication"),
+        CategorySymbol("QuestionMark", "Question Mark", "Communication"),
         CategorySymbol("Queue", "Queue", "Other"),
         CategorySymbol("QueueMusic", "Queue Music", "Leisure"),
-        CategorySymbol("QueuePlayNext", "Queue Play Next", "Other"),
+        CategorySymbol("QueuePlayNext", "Queue Play Next", "Media & Art"),
         CategorySymbol("Quickreply", "Quickreply", "Other"),
         CategorySymbol("Quiz", "Quiz", "Other"),
         CategorySymbol("RMobiledata", "R Mobiledata", "Other"),
         CategorySymbol("Radar", "Radar", "Other"),
-        CategorySymbol("Radio", "Radio", "Other"),
-        CategorySymbol("RadioButtonChecked", "Radio Button Checked", "Symbols"),
-        CategorySymbol("RadioButtonUnchecked", "Radio Button Unchecked", "Symbols"),
-        CategorySymbol("RailwayAlert", "Railway Alert", "Other"),
+        CategorySymbol("Radio", "Radio", "Media & Art"),
+        CategorySymbol("RadioButtonChecked", "Radio Button Checked", "Media & Art"),
+        CategorySymbol("RadioButtonUnchecked", "Radio Button Unchecked", "Media & Art"),
+        CategorySymbol("RailwayAlert", "Railway Alert", "Transport"),
         CategorySymbol("RamenDining", "Ramen Dining", "Food & Drink"),
         CategorySymbol("RampLeft", "Ramp Left", "Other"),
         CategorySymbol("RampRight", "Ramp Right", "Other"),
         CategorySymbol("RateReview", "Rate Review", "Other"),
         CategorySymbol("RawOff", "Raw Off", "Other"),
         CategorySymbol("RawOn", "Raw On", "Other"),
-        CategorySymbol("ReadMore", "Read More", "Other"),
+        CategorySymbol("ReadMore", "Read More", "Symbols"),
         CategorySymbol("RealEstateAgent", "Real Estate Agent", "Other"),
         CategorySymbol("Receipt", "Receipt", "Finance"),
         CategorySymbol("ReceiptLong", "Receipt Long", "Common"),
@@ -1439,10 +1477,11 @@ object CategorySymbols {
         CategorySymbol("Recommend", "Recommend", "Other"),
         CategorySymbol("RecordVoiceOver", "Record Voice Over", "Other"),
         CategorySymbol("Rectangle", "Rectangle", "Other"),
-        CategorySymbol("Recycling", "Recycling", "Other"),
-        CategorySymbol("Redeem", "Redeem", "Other"),
+        CategorySymbol("Recycling", "Recycling", "Nature & Weather"),
+        CategorySymbol("Redeem", "Redeem", "Shopping"),
         CategorySymbol("Redo", "Redo", "Other"),
         CategorySymbol("ReduceCapacity", "Reduce Capacity", "Other"),
+        CategorySymbol("Refresh", "Refresh", "Common"),
         CategorySymbol("RememberMe", "Remember Me", "Other"),
         CategorySymbol("Remove", "Remove", "Symbols"),
         CategorySymbol("RemoveCircle", "Remove Circle", "Symbols"),
@@ -1452,7 +1491,7 @@ object CategorySymbols {
         CategorySymbol("RemoveModerator", "Remove Moderator", "Symbols"),
         CategorySymbol("RemoveRedEye", "Remove Red Eye", "Symbols"),
         CategorySymbol("RemoveRoad", "Remove Road", "Symbols"),
-        CategorySymbol("RemoveShoppingCart", "Remove Shopping Cart", "Transport"),
+        CategorySymbol("RemoveShoppingCart", "Remove Shopping Cart", "Shopping"),
         CategorySymbol("Reorder", "Reorder", "Other"),
         CategorySymbol("Repartition", "Repartition", "Other"),
         CategorySymbol("Repeat", "Repeat", "Other"),
@@ -1463,31 +1502,31 @@ object CategorySymbols {
         CategorySymbol("Replay10", "Replay10", "Other"),
         CategorySymbol("Replay30", "Replay30", "Other"),
         CategorySymbol("Replay5", "Replay5", "Other"),
-        CategorySymbol("ReplayCircleFilled", "Replay Circle Filled", "Other"),
+        CategorySymbol("ReplayCircleFilled", "Replay Circle Filled", "Symbols"),
         CategorySymbol("Reply", "Reply", "Other"),
         CategorySymbol("ReplyAll", "Reply All", "Other"),
         CategorySymbol("Report", "Report", "Other"),
-        CategorySymbol("ReportGmailerrorred", "Report Gmailerrorred", "Symbols"),
+        CategorySymbol("ReportGmailerrorred", "Report Gmailerrorred", "Other"),
         CategorySymbol("ReportOff", "Report Off", "Other"),
         CategorySymbol("ReportProblem", "Report Problem", "Other"),
-        CategorySymbol("RequestPage", "Request Page", "Other"),
-        CategorySymbol("RequestQuote", "Request Quote", "Other"),
-        CategorySymbol("ResetTv", "Reset Tv", "Other"),
-        CategorySymbol("RestartAlt", "Restart Alt", "Symbols"),
+        CategorySymbol("RequestPage", "Request Page", "Finance"),
+        CategorySymbol("RequestQuote", "Request Quote", "Finance"),
+        CategorySymbol("ResetTv", "Reset Tv", "Media & Art"),
+        CategorySymbol("RestartAlt", "Restart Alt", "Other"),
         CategorySymbol("Restaurant", "Restaurant", "Common"),
         CategorySymbol("RestaurantMenu", "Restaurant Menu", "Food & Drink"),
         CategorySymbol("Restore", "Restore", "Other"),
         CategorySymbol("RestoreFromTrash", "Restore From Trash", "Other"),
         CategorySymbol("RestorePage", "Restore Page", "Other"),
         CategorySymbol("Reviews", "Reviews", "Other"),
-        CategorySymbol("RiceBowl", "Rice Bowl", "Other"),
-        CategorySymbol("RingVolume", "Ring Volume", "Other"),
+        CategorySymbol("RiceBowl", "Rice Bowl", "Food & Drink"),
+        CategorySymbol("RingVolume", "Ring Volume", "Media & Art"),
         CategorySymbol("Rocket", "Rocket", "Other"),
         CategorySymbol("RocketLaunch", "Rocket Launch", "Other"),
         CategorySymbol("RollerShades", "Roller Shades", "Other"),
-        CategorySymbol("RollerShadesClosed", "Roller Shades Closed", "Symbols"),
+        CategorySymbol("RollerShadesClosed", "Roller Shades Closed", "Other"),
         CategorySymbol("RollerSkating", "Roller Skating", "Other"),
-        CategorySymbol("Roofing", "Roofing", "Home"),
+        CategorySymbol("Roofing", "Roofing", "Other"),
         CategorySymbol("Room", "Room", "Other"),
         CategorySymbol("RoomPreferences", "Room Preferences", "Other"),
         CategorySymbol("RoomService", "Room Service", "Other"),
@@ -1501,18 +1540,18 @@ object CategorySymbols {
         CategorySymbol("Route", "Route", "Other"),
         CategorySymbol("Router", "Router", "Other"),
         CategorySymbol("Rowing", "Rowing", "Other"),
-        CategorySymbol("RssFeed", "Rss Feed", "Other"),
+        CategorySymbol("RssFeed", "Rss Feed", "Communication"),
         CategorySymbol("Rsvp", "Rsvp", "Other"),
         CategorySymbol("Rtt", "Rtt", "Other"),
         CategorySymbol("Rule", "Rule", "Other"),
         CategorySymbol("RuleFolder", "Rule Folder", "Other"),
-        CategorySymbol("RunCircle", "Run Circle", "Other"),
-        CategorySymbol("RunningWithErrors", "Running With Errors", "Symbols"),
+        CategorySymbol("RunCircle", "Run Circle", "Symbols"),
+        CategorySymbol("RunningWithErrors", "Running With Errors", "Other"),
         CategorySymbol("RvHookup", "Rv Hookup", "Other"),
         CategorySymbol("SafetyCheck", "Safety Check", "Symbols"),
         CategorySymbol("SafetyDivider", "Safety Divider", "Other"),
         CategorySymbol("Sailing", "Sailing", "Transport"),
-        CategorySymbol("Sanitizer", "Sanitizer", "Other"),
+        CategorySymbol("Sanitizer", "Sanitizer", "Health"),
         CategorySymbol("Satellite", "Satellite", "Other"),
         CategorySymbol("SatelliteAlt", "Satellite Alt", "Other"),
         CategorySymbol("Save", "Save", "Other"),
@@ -1524,38 +1563,40 @@ object CategorySymbols {
         CategorySymbol("Scanner", "Scanner", "Other"),
         CategorySymbol("ScatterPlot", "Scatter Plot", "Other"),
         CategorySymbol("Schedule", "Schedule", "Other"),
-        CategorySymbol("ScheduleSend", "Schedule Send", "Other"),
+        CategorySymbol("ScheduleSend", "Schedule Send", "Communication"),
         CategorySymbol("Schema", "Schema", "Other"),
         CategorySymbol("School", "School", "Work & Devices"),
         CategorySymbol("Science", "Science", "Work & Devices"),
         CategorySymbol("Score", "Score", "Other"),
         CategorySymbol("Scoreboard", "Scoreboard", "Other"),
-        CategorySymbol("ScreenLockLandscape", "Screen Lock Landscape", "Symbols"),
-        CategorySymbol("ScreenLockPortrait", "Screen Lock Portrait", "Symbols"),
-        CategorySymbol("ScreenLockRotation", "Screen Lock Rotation", "Symbols"),
+        CategorySymbol("ScreenLockLandscape", "Screen Lock Landscape", "Nature & Weather"),
+        CategorySymbol("ScreenLockPortrait", "Screen Lock Portrait", "Security"),
+        CategorySymbol("ScreenLockRotation", "Screen Lock Rotation", "Security"),
         CategorySymbol("ScreenRotation", "Screen Rotation", "Other"),
         CategorySymbol("ScreenRotationAlt", "Screen Rotation Alt", "Other"),
         CategorySymbol("ScreenSearchDesktop", "Screen Search Desktop", "Symbols"),
         CategorySymbol("ScreenShare", "Screen Share", "Symbols"),
         CategorySymbol("Screenshot", "Screenshot", "Other"),
-        CategorySymbol("ScreenshotMonitor", "Screenshot Monitor", "Other"),
+        CategorySymbol("ScreenshotMonitor", "Screenshot Monitor", "Health"),
         CategorySymbol("ScubaDiving", "Scuba Diving", "Other"),
         CategorySymbol("Sd", "Sd", "Other"),
-        CategorySymbol("SdCard", "Sd Card", "Transport"),
-        CategorySymbol("SdCardAlert", "Sd Card Alert", "Transport"),
-        CategorySymbol("SdStorage", "Sd Storage", "Other"),
+        CategorySymbol("SdCard", "Sd Card", "Finance"),
+        CategorySymbol("SdCardAlert", "Sd Card Alert", "Finance"),
+        CategorySymbol("SdStorage", "Sd Storage", "Work & Devices"),
+        CategorySymbol("Search", "Search", "Common"),
         CategorySymbol("SearchOff", "Search Off", "Symbols"),
-        CategorySymbol("Security", "Security", "Other"),
-        CategorySymbol("SecurityUpdate", "Security Update", "Other"),
-        CategorySymbol("SecurityUpdateGood", "Security Update Good", "Other"),
-        CategorySymbol("SecurityUpdateWarning", "Security Update Warning", "Symbols"),
+        CategorySymbol("Security", "Security", "Security"),
+        CategorySymbol("SecurityUpdate", "Security Update", "Security"),
+        CategorySymbol("SecurityUpdateGood", "Security Update Good", "Security"),
+        CategorySymbol("SecurityUpdateWarning", "Security Update Warning", "Security"),
         CategorySymbol("Segment", "Segment", "Other"),
         CategorySymbol("SelectAll", "Select All", "Other"),
-        CategorySymbol("SelfImprovement", "Self Improvement", "Other"),
-        CategorySymbol("Sell", "Sell", "Finance"),
-        CategorySymbol("SendAndArchive", "Send And Archive", "Other"),
-        CategorySymbol("SendTimeExtension", "Send Time Extension", "Other"),
-        CategorySymbol("SendToMobile", "Send To Mobile", "Other"),
+        CategorySymbol("SelfImprovement", "Self Improvement", "Health"),
+        CategorySymbol("Sell", "Sell", "Shopping"),
+        CategorySymbol("Send", "Send", "Communication"),
+        CategorySymbol("SendAndArchive", "Send And Archive", "Communication"),
+        CategorySymbol("SendTimeExtension", "Send Time Extension", "Communication"),
+        CategorySymbol("SendToMobile", "Send To Mobile", "Communication"),
         CategorySymbol("SensorDoor", "Sensor Door", "Home"),
         CategorySymbol("SensorOccupied", "Sensor Occupied", "Other"),
         CategorySymbol("SensorWindow", "Sensor Window", "Home"),
@@ -1568,40 +1609,43 @@ object CategorySymbols {
         CategorySymbol("SentimentVeryDissatisfied", "Sentiment Very Dissatisfied", "People"),
         CategorySymbol("SentimentVerySatisfied", "Sentiment Very Satisfied", "People"),
         CategorySymbol("SetMeal", "Set Meal", "Food & Drink"),
+        CategorySymbol("Settings", "Settings", "Common"),
         CategorySymbol("SettingsAccessibility", "Settings Accessibility", "People"),
-        CategorySymbol("SettingsApplications", "Settings Applications", "Symbols"),
-        CategorySymbol("SettingsBackupRestore", "Settings Backup Restore", "Symbols"),
-        CategorySymbol("SettingsBluetooth", "Settings Bluetooth", "Symbols"),
-        CategorySymbol("SettingsBrightness", "Settings Brightness", "Symbols"),
-        CategorySymbol("SettingsCell", "Settings Cell", "Symbols"),
-        CategorySymbol("SettingsEthernet", "Settings Ethernet", "Symbols"),
-        CategorySymbol("SettingsInputAntenna", "Settings Input Antenna", "Symbols"),
-        CategorySymbol("SettingsInputComponent", "Settings Input Component", "Symbols"),
-        CategorySymbol("SettingsInputComposite", "Settings Input Composite", "Symbols"),
-        CategorySymbol("SettingsInputHdmi", "Settings Input Hdmi", "Symbols"),
-        CategorySymbol("SettingsInputSvideo", "Settings Input Svideo", "Symbols"),
-        CategorySymbol("SettingsOverscan", "Settings Overscan", "Symbols"),
+        CategorySymbol("SettingsApplications", "Settings Applications", "Tools"),
+        CategorySymbol("SettingsBackupRestore", "Settings Backup Restore", "Tools"),
+        CategorySymbol("SettingsBluetooth", "Settings Bluetooth", "Tools"),
+        CategorySymbol("SettingsBrightness", "Settings Brightness", "Tools"),
+        CategorySymbol("SettingsCell", "Settings Cell", "Tools"),
+        CategorySymbol("SettingsEthernet", "Settings Ethernet", "Tools"),
+        CategorySymbol("SettingsInputAntenna", "Settings Input Antenna", "Tools"),
+        CategorySymbol("SettingsInputComponent", "Settings Input Component", "Tools"),
+        CategorySymbol("SettingsInputComposite", "Settings Input Composite", "Tools"),
+        CategorySymbol("SettingsInputHdmi", "Settings Input Hdmi", "Tools"),
+        CategorySymbol("SettingsInputSvideo", "Settings Input Svideo", "Tools"),
+        CategorySymbol("SettingsOverscan", "Settings Overscan", "Tools"),
         CategorySymbol("SettingsPhone", "Settings Phone", "Work & Devices"),
-        CategorySymbol("SettingsPower", "Settings Power", "Symbols"),
-        CategorySymbol("SettingsRemote", "Settings Remote", "Symbols"),
-        CategorySymbol("SettingsSuggest", "Settings Suggest", "Symbols"),
-        CategorySymbol("SettingsSystemDaydream", "Settings System Daydream", "Symbols"),
-        CategorySymbol("SettingsVoice", "Settings Voice", "Symbols"),
+        CategorySymbol("SettingsPower", "Settings Power", "Tools"),
+        CategorySymbol("SettingsRemote", "Settings Remote", "Tools"),
+        CategorySymbol("SettingsSuggest", "Settings Suggest", "Tools"),
+        CategorySymbol("SettingsSystemDaydream", "Settings System Daydream", "Tools"),
+        CategorySymbol("SettingsVoice", "Settings Voice", "Tools"),
         CategorySymbol("SevereCold", "Severe Cold", "Other"),
         CategorySymbol("ShapeLine", "Shape Line", "Other"),
+        CategorySymbol("Share", "Share", "Common"),
         CategorySymbol("ShareLocation", "Share Location", "Symbols"),
-        CategorySymbol("Shield", "Shield", "Other"),
-        CategorySymbol("ShieldMoon", "Shield Moon", "Other"),
-        CategorySymbol("Shop", "Shop", "Other"),
+        CategorySymbol("Shield", "Shield", "Security"),
+        CategorySymbol("ShieldMoon", "Shield Moon", "Nature & Weather"),
+        CategorySymbol("Shop", "Shop", "Shopping"),
         CategorySymbol("Shop2", "Shop2", "Other"),
-        CategorySymbol("ShopTwo", "Shop Two", "Other"),
+        CategorySymbol("ShopTwo", "Shop Two", "Shopping"),
         CategorySymbol("ShoppingBag", "Shopping Bag", "Common"),
-        CategorySymbol("ShoppingBasket", "Shopping Basket", "Other"),
-        CategorySymbol("ShoppingCartCheckout", "Shopping Cart Checkout", "Transport"),
-        CategorySymbol("ShortText", "Short Text", "Other"),
+        CategorySymbol("ShoppingBasket", "Shopping Basket", "Shopping"),
+        CategorySymbol("ShoppingCart", "Shopping Cart", "Common"),
+        CategorySymbol("ShoppingCartCheckout", "Shopping Cart Checkout", "Shopping"),
+        CategorySymbol("ShortText", "Short Text", "Media & Art"),
         CategorySymbol("Shortcut", "Shortcut", "Other"),
         CategorySymbol("ShowChart", "Show Chart", "Finance"),
-        CategorySymbol("Shower", "Shower", "Other"),
+        CategorySymbol("Shower", "Shower", "Home"),
         CategorySymbol("Shuffle", "Shuffle", "Other"),
         CategorySymbol("ShuffleOn", "Shuffle On", "Other"),
         CategorySymbol("ShutterSpeed", "Shutter Speed", "Other"),
@@ -1609,36 +1653,36 @@ object CategorySymbols {
         CategorySymbol("SignLanguage", "Sign Language", "Other"),
         CategorySymbol("SignalCellular0Bar", "Signal Cellular0 Bar", "Food & Drink"),
         CategorySymbol("SignalCellular4Bar", "Signal Cellular4 Bar", "Food & Drink"),
-        CategorySymbol("SignalCellularAlt", "Signal Cellular Alt", "Other"),
+        CategorySymbol("SignalCellularAlt", "Signal Cellular Alt", "Communication"),
         CategorySymbol("SignalCellularAlt1Bar", "Signal Cellular Alt1 Bar", "Food & Drink"),
         CategorySymbol("SignalCellularAlt2Bar", "Signal Cellular Alt2 Bar", "Food & Drink"),
         CategorySymbol("SignalCellularConnectedNoInternet0Bar", "Signal Cellular Connected No Internet0 Bar", "Food & Drink"),
         CategorySymbol("SignalCellularConnectedNoInternet4Bar", "Signal Cellular Connected No Internet4 Bar", "Food & Drink"),
-        CategorySymbol("SignalCellularNoSim", "Signal Cellular No Sim", "Other"),
-        CategorySymbol("SignalCellularNodata", "Signal Cellular Nodata", "Other"),
-        CategorySymbol("SignalCellularNull", "Signal Cellular Null", "Other"),
-        CategorySymbol("SignalCellularOff", "Signal Cellular Off", "Other"),
+        CategorySymbol("SignalCellularNoSim", "Signal Cellular No Sim", "Communication"),
+        CategorySymbol("SignalCellularNodata", "Signal Cellular Nodata", "Communication"),
+        CategorySymbol("SignalCellularNull", "Signal Cellular Null", "Communication"),
+        CategorySymbol("SignalCellularOff", "Signal Cellular Off", "Communication"),
         CategorySymbol("SignalWifi0Bar", "Signal Wifi0 Bar", "Food & Drink"),
         CategorySymbol("SignalWifi4Bar", "Signal Wifi4 Bar", "Food & Drink"),
         CategorySymbol("SignalWifi4BarLock", "Signal Wifi4 Bar Lock", "Food & Drink"),
-        CategorySymbol("SignalWifiBad", "Signal Wifi Bad", "Other"),
-        CategorySymbol("SignalWifiConnectedNoInternet4", "Signal Wifi Connected No Internet4", "Other"),
-        CategorySymbol("SignalWifiOff", "Signal Wifi Off", "Other"),
+        CategorySymbol("SignalWifiBad", "Signal Wifi Bad", "Communication"),
+        CategorySymbol("SignalWifiConnectedNoInternet4", "Signal Wifi Connected No Internet4", "Communication"),
+        CategorySymbol("SignalWifiOff", "Signal Wifi Off", "Communication"),
         CategorySymbol("SignalWifiStatusbar4Bar", "Signal Wifi Statusbar4 Bar", "Food & Drink"),
-        CategorySymbol("SignalWifiStatusbarConnectedNoInternet4", "Signal Wifi Statusbar Connected No Internet4", "Food & Drink"),
-        CategorySymbol("SignalWifiStatusbarNull", "Signal Wifi Statusbar Null", "Food & Drink"),
+        CategorySymbol("SignalWifiStatusbarConnectedNoInternet4", "Signal Wifi Statusbar Connected No Internet4", "Communication"),
+        CategorySymbol("SignalWifiStatusbarNull", "Signal Wifi Statusbar Null", "Communication"),
         CategorySymbol("Signpost", "Signpost", "Other"),
-        CategorySymbol("SimCard", "Sim Card", "Transport"),
-        CategorySymbol("SimCardAlert", "Sim Card Alert", "Transport"),
-        CategorySymbol("SimCardDownload", "Sim Card Download", "Transport"),
+        CategorySymbol("SimCard", "Sim Card", "Finance"),
+        CategorySymbol("SimCardAlert", "Sim Card Alert", "Finance"),
+        CategorySymbol("SimCardDownload", "Sim Card Download", "Finance"),
         CategorySymbol("SingleBed", "Single Bed", "Home"),
         CategorySymbol("Sip", "Sip", "Other"),
-        CategorySymbol("Skateboarding", "Skateboarding", "Other"),
-        CategorySymbol("SkipNext", "Skip Next", "Other"),
-        CategorySymbol("SkipPrevious", "Skip Previous", "Other"),
+        CategorySymbol("Skateboarding", "Skateboarding", "Leisure"),
+        CategorySymbol("SkipNext", "Skip Next", "Media & Art"),
+        CategorySymbol("SkipPrevious", "Skip Previous", "Media & Art"),
         CategorySymbol("Sledding", "Sledding", "Other"),
         CategorySymbol("Slideshow", "Slideshow", "Other"),
-        CategorySymbol("SlowMotionVideo", "Slow Motion Video", "Other"),
+        CategorySymbol("SlowMotionVideo", "Slow Motion Video", "Media & Art"),
         CategorySymbol("SmartButton", "Smart Button", "Other"),
         CategorySymbol("SmartDisplay", "Smart Display", "Other"),
         CategorySymbol("SmartScreen", "Smart Screen", "Other"),
@@ -1655,7 +1699,7 @@ object CategorySymbols {
         CategorySymbol("Snowshoeing", "Snowshoeing", "Other"),
         CategorySymbol("Soap", "Soap", "Other"),
         CategorySymbol("SocialDistance", "Social Distance", "Other"),
-        CategorySymbol("SolarPower", "Solar Power", "Other"),
+        CategorySymbol("SolarPower", "Solar Power", "Nature & Weather"),
         CategorySymbol("Sort", "Sort", "Other"),
         CategorySymbol("SortByAlpha", "Sort By Alpha", "Other"),
         CategorySymbol("Sos", "Sos", "Other"),
@@ -1667,17 +1711,17 @@ object CategorySymbols {
         CategorySymbol("SouthWest", "South West", "Other"),
         CategorySymbol("Spa", "Spa", "Health"),
         CategorySymbol("SpaceBar", "Space Bar", "Food & Drink"),
-        CategorySymbol("SpaceDashboard", "Space Dashboard", "Health"),
-        CategorySymbol("SpatialAudio", "Spatial Audio", "Health"),
-        CategorySymbol("SpatialAudioOff", "Spatial Audio Off", "Health"),
-        CategorySymbol("SpatialTracking", "Spatial Tracking", "Health"),
-        CategorySymbol("Speaker", "Speaker", "Other"),
+        CategorySymbol("SpaceDashboard", "Space Dashboard", "Other"),
+        CategorySymbol("SpatialAudio", "Spatial Audio", "Other"),
+        CategorySymbol("SpatialAudioOff", "Spatial Audio Off", "Other"),
+        CategorySymbol("SpatialTracking", "Spatial Tracking", "Other"),
+        CategorySymbol("Speaker", "Speaker", "Media & Art"),
         CategorySymbol("SpeakerGroup", "Speaker Group", "People"),
-        CategorySymbol("SpeakerNotes", "Speaker Notes", "Other"),
-        CategorySymbol("SpeakerNotesOff", "Speaker Notes Off", "Other"),
+        CategorySymbol("SpeakerNotes", "Speaker Notes", "Media & Art"),
+        CategorySymbol("SpeakerNotesOff", "Speaker Notes Off", "Media & Art"),
         CategorySymbol("SpeakerPhone", "Speaker Phone", "Work & Devices"),
         CategorySymbol("Speed", "Speed", "Other"),
-        CategorySymbol("Spellcheck", "Spellcheck", "Symbols"),
+        CategorySymbol("Spellcheck", "Spellcheck", "Other"),
         CategorySymbol("Splitscreen", "Splitscreen", "Other"),
         CategorySymbol("Spoke", "Spoke", "Other"),
         CategorySymbol("Sports", "Sports", "Leisure"),
@@ -1700,36 +1744,37 @@ object CategorySymbols {
         CategorySymbol("SportsSoccer", "Sports Soccer", "Leisure"),
         CategorySymbol("SportsTennis", "Sports Tennis", "Leisure"),
         CategorySymbol("SportsVolleyball", "Sports Volleyball", "Leisure"),
-        CategorySymbol("Square", "Square", "Other"),
-        CategorySymbol("SquareFoot", "Square Foot", "Other"),
+        CategorySymbol("Square", "Square", "Symbols"),
+        CategorySymbol("SquareFoot", "Square Foot", "Symbols"),
         CategorySymbol("SsidChart", "Ssid Chart", "Finance"),
         CategorySymbol("StackedBarChart", "Stacked Bar Chart", "Food & Drink"),
         CategorySymbol("StackedLineChart", "Stacked Line Chart", "Finance"),
         CategorySymbol("Stadium", "Stadium", "Other"),
         CategorySymbol("Stairs", "Stairs", "Other"),
+        CategorySymbol("Star", "Star", "Common"),
         CategorySymbol("StarBorder", "Star Border", "Symbols"),
         CategorySymbol("StarBorderPurple500", "Star Border Purple500", "Symbols"),
         CategorySymbol("StarHalf", "Star Half", "Symbols"),
         CategorySymbol("StarOutline", "Star Outline", "Symbols"),
         CategorySymbol("StarPurple500", "Star Purple500", "Symbols"),
         CategorySymbol("StarRate", "Star Rate", "Symbols"),
-        CategorySymbol("Stars", "Stars", "Symbols"),
-        CategorySymbol("Start", "Start", "Symbols"),
-        CategorySymbol("StayCurrentLandscape", "Stay Current Landscape", "Other"),
+        CategorySymbol("Stars", "Stars", "Other"),
+        CategorySymbol("Start", "Start", "Other"),
+        CategorySymbol("StayCurrentLandscape", "Stay Current Landscape", "Nature & Weather"),
         CategorySymbol("StayCurrentPortrait", "Stay Current Portrait", "Other"),
-        CategorySymbol("StayPrimaryLandscape", "Stay Primary Landscape", "Other"),
+        CategorySymbol("StayPrimaryLandscape", "Stay Primary Landscape", "Nature & Weather"),
         CategorySymbol("StayPrimaryPortrait", "Stay Primary Portrait", "Other"),
         CategorySymbol("StickyNote2", "Sticky Note2", "Other"),
         CategorySymbol("Stop", "Stop", "Other"),
-        CategorySymbol("StopCircle", "Stop Circle", "Other"),
+        CategorySymbol("StopCircle", "Stop Circle", "Symbols"),
         CategorySymbol("StopScreenShare", "Stop Screen Share", "Symbols"),
-        CategorySymbol("Storage", "Storage", "Other"),
-        CategorySymbol("Store", "Store", "Other"),
-        CategorySymbol("StoreMallDirectory", "Store Mall Directory", "Other"),
-        CategorySymbol("Storefront", "Storefront", "Other"),
-        CategorySymbol("Storm", "Storm", "Other"),
+        CategorySymbol("Storage", "Storage", "Work & Devices"),
+        CategorySymbol("Store", "Store", "Shopping"),
+        CategorySymbol("StoreMallDirectory", "Store Mall Directory", "Shopping"),
+        CategorySymbol("Storefront", "Storefront", "Shopping"),
+        CategorySymbol("Storm", "Storm", "Nature & Weather"),
         CategorySymbol("Straight", "Straight", "Other"),
-        CategorySymbol("Straighten", "Straighten", "Other"),
+        CategorySymbol("Straighten", "Straighten", "Tools"),
         CategorySymbol("Stream", "Stream", "Other"),
         CategorySymbol("Streetview", "Streetview", "Other"),
         CategorySymbol("StrikethroughS", "Strikethrough S", "Other"),
@@ -1745,17 +1790,17 @@ object CategorySymbols {
         CategorySymbol("Subway", "Subway", "Transport"),
         CategorySymbol("Summarize", "Summarize", "Other"),
         CategorySymbol("Superscript", "Superscript", "Other"),
-        CategorySymbol("SupervisedUserCircle", "Supervised User Circle", "Other"),
-        CategorySymbol("SupervisorAccount", "Supervisor Account", "Other"),
-        CategorySymbol("Support", "Support", "Other"),
-        CategorySymbol("SupportAgent", "Support Agent", "Other"),
+        CategorySymbol("SupervisedUserCircle", "Supervised User Circle", "Symbols"),
+        CategorySymbol("SupervisorAccount", "Supervisor Account", "Finance"),
+        CategorySymbol("Support", "Support", "People"),
+        CategorySymbol("SupportAgent", "Support Agent", "People"),
         CategorySymbol("Surfing", "Surfing", "Other"),
         CategorySymbol("SurroundSound", "Surround Sound", "Other"),
         CategorySymbol("SwapCalls", "Swap Calls", "Other"),
         CategorySymbol("SwapHoriz", "Swap Horiz", "Other"),
-        CategorySymbol("SwapHorizontalCircle", "Swap Horizontal Circle", "Other"),
+        CategorySymbol("SwapHorizontalCircle", "Swap Horizontal Circle", "Symbols"),
         CategorySymbol("SwapVert", "Swap Vert", "Other"),
-        CategorySymbol("SwapVerticalCircle", "Swap Vertical Circle", "Other"),
+        CategorySymbol("SwapVerticalCircle", "Swap Vertical Circle", "Symbols"),
         CategorySymbol("Swipe", "Swipe", "Other"),
         CategorySymbol("SwipeDown", "Swipe Down", "Other"),
         CategorySymbol("SwipeDownAlt", "Swipe Down Alt", "Other"),
@@ -1768,20 +1813,20 @@ object CategorySymbols {
         CategorySymbol("SwipeVertical", "Swipe Vertical", "Other"),
         CategorySymbol("SwitchAccessShortcut", "Switch Access Shortcut", "Other"),
         CategorySymbol("SwitchAccessShortcutAdd", "Switch Access Shortcut Add", "Symbols"),
-        CategorySymbol("SwitchAccount", "Switch Account", "Other"),
+        CategorySymbol("SwitchAccount", "Switch Account", "Finance"),
         CategorySymbol("SwitchCamera", "Switch Camera", "Work & Devices"),
         CategorySymbol("SwitchLeft", "Switch Left", "Other"),
         CategorySymbol("SwitchRight", "Switch Right", "Other"),
-        CategorySymbol("SwitchVideo", "Switch Video", "Other"),
+        CategorySymbol("SwitchVideo", "Switch Video", "Media & Art"),
         CategorySymbol("Synagogue", "Synagogue", "Other"),
         CategorySymbol("Sync", "Sync", "Symbols"),
         CategorySymbol("SyncAlt", "Sync Alt", "Symbols"),
         CategorySymbol("SyncDisabled", "Sync Disabled", "Symbols"),
-        CategorySymbol("SyncLock", "Sync Lock", "Symbols"),
+        CategorySymbol("SyncLock", "Sync Lock", "Security"),
         CategorySymbol("SyncProblem", "Sync Problem", "Symbols"),
-        CategorySymbol("SystemSecurityUpdate", "System Security Update", "Other"),
-        CategorySymbol("SystemSecurityUpdateGood", "System Security Update Good", "Other"),
-        CategorySymbol("SystemSecurityUpdateWarning", "System Security Update Warning", "Symbols"),
+        CategorySymbol("SystemSecurityUpdate", "System Security Update", "Security"),
+        CategorySymbol("SystemSecurityUpdateGood", "System Security Update Good", "Security"),
+        CategorySymbol("SystemSecurityUpdateWarning", "System Security Update Warning", "Security"),
         CategorySymbol("SystemUpdate", "System Update", "Other"),
         CategorySymbol("SystemUpdateAlt", "System Update Alt", "Other"),
         CategorySymbol("Tab", "Tab", "Other"),
@@ -1795,9 +1840,9 @@ object CategorySymbols {
         CategorySymbol("TabletAndroid", "Tablet Android", "Other"),
         CategorySymbol("TabletMac", "Tablet Mac", "Other"),
         CategorySymbol("Tag", "Tag", "Other"),
-        CategorySymbol("TagFaces", "Tag Faces", "People"),
+        CategorySymbol("TagFaces", "Tag Faces", "Other"),
         CategorySymbol("TakeoutDining", "Takeout Dining", "Food & Drink"),
-        CategorySymbol("TapAndPlay", "Tap And Play", "Other"),
+        CategorySymbol("TapAndPlay", "Tap And Play", "Media & Art"),
         CategorySymbol("Tapas", "Tapas", "Food & Drink"),
         CategorySymbol("Task", "Task", "Other"),
         CategorySymbol("TaskAlt", "Task Alt", "Other"),
@@ -1806,30 +1851,31 @@ object CategorySymbols {
         CategorySymbol("TempleHindu", "Temple Hindu", "Other"),
         CategorySymbol("Terminal", "Terminal", "Work & Devices"),
         CategorySymbol("Terrain", "Terrain", "Other"),
-        CategorySymbol("TextDecrease", "Text Decrease", "Other"),
-        CategorySymbol("TextFields", "Text Fields", "Other"),
-        CategorySymbol("TextFormat", "Text Format", "Other"),
-        CategorySymbol("TextIncrease", "Text Increase", "Other"),
-        CategorySymbol("TextRotateUp", "Text Rotate Up", "Other"),
-        CategorySymbol("TextRotateVertical", "Text Rotate Vertical", "Other"),
-        CategorySymbol("TextRotationAngledown", "Text Rotation Angledown", "Other"),
-        CategorySymbol("TextRotationAngleup", "Text Rotation Angleup", "Other"),
-        CategorySymbol("TextRotationDown", "Text Rotation Down", "Other"),
-        CategorySymbol("TextRotationNone", "Text Rotation None", "Other"),
-        CategorySymbol("TextSnippet", "Text Snippet", "Other"),
+        CategorySymbol("TextDecrease", "Text Decrease", "Media & Art"),
+        CategorySymbol("TextFields", "Text Fields", "Media & Art"),
+        CategorySymbol("TextFormat", "Text Format", "Media & Art"),
+        CategorySymbol("TextIncrease", "Text Increase", "Media & Art"),
+        CategorySymbol("TextRotateUp", "Text Rotate Up", "Media & Art"),
+        CategorySymbol("TextRotateVertical", "Text Rotate Vertical", "Media & Art"),
+        CategorySymbol("TextRotationAngledown", "Text Rotation Angledown", "Media & Art"),
+        CategorySymbol("TextRotationAngleup", "Text Rotation Angleup", "Media & Art"),
+        CategorySymbol("TextRotationDown", "Text Rotation Down", "Media & Art"),
+        CategorySymbol("TextRotationNone", "Text Rotation None", "Media & Art"),
+        CategorySymbol("TextSnippet", "Text Snippet", "Media & Art"),
         CategorySymbol("Textsms", "Textsms", "Other"),
         CategorySymbol("Texture", "Texture", "Other"),
         CategorySymbol("TheaterComedy", "Theater Comedy", "Leisure"),
-        CategorySymbol("Theaters", "Theaters", "Leisure"),
+        CategorySymbol("Theaters", "Theaters", "Other"),
         CategorySymbol("Thermostat", "Thermostat", "Other"),
-        CategorySymbol("ThermostatAuto", "Thermostat Auto", "Other"),
+        CategorySymbol("ThermostatAuto", "Thermostat Auto", "Tools"),
         CategorySymbol("ThumbDown", "Thumb Down", "Other"),
         CategorySymbol("ThumbDownAlt", "Thumb Down Alt", "Other"),
         CategorySymbol("ThumbDownOffAlt", "Thumb Down Off Alt", "Other"),
+        CategorySymbol("ThumbUp", "Thumb Up", "Common"),
         CategorySymbol("ThumbUpAlt", "Thumb Up Alt", "Other"),
         CategorySymbol("ThumbUpOffAlt", "Thumb Up Off Alt", "Other"),
         CategorySymbol("ThumbsUpDown", "Thumbs Up Down", "Other"),
-        CategorySymbol("Thunderstorm", "Thunderstorm", "Other"),
+        CategorySymbol("Thunderstorm", "Thunderstorm", "Nature & Weather"),
         CategorySymbol("TimeToLeave", "Time To Leave", "Other"),
         CategorySymbol("Timelapse", "Timelapse", "Other"),
         CategorySymbol("Timeline", "Timeline", "Other"),
@@ -1844,27 +1890,27 @@ object CategorySymbols {
         CategorySymbol("Title", "Title", "Other"),
         CategorySymbol("Toc", "Toc", "Other"),
         CategorySymbol("Today", "Today", "Other"),
-        CategorySymbol("ToggleOff", "Toggle Off", "Other"),
-        CategorySymbol("ToggleOn", "Toggle On", "Other"),
+        CategorySymbol("ToggleOff", "Toggle Off", "Symbols"),
+        CategorySymbol("ToggleOn", "Toggle On", "Symbols"),
         CategorySymbol("Token", "Token", "Other"),
         CategorySymbol("Toll", "Toll", "Other"),
         CategorySymbol("Tonality", "Tonality", "Other"),
         CategorySymbol("Topic", "Topic", "Other"),
         CategorySymbol("Tornado", "Tornado", "Other"),
         CategorySymbol("TouchApp", "Touch App", "Other"),
-        CategorySymbol("Tour", "Tour", "Other"),
-        CategorySymbol("Toys", "Toys", "Other"),
+        CategorySymbol("Tour", "Tour", "Travel"),
+        CategorySymbol("Toys", "Toys", "Leisure"),
         CategorySymbol("TrackChanges", "Track Changes", "Other"),
-        CategorySymbol("Traffic", "Traffic", "Other"),
+        CategorySymbol("Traffic", "Traffic", "Transport"),
         CategorySymbol("Train", "Train", "Common"),
         CategorySymbol("Tram", "Tram", "Transport"),
         CategorySymbol("Transcribe", "Transcribe", "Other"),
-        CategorySymbol("TransferWithinAStation", "Transfer Within A Station", "Other"),
+        CategorySymbol("TransferWithinAStation", "Transfer Within A Station", "Transport"),
         CategorySymbol("Transform", "Transform", "Other"),
         CategorySymbol("Transgender", "Transgender", "Other"),
-        CategorySymbol("TransitEnterexit", "Transit Enterexit", "Other"),
+        CategorySymbol("TransitEnterexit", "Transit Enterexit", "Transport"),
         CategorySymbol("Translate", "Translate", "Other"),
-        CategorySymbol("TravelExplore", "Travel Explore", "Other"),
+        CategorySymbol("TravelExplore", "Travel Explore", "Travel"),
         CategorySymbol("TrendingDown", "Trending Down", "Finance"),
         CategorySymbol("TrendingFlat", "Trending Flat", "Finance"),
         CategorySymbol("TrendingUp", "Trending Up", "Common"),
@@ -1873,7 +1919,7 @@ object CategorySymbols {
         CategorySymbol("Try", "Try", "Other"),
         CategorySymbol("Tsunami", "Tsunami", "Other"),
         CategorySymbol("Tty", "Tty", "Other"),
-        CategorySymbol("Tune", "Tune", "Other"),
+        CategorySymbol("Tune", "Tune", "Tools"),
         CategorySymbol("Tungsten", "Tungsten", "Other"),
         CategorySymbol("TurnLeft", "Turn Left", "Other"),
         CategorySymbol("TurnRight", "Turn Right", "Other"),
@@ -1883,8 +1929,8 @@ object CategorySymbols {
         CategorySymbol("TurnSlightRight", "Turn Slight Right", "Other"),
         CategorySymbol("TurnedIn", "Turned In", "Other"),
         CategorySymbol("TurnedInNot", "Turned In Not", "Other"),
-        CategorySymbol("Tv", "Tv", "Other"),
-        CategorySymbol("TvOff", "Tv Off", "Other"),
+        CategorySymbol("Tv", "Tv", "Media & Art"),
+        CategorySymbol("TvOff", "Tv Off", "Media & Art"),
         CategorySymbol("TwoWheeler", "Two Wheeler", "Other"),
         CategorySymbol("TypeSpecimen", "Type Specimen", "Other"),
         CategorySymbol("UTurnLeft", "U Turn Left", "Other"),
@@ -1894,47 +1940,47 @@ object CategorySymbols {
         CategorySymbol("Undo", "Undo", "Other"),
         CategorySymbol("UnfoldLess", "Unfold Less", "Other"),
         CategorySymbol("UnfoldLessDouble", "Unfold Less Double", "Other"),
-        CategorySymbol("UnfoldMore", "Unfold More", "Other"),
-        CategorySymbol("UnfoldMoreDouble", "Unfold More Double", "Other"),
+        CategorySymbol("UnfoldMore", "Unfold More", "Symbols"),
+        CategorySymbol("UnfoldMoreDouble", "Unfold More Double", "Symbols"),
         CategorySymbol("Unpublished", "Unpublished", "Other"),
         CategorySymbol("Unsubscribe", "Unsubscribe", "Other"),
         CategorySymbol("Upcoming", "Upcoming", "Other"),
         CategorySymbol("Update", "Update", "Other"),
         CategorySymbol("UpdateDisabled", "Update Disabled", "Other"),
         CategorySymbol("Upgrade", "Upgrade", "Other"),
-        CategorySymbol("Upload", "Upload", "Symbols"),
+        CategorySymbol("Upload", "Upload", "Common"),
         CategorySymbol("UploadFile", "Upload File", "Symbols"),
         CategorySymbol("Usb", "Usb", "Other"),
         CategorySymbol("UsbOff", "Usb Off", "Other"),
-        CategorySymbol("Vaccines", "Vaccines", "Health"),
+        CategorySymbol("Vaccines", "Vaccines", "Other"),
         CategorySymbol("VapeFree", "Vape Free", "Other"),
         CategorySymbol("VapingRooms", "Vaping Rooms", "Other"),
-        CategorySymbol("Verified", "Verified", "Other"),
-        CategorySymbol("VerifiedUser", "Verified User", "Other"),
+        CategorySymbol("Verified", "Verified", "Security"),
+        CategorySymbol("VerifiedUser", "Verified User", "Security"),
         CategorySymbol("VerticalAlignBottom", "Vertical Align Bottom", "Other"),
         CategorySymbol("VerticalAlignCenter", "Vertical Align Center", "Other"),
         CategorySymbol("VerticalAlignTop", "Vertical Align Top", "Other"),
         CategorySymbol("VerticalDistribute", "Vertical Distribute", "Other"),
         CategorySymbol("VerticalShades", "Vertical Shades", "Other"),
-        CategorySymbol("VerticalShadesClosed", "Vertical Shades Closed", "Symbols"),
+        CategorySymbol("VerticalShadesClosed", "Vertical Shades Closed", "Other"),
         CategorySymbol("VerticalSplit", "Vertical Split", "Other"),
         CategorySymbol("Vibration", "Vibration", "Other"),
-        CategorySymbol("VideoCall", "Video Call", "Other"),
+        CategorySymbol("VideoCall", "Video Call", "Communication"),
         CategorySymbol("VideoCameraBack", "Video Camera Back", "Work & Devices"),
         CategorySymbol("VideoCameraFront", "Video Camera Front", "Work & Devices"),
-        CategorySymbol("VideoChat", "Video Chat", "Other"),
-        CategorySymbol("VideoFile", "Video File", "Other"),
-        CategorySymbol("VideoLabel", "Video Label", "Other"),
-        CategorySymbol("VideoLibrary", "Video Library", "Other"),
-        CategorySymbol("VideoSettings", "Video Settings", "Symbols"),
-        CategorySymbol("VideoStable", "Video Stable", "Other"),
+        CategorySymbol("VideoChat", "Video Chat", "Communication"),
+        CategorySymbol("VideoFile", "Video File", "Media & Art"),
+        CategorySymbol("VideoLabel", "Video Label", "Media & Art"),
+        CategorySymbol("VideoLibrary", "Video Library", "Media & Art"),
+        CategorySymbol("VideoSettings", "Video Settings", "Media & Art"),
+        CategorySymbol("VideoStable", "Video Stable", "Media & Art"),
         CategorySymbol("Videocam", "Videocam", "Other"),
         CategorySymbol("VideocamOff", "Videocam Off", "Other"),
-        CategorySymbol("VideogameAsset", "Videogame Asset", "Leisure"),
-        CategorySymbol("VideogameAssetOff", "Videogame Asset Off", "Leisure"),
+        CategorySymbol("VideogameAsset", "Videogame Asset", "Other"),
+        CategorySymbol("VideogameAssetOff", "Videogame Asset Off", "Other"),
         CategorySymbol("ViewAgenda", "View Agenda", "Other"),
         CategorySymbol("ViewArray", "View Array", "Other"),
-        CategorySymbol("ViewCarousel", "View Carousel", "Transport"),
+        CategorySymbol("ViewCarousel", "View Carousel", "Other"),
         CategorySymbol("ViewColumn", "View Column", "Other"),
         CategorySymbol("ViewComfy", "View Comfy", "Other"),
         CategorySymbol("ViewComfyAlt", "View Comfy Alt", "Other"),
@@ -1948,42 +1994,43 @@ object CategorySymbols {
         CategorySymbol("ViewList", "View List", "Other"),
         CategorySymbol("ViewModule", "View Module", "Other"),
         CategorySymbol("ViewQuilt", "View Quilt", "Other"),
-        CategorySymbol("ViewSidebar", "View Sidebar", "Food & Drink"),
+        CategorySymbol("ViewSidebar", "View Sidebar", "Other"),
         CategorySymbol("ViewStream", "View Stream", "Other"),
         CategorySymbol("ViewTimeline", "View Timeline", "Other"),
         CategorySymbol("ViewWeek", "View Week", "Other"),
         CategorySymbol("Vignette", "Vignette", "Other"),
         CategorySymbol("Villa", "Villa", "Other"),
-        CategorySymbol("Visibility", "Visibility", "Other"),
+        CategorySymbol("Visibility", "Visibility", "Common"),
         CategorySymbol("VisibilityOff", "Visibility Off", "Other"),
-        CategorySymbol("VoiceChat", "Voice Chat", "Other"),
+        CategorySymbol("VoiceChat", "Voice Chat", "Communication"),
         CategorySymbol("VoiceOverOff", "Voice Over Off", "Other"),
-        CategorySymbol("Voicemail", "Voicemail", "Other"),
-        CategorySymbol("Volcano", "Volcano", "Other"),
-        CategorySymbol("VolumeDown", "Volume Down", "Other"),
-        CategorySymbol("VolumeMute", "Volume Mute", "Other"),
-        CategorySymbol("VolumeOff", "Volume Off", "Other"),
-        CategorySymbol("VolumeUp", "Volume Up", "Other"),
+        CategorySymbol("Voicemail", "Voicemail", "Communication"),
+        CategorySymbol("Volcano", "Volcano", "Nature & Weather"),
+        CategorySymbol("VolumeDown", "Volume Down", "Media & Art"),
+        CategorySymbol("VolumeMute", "Volume Mute", "Media & Art"),
+        CategorySymbol("VolumeOff", "Volume Off", "Media & Art"),
+        CategorySymbol("VolumeUp", "Volume Up", "Media & Art"),
         CategorySymbol("VolunteerActivism", "Volunteer Activism", "Other"),
-        CategorySymbol("VpnKey", "Vpn Key", "Other"),
-        CategorySymbol("VpnKeyOff", "Vpn Key Off", "Other"),
-        CategorySymbol("VpnLock", "Vpn Lock", "Symbols"),
+        CategorySymbol("VpnKey", "Vpn Key", "Security"),
+        CategorySymbol("VpnKeyOff", "Vpn Key Off", "Security"),
+        CategorySymbol("VpnLock", "Vpn Lock", "Security"),
         CategorySymbol("Vrpano", "Vrpano", "Other"),
         CategorySymbol("Wallet", "Wallet", "Finance"),
         CategorySymbol("Wallpaper", "Wallpaper", "Other"),
-        CategorySymbol("Warehouse", "Warehouse", "Home"),
+        CategorySymbol("Warehouse", "Warehouse", "Other"),
+        CategorySymbol("Warning", "Warning", "Common"),
         CategorySymbol("WarningAmber", "Warning Amber", "Symbols"),
         CategorySymbol("Wash", "Wash", "Other"),
         CategorySymbol("Watch", "Watch", "Other"),
         CategorySymbol("WatchLater", "Watch Later", "Other"),
         CategorySymbol("WatchOff", "Watch Off", "Other"),
-        CategorySymbol("Water", "Water", "Food & Drink"),
-        CategorySymbol("WaterDamage", "Water Damage", "Food & Drink"),
+        CategorySymbol("Water", "Water", "Nature & Weather"),
+        CategorySymbol("WaterDamage", "Water Damage", "Nature & Weather"),
         CategorySymbol("WaterDrop", "Water Drop", "Common"),
-        CategorySymbol("WaterfallChart", "Waterfall Chart", "Food & Drink"),
-        CategorySymbol("Waves", "Waves", "Other"),
+        CategorySymbol("WaterfallChart", "Waterfall Chart", "Finance"),
+        CategorySymbol("Waves", "Waves", "Nature & Weather"),
         CategorySymbol("WavingHand", "Waving Hand", "Other"),
-        CategorySymbol("WbAuto", "Wb Auto", "Other"),
+        CategorySymbol("WbAuto", "Wb Auto", "Tools"),
         CategorySymbol("WbCloudy", "Wb Cloudy", "Other"),
         CategorySymbol("WbIncandescent", "Wb Incandescent", "Other"),
         CategorySymbol("WbIridescent", "Wb Iridescent", "Other"),
@@ -2000,47 +2047,47 @@ object CategorySymbols {
         CategorySymbol("West", "West", "Other"),
         CategorySymbol("Whatsapp", "Whatsapp", "Other"),
         CategorySymbol("Whatshot", "Whatshot", "Other"),
-        CategorySymbol("WheelchairPickup", "Wheelchair Pickup", "Home"),
+        CategorySymbol("WheelchairPickup", "Wheelchair Pickup", "Other"),
         CategorySymbol("WhereToVote", "Where To Vote", "Other"),
         CategorySymbol("Widgets", "Widgets", "Other"),
         CategorySymbol("WidthFull", "Width Full", "Other"),
         CategorySymbol("WidthNormal", "Width Normal", "Other"),
         CategorySymbol("WidthWide", "Width Wide", "Other"),
-        CategorySymbol("Wifi", "Wifi", "Other"),
+        CategorySymbol("Wifi", "Wifi", "Communication"),
         CategorySymbol("Wifi1Bar", "Wifi1 Bar", "Food & Drink"),
         CategorySymbol("Wifi2Bar", "Wifi2 Bar", "Food & Drink"),
-        CategorySymbol("WifiCalling", "Wifi Calling", "Other"),
-        CategorySymbol("WifiCalling3", "Wifi Calling3", "Other"),
-        CategorySymbol("WifiChannel", "Wifi Channel", "Other"),
-        CategorySymbol("WifiFind", "Wifi Find", "Other"),
-        CategorySymbol("WifiLock", "Wifi Lock", "Symbols"),
-        CategorySymbol("WifiOff", "Wifi Off", "Other"),
-        CategorySymbol("WifiPassword", "Wifi Password", "Other"),
-        CategorySymbol("WifiProtectedSetup", "Wifi Protected Setup", "Other"),
-        CategorySymbol("WifiTethering", "Wifi Tethering", "Other"),
-        CategorySymbol("WifiTetheringError", "Wifi Tethering Error", "Symbols"),
-        CategorySymbol("WifiTetheringErrorRounded", "Wifi Tethering Error Rounded", "Symbols"),
-        CategorySymbol("WifiTetheringOff", "Wifi Tethering Off", "Other"),
-        CategorySymbol("WindPower", "Wind Power", "Other"),
+        CategorySymbol("WifiCalling", "Wifi Calling", "Communication"),
+        CategorySymbol("WifiCalling3", "Wifi Calling3", "Communication"),
+        CategorySymbol("WifiChannel", "Wifi Channel", "Communication"),
+        CategorySymbol("WifiFind", "Wifi Find", "Communication"),
+        CategorySymbol("WifiLock", "Wifi Lock", "Communication"),
+        CategorySymbol("WifiOff", "Wifi Off", "Communication"),
+        CategorySymbol("WifiPassword", "Wifi Password", "Communication"),
+        CategorySymbol("WifiProtectedSetup", "Wifi Protected Setup", "Communication"),
+        CategorySymbol("WifiTethering", "Wifi Tethering", "Communication"),
+        CategorySymbol("WifiTetheringError", "Wifi Tethering Error", "Communication"),
+        CategorySymbol("WifiTetheringErrorRounded", "Wifi Tethering Error Rounded", "Communication"),
+        CategorySymbol("WifiTetheringOff", "Wifi Tethering Off", "Communication"),
+        CategorySymbol("WindPower", "Wind Power", "Nature & Weather"),
         CategorySymbol("Window", "Window", "Home"),
         CategorySymbol("WineBar", "Wine Bar", "Food & Drink"),
         CategorySymbol("Woman", "Woman", "People"),
-        CategorySymbol("Woman2", "Woman2", "People"),
+        CategorySymbol("Woman2", "Woman2", "Other"),
         CategorySymbol("Work", "Work", "Common"),
         CategorySymbol("WorkHistory", "Work History", "Work & Devices"),
         CategorySymbol("WorkOff", "Work Off", "Work & Devices"),
         CategorySymbol("WorkOutline", "Work Outline", "Work & Devices"),
-        CategorySymbol("WorkspacePremium", "Workspace Premium", "Health"),
-        CategorySymbol("Workspaces", "Workspaces", "Health"),
-        CategorySymbol("WrapText", "Wrap Text", "Other"),
+        CategorySymbol("WorkspacePremium", "Workspace Premium", "Other"),
+        CategorySymbol("Workspaces", "Workspaces", "Other"),
+        CategorySymbol("WrapText", "Wrap Text", "Media & Art"),
         CategorySymbol("WrongLocation", "Wrong Location", "Other"),
         CategorySymbol("Wysiwyg", "Wysiwyg", "Other"),
         CategorySymbol("Yard", "Yard", "Home"),
-        CategorySymbol("YoutubeSearchedFor", "Youtube Searched For", "Symbols"),
+        CategorySymbol("YoutubeSearchedFor", "Youtube Searched For", "Other"),
         CategorySymbol("ZoomIn", "Zoom In", "Other"),
-        CategorySymbol("ZoomInMap", "Zoom In Map", "Other"),
+        CategorySymbol("ZoomInMap", "Zoom In Map", "Travel"),
         CategorySymbol("ZoomOut", "Zoom Out", "Other"),
-        CategorySymbol("ZoomOutMap", "Zoom Out Map", "Other"),
+        CategorySymbol("ZoomOutMap", "Zoom Out Map", "Travel"),
         CategorySymbol("_10k", "10k", "Other"),
         CategorySymbol("_10mp", "10mp", "Other"),
         CategorySymbol("_11mp", "11mp", "Other"),
@@ -2101,43 +2148,81 @@ object CategorySymbols {
     )
 
     private val byKey = all.associateBy { it.key.lowercase() }
-    val groups: List<String> = listOf("Common") +
-        all.map { it.group }.filter { it != "Common" }.distinct().sorted()
+    val groups: List<String> = listOf(
+        "Common",
+        "Food & Drink",
+        "Shopping",
+        "Transport",
+        "Home",
+        "Finance",
+        "Health",
+        "Leisure",
+        "Work & Devices",
+        "People",
+        "Travel",
+        "Nature & Weather",
+        "Communication",
+        "Media & Art",
+        "Security",
+        "Tools",
+        "Symbols",
+        "Other",
+    )
 
-    fun find(key: String?): CategorySymbol? = key?.let { byKey[it.lowercase()] }
-    fun contains(key: String?): Boolean = find(key) != null
-
-    fun iconFor(key: String?): ImageVector = when (key?.firstOrNull()) {
-        'A' -> iconA(key)
-        'B' -> iconB(key)
-        'C' -> iconC(key)
-        'D' -> iconD(key)
-        'E' -> iconE(key)
-        'F' -> iconF(key)
-        'G' -> iconG(key)
-        'H' -> iconH(key)
-        'I' -> iconI(key)
-        'J' -> iconJ(key)
-        'K' -> iconK(key)
-        'L' -> iconL(key)
-        'M' -> iconM(key)
-        'N' -> iconN(key)
-        'O' -> iconO(key)
-        'P' -> iconP(key)
-        'Q' -> iconQ(key)
-        'R' -> iconR(key)
-        'S' -> iconS(key)
-        'T' -> iconT(key)
-        'U' -> iconU(key)
-        'V' -> iconV(key)
-        'W' -> iconW(key)
-        'Y' -> iconY(key)
-        'Z' -> iconZ(key)
-        '_' -> iconUnderscore(key)
-        else -> Icons.Filled.Category
+    fun find(key: String?): CategorySymbol? {
+        val needle = key?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return byKey[needle.lowercase()]
     }
 
-    private fun iconA(key: String?): ImageVector = when (key) {
+    fun contains(key: String?): Boolean = find(key) != null
+
+    fun filter(query: String, group: String?): List<CategorySymbol> {
+        val needle = query.trim().lowercase()
+        return all.filter { symbol ->
+            (group == null || symbol.group == group) &&
+                (
+                    needle.isEmpty() ||
+                        symbol.label.lowercase().contains(needle) ||
+                        symbol.group.lowercase().contains(needle) ||
+                        symbol.key.lowercase().contains(needle)
+                    )
+        }
+    }
+
+    fun iconFor(key: String?): ImageVector {
+        val canonical = find(key)?.key ?: return Icons.Filled.Category
+        return when (canonical.firstOrNull()) {
+            'A' -> iconA(canonical)
+            'B' -> iconB(canonical)
+            'C' -> iconC(canonical)
+            'D' -> iconD(canonical)
+            'E' -> iconE(canonical)
+            'F' -> iconF(canonical)
+            'G' -> iconG(canonical)
+            'H' -> iconH(canonical)
+            'I' -> iconI(canonical)
+            'J' -> iconJ(canonical)
+            'K' -> iconK(canonical)
+            'L' -> iconL(canonical)
+            'M' -> iconM(canonical)
+            'N' -> iconN(canonical)
+            'O' -> iconO(canonical)
+            'P' -> iconP(canonical)
+            'Q' -> iconQ(canonical)
+            'R' -> iconR(canonical)
+            'S' -> iconS(canonical)
+            'T' -> iconT(canonical)
+            'U' -> iconU(canonical)
+            'V' -> iconV(canonical)
+            'W' -> iconW(canonical)
+            'Y' -> iconY(canonical)
+            'Z' -> iconZ(canonical)
+            '_' -> iconUnderscore(canonical)
+            else -> Icons.Filled.Category
+        }
+    }
+
+    private fun iconA(key: String): ImageVector = when (key) {
         "Abc" -> Icons.Filled.Abc
         "AcUnit" -> Icons.Filled.AcUnit
         "AccessAlarm" -> Icons.Filled.AccessAlarm
@@ -2150,9 +2235,12 @@ object CategorySymbols {
         "AccessibleForward" -> Icons.Filled.AccessibleForward
         "AccountBalance" -> Icons.Filled.AccountBalance
         "AccountBalanceWallet" -> Icons.Filled.AccountBalanceWallet
+        "AccountBox" -> Icons.Filled.AccountBox
+        "AccountCircle" -> Icons.Filled.AccountCircle
         "AccountTree" -> Icons.Filled.AccountTree
         "AdUnits" -> Icons.Filled.AdUnits
         "Adb" -> Icons.Filled.Adb
+        "Add" -> Icons.Filled.Add
         "AddAPhoto" -> Icons.Filled.AddAPhoto
         "AddAlarm" -> Icons.Filled.AddAlarm
         "AddAlert" -> Icons.Filled.AddAlert
@@ -2160,6 +2248,7 @@ object CategorySymbols {
         "AddBusiness" -> Icons.Filled.AddBusiness
         "AddCard" -> Icons.Filled.AddCard
         "AddChart" -> Icons.Filled.AddChart
+        "AddCircle" -> Icons.Filled.AddCircle
         "AddCircleOutline" -> Icons.Filled.AddCircleOutline
         "AddComment" -> Icons.Filled.AddComment
         "AddHome" -> Icons.Filled.AddHome
@@ -2235,6 +2324,7 @@ object CategorySymbols {
         "Architecture" -> Icons.Filled.Architecture
         "Archive" -> Icons.Filled.Archive
         "AreaChart" -> Icons.Filled.AreaChart
+        "ArrowBack" -> Icons.Filled.ArrowBack
         "ArrowBackIos" -> Icons.Filled.ArrowBackIos
         "ArrowBackIosNew" -> Icons.Filled.ArrowBackIosNew
         "ArrowCircleDown" -> Icons.Filled.ArrowCircleDown
@@ -2242,8 +2332,10 @@ object CategorySymbols {
         "ArrowCircleRight" -> Icons.Filled.ArrowCircleRight
         "ArrowCircleUp" -> Icons.Filled.ArrowCircleUp
         "ArrowDownward" -> Icons.Filled.ArrowDownward
+        "ArrowDropDown" -> Icons.Filled.ArrowDropDown
         "ArrowDropDownCircle" -> Icons.Filled.ArrowDropDownCircle
         "ArrowDropUp" -> Icons.Filled.ArrowDropUp
+        "ArrowForward" -> Icons.Filled.ArrowForward
         "ArrowForwardIos" -> Icons.Filled.ArrowForwardIos
         "ArrowLeft" -> Icons.Filled.ArrowLeft
         "ArrowOutward" -> Icons.Filled.ArrowOutward
@@ -2290,7 +2382,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconB(key: String?): ImageVector = when (key) {
+    private fun iconB(key: String): ImageVector = when (key) {
         "BabyChangingStation" -> Icons.Filled.BabyChangingStation
         "BackHand" -> Icons.Filled.BackHand
         "Backpack" -> Icons.Filled.Backpack
@@ -2391,6 +2483,7 @@ object CategorySymbols {
         "Brush" -> Icons.Filled.Brush
         "BubbleChart" -> Icons.Filled.BubbleChart
         "BugReport" -> Icons.Filled.BugReport
+        "Build" -> Icons.Filled.Build
         "BuildCircle" -> Icons.Filled.BuildCircle
         "Bungalow" -> Icons.Filled.Bungalow
         "BurstMode" -> Icons.Filled.BurstMode
@@ -2400,7 +2493,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconC(key: String?): ImageVector = when (key) {
+    private fun iconC(key: String): ImageVector = when (key) {
         "Cabin" -> Icons.Filled.Cabin
         "Cable" -> Icons.Filled.Cable
         "Cached" -> Icons.Filled.Cached
@@ -2411,6 +2504,7 @@ object CategorySymbols {
         "CalendarViewDay" -> Icons.Filled.CalendarViewDay
         "CalendarViewMonth" -> Icons.Filled.CalendarViewMonth
         "CalendarViewWeek" -> Icons.Filled.CalendarViewWeek
+        "Call" -> Icons.Filled.Call
         "CallEnd" -> Icons.Filled.CallEnd
         "CallMade" -> Icons.Filled.CallMade
         "CallMerge" -> Icons.Filled.CallMerge
@@ -2462,8 +2556,10 @@ object CategorySymbols {
         "Chat" -> Icons.Filled.Chat
         "ChatBubble" -> Icons.Filled.ChatBubble
         "ChatBubbleOutline" -> Icons.Filled.ChatBubbleOutline
+        "Check" -> Icons.Filled.Check
         "CheckBox" -> Icons.Filled.CheckBox
         "CheckBoxOutlineBlank" -> Icons.Filled.CheckBoxOutlineBlank
+        "CheckCircle" -> Icons.Filled.CheckCircle
         "CheckCircleOutline" -> Icons.Filled.CheckCircleOutline
         "Checklist" -> Icons.Filled.Checklist
         "ChecklistRtl" -> Icons.Filled.ChecklistRtl
@@ -2479,7 +2575,9 @@ object CategorySymbols {
         "Class" -> Icons.Filled.Class
         "CleanHands" -> Icons.Filled.CleanHands
         "CleaningServices" -> Icons.Filled.CleaningServices
+        "Clear" -> Icons.Filled.Clear
         "ClearAll" -> Icons.Filled.ClearAll
+        "Close" -> Icons.Filled.Close
         "CloseFullscreen" -> Icons.Filled.CloseFullscreen
         "ClosedCaption" -> Icons.Filled.ClosedCaption
         "ClosedCaptionDisabled" -> Icons.Filled.ClosedCaptionDisabled
@@ -2542,6 +2640,7 @@ object CategorySymbols {
         "CorporateFare" -> Icons.Filled.CorporateFare
         "Cottage" -> Icons.Filled.Cottage
         "Countertops" -> Icons.Filled.Countertops
+        "Create" -> Icons.Filled.Create
         "CreateNewFolder" -> Icons.Filled.CreateNewFolder
         "CreditCard" -> Icons.Filled.CreditCard
         "CreditCardOff" -> Icons.Filled.CreditCardOff
@@ -2577,7 +2676,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconD(key: String?): ImageVector = when (key) {
+    private fun iconD(key: String): ImageVector = when (key) {
         "Dangerous" -> Icons.Filled.Dangerous
         "DarkMode" -> Icons.Filled.DarkMode
         "Dashboard" -> Icons.Filled.Dashboard
@@ -2591,9 +2690,11 @@ object CategorySymbols {
         "DataUsage" -> Icons.Filled.DataUsage
         "Dataset" -> Icons.Filled.Dataset
         "DatasetLinked" -> Icons.Filled.DatasetLinked
+        "DateRange" -> Icons.Filled.DateRange
         "Deblur" -> Icons.Filled.Deblur
         "Deck" -> Icons.Filled.Deck
         "Dehaze" -> Icons.Filled.Dehaze
+        "Delete" -> Icons.Filled.Delete
         "DeleteForever" -> Icons.Filled.DeleteForever
         "DeleteOutline" -> Icons.Filled.DeleteOutline
         "DeleteSweep" -> Icons.Filled.DeleteSweep
@@ -2669,6 +2770,7 @@ object CategorySymbols {
         "DomainAdd" -> Icons.Filled.DomainAdd
         "DomainDisabled" -> Icons.Filled.DomainDisabled
         "DomainVerification" -> Icons.Filled.DomainVerification
+        "Done" -> Icons.Filled.Done
         "DoneAll" -> Icons.Filled.DoneAll
         "DoneOutline" -> Icons.Filled.DoneOutline
         "DonutLarge" -> Icons.Filled.DonutLarge
@@ -2701,7 +2803,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconE(key: String?): ImageVector = when (key) {
+    private fun iconE(key: String): ImageVector = when (key) {
         "EMobiledata" -> Icons.Filled.EMobiledata
         "Earbuds" -> Icons.Filled.Earbuds
         "EarbudsBattery" -> Icons.Filled.EarbudsBattery
@@ -2709,6 +2811,7 @@ object CategorySymbols {
         "Eco" -> Icons.Filled.Eco
         "EdgesensorHigh" -> Icons.Filled.EdgesensorHigh
         "EdgesensorLow" -> Icons.Filled.EdgesensorLow
+        "Edit" -> Icons.Filled.Edit
         "EditAttributes" -> Icons.Filled.EditAttributes
         "EditCalendar" -> Icons.Filled.EditCalendar
         "EditLocation" -> Icons.Filled.EditLocation
@@ -2731,6 +2834,7 @@ object CategorySymbols {
         "ElectricScooter" -> Icons.Filled.ElectricScooter
         "ElectricalServices" -> Icons.Filled.ElectricalServices
         "Elevator" -> Icons.Filled.Elevator
+        "Email" -> Icons.Filled.Email
         "Emergency" -> Icons.Filled.Emergency
         "EmergencyRecording" -> Icons.Filled.EmergencyRecording
         "EmergencyShare" -> Icons.Filled.EmergencyShare
@@ -2760,6 +2864,7 @@ object CategorySymbols {
         "EventNote" -> Icons.Filled.EventNote
         "EventRepeat" -> Icons.Filled.EventRepeat
         "EventSeat" -> Icons.Filled.EventSeat
+        "ExitToApp" -> Icons.Filled.ExitToApp
         "Expand" -> Icons.Filled.Expand
         "ExpandCircleDown" -> Icons.Filled.ExpandCircleDown
         "ExpandLess" -> Icons.Filled.ExpandLess
@@ -2778,7 +2883,8 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconF(key: String?): ImageVector = when (key) {
+    private fun iconF(key: String): ImageVector = when (key) {
+        "Face" -> Icons.Filled.Face
         "Face2" -> Icons.Filled.Face2
         "Face3" -> Icons.Filled.Face3
         "Face4" -> Icons.Filled.Face4
@@ -2793,6 +2899,8 @@ object CategorySymbols {
         "FastForward" -> Icons.Filled.FastForward
         "FastRewind" -> Icons.Filled.FastRewind
         "Fastfood" -> Icons.Filled.Fastfood
+        "Favorite" -> Icons.Filled.Favorite
+        "FavoriteBorder" -> Icons.Filled.FavoriteBorder
         "Fax" -> Icons.Filled.Fax
         "FeaturedPlayList" -> Icons.Filled.FeaturedPlayList
         "FeaturedVideo" -> Icons.Filled.FeaturedVideo
@@ -2929,7 +3037,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconG(key: String?): ImageVector = when (key) {
+    private fun iconG(key: String): ImageVector = when (key) {
         "GMobiledata" -> Icons.Filled.GMobiledata
         "GTranslate" -> Icons.Filled.GTranslate
         "Gamepad" -> Icons.Filled.Gamepad
@@ -2974,7 +3082,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconH(key: String?): ImageVector = when (key) {
+    private fun iconH(key: String): ImageVector = when (key) {
         "HMobiledata" -> Icons.Filled.HMobiledata
         "HPlusMobiledata" -> Icons.Filled.HPlusMobiledata
         "Hail" -> Icons.Filled.Hail
@@ -3023,6 +3131,7 @@ object CategorySymbols {
         "Hls" -> Icons.Filled.Hls
         "HlsOff" -> Icons.Filled.HlsOff
         "HolidayVillage" -> Icons.Filled.HolidayVillage
+        "Home" -> Icons.Filled.Home
         "HomeMax" -> Icons.Filled.HomeMax
         "HomeMini" -> Icons.Filled.HomeMini
         "HomeRepairService" -> Icons.Filled.HomeRepairService
@@ -3051,7 +3160,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconI(key: String?): ImageVector = when (key) {
+    private fun iconI(key: String): ImageVector = when (key) {
         "IceSkating" -> Icons.Filled.IceSkating
         "Icecream" -> Icons.Filled.Icecream
         "Image" -> Icons.Filled.Image
@@ -3065,6 +3174,7 @@ object CategorySymbols {
         "Inbox" -> Icons.Filled.Inbox
         "IncompleteCircle" -> Icons.Filled.IncompleteCircle
         "IndeterminateCheckBox" -> Icons.Filled.IndeterminateCheckBox
+        "Info" -> Icons.Filled.Info
         "Input" -> Icons.Filled.Input
         "InsertChart" -> Icons.Filled.InsertChart
         "InsertChartOutlined" -> Icons.Filled.InsertChartOutlined
@@ -3091,7 +3201,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconJ(key: String?): ImageVector = when (key) {
+    private fun iconJ(key: String): ImageVector = when (key) {
         "Javascript" -> Icons.Filled.Javascript
         "JoinFull" -> Icons.Filled.JoinFull
         "JoinInner" -> Icons.Filled.JoinInner
@@ -3100,13 +3210,17 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconK(key: String?): ImageVector = when (key) {
+    private fun iconK(key: String): ImageVector = when (key) {
         "Kayaking" -> Icons.Filled.Kayaking
         "KebabDining" -> Icons.Filled.KebabDining
         "Key" -> Icons.Filled.Key
         "KeyOff" -> Icons.Filled.KeyOff
         "Keyboard" -> Icons.Filled.Keyboard
         "KeyboardAlt" -> Icons.Filled.KeyboardAlt
+        "KeyboardArrowDown" -> Icons.Filled.KeyboardArrowDown
+        "KeyboardArrowLeft" -> Icons.Filled.KeyboardArrowLeft
+        "KeyboardArrowRight" -> Icons.Filled.KeyboardArrowRight
+        "KeyboardArrowUp" -> Icons.Filled.KeyboardArrowUp
         "KeyboardBackspace" -> Icons.Filled.KeyboardBackspace
         "KeyboardCapslock" -> Icons.Filled.KeyboardCapslock
         "KeyboardCommandKey" -> Icons.Filled.KeyboardCommandKey
@@ -3126,7 +3240,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconL(key: String?): ImageVector = when (key) {
+    private fun iconL(key: String): ImageVector = when (key) {
         "Label" -> Icons.Filled.Label
         "LabelImportant" -> Icons.Filled.LabelImportant
         "LabelOff" -> Icons.Filled.LabelOff
@@ -3165,6 +3279,7 @@ object CategorySymbols {
         "LinkOff" -> Icons.Filled.LinkOff
         "LinkedCamera" -> Icons.Filled.LinkedCamera
         "Liquor" -> Icons.Filled.Liquor
+        "List" -> Icons.Filled.List
         "ListAlt" -> Icons.Filled.ListAlt
         "LiveHelp" -> Icons.Filled.LiveHelp
         "LiveTv" -> Icons.Filled.LiveTv
@@ -3203,7 +3318,9 @@ object CategorySymbols {
         "LocationCity" -> Icons.Filled.LocationCity
         "LocationDisabled" -> Icons.Filled.LocationDisabled
         "LocationOff" -> Icons.Filled.LocationOff
+        "LocationOn" -> Icons.Filled.LocationOn
         "LocationSearching" -> Icons.Filled.LocationSearching
+        "Lock" -> Icons.Filled.Lock
         "LockClock" -> Icons.Filled.LockClock
         "LockOpen" -> Icons.Filled.LockOpen
         "LockPerson" -> Icons.Filled.LockPerson
@@ -3230,10 +3347,11 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconM(key: String?): ImageVector = when (key) {
+    private fun iconM(key: String): ImageVector = when (key) {
         "MacroOff" -> Icons.Filled.MacroOff
         "Mail" -> Icons.Filled.Mail
         "MailLock" -> Icons.Filled.MailLock
+        "MailOutline" -> Icons.Filled.MailOutline
         "Male" -> Icons.Filled.Male
         "Man" -> Icons.Filled.Man
         "Man2" -> Icons.Filled.Man2
@@ -3264,6 +3382,7 @@ object CategorySymbols {
         "Medication" -> Icons.Filled.Medication
         "MeetingRoom" -> Icons.Filled.MeetingRoom
         "Memory" -> Icons.Filled.Memory
+        "Menu" -> Icons.Filled.Menu
         "MenuBook" -> Icons.Filled.MenuBook
         "MenuOpen" -> Icons.Filled.MenuOpen
         "Merge" -> Icons.Filled.Merge
@@ -3308,6 +3427,7 @@ object CategorySymbols {
         "More" -> Icons.Filled.More
         "MoreHoriz" -> Icons.Filled.MoreHoriz
         "MoreTime" -> Icons.Filled.MoreTime
+        "MoreVert" -> Icons.Filled.MoreVert
         "Mosque" -> Icons.Filled.Mosque
         "MotionPhotosAuto" -> Icons.Filled.MotionPhotosAuto
         "MotionPhotosOff" -> Icons.Filled.MotionPhotosOff
@@ -3334,7 +3454,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconN(key: String?): ImageVector = when (key) {
+    private fun iconN(key: String): ImageVector = when (key) {
         "Nat" -> Icons.Filled.Nat
         "Nature" -> Icons.Filled.Nature
         "NaturePeople" -> Icons.Filled.NaturePeople
@@ -3398,6 +3518,7 @@ object CategorySymbols {
         "Notes" -> Icons.Filled.Notes
         "NotificationAdd" -> Icons.Filled.NotificationAdd
         "NotificationImportant" -> Icons.Filled.NotificationImportant
+        "Notifications" -> Icons.Filled.Notifications
         "NotificationsActive" -> Icons.Filled.NotificationsActive
         "NotificationsNone" -> Icons.Filled.NotificationsNone
         "NotificationsOff" -> Icons.Filled.NotificationsOff
@@ -3406,7 +3527,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconO(key: String?): ImageVector = when (key) {
+    private fun iconO(key: String): ImageVector = when (key) {
         "OfflineBolt" -> Icons.Filled.OfflineBolt
         "OfflinePin" -> Icons.Filled.OfflinePin
         "OfflineShare" -> Icons.Filled.OfflineShare
@@ -3431,7 +3552,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconP(key: String?): ImageVector = when (key) {
+    private fun iconP(key: String): ImageVector = when (key) {
         "Padding" -> Icons.Filled.Padding
         "Pages" -> Icons.Filled.Pages
         "Pageview" -> Icons.Filled.Pageview
@@ -3477,6 +3598,7 @@ object CategorySymbols {
         "PermMedia" -> Icons.Filled.PermMedia
         "PermPhoneMsg" -> Icons.Filled.PermPhoneMsg
         "PermScanWifi" -> Icons.Filled.PermScanWifi
+        "Person" -> Icons.Filled.Person
         "Person2" -> Icons.Filled.Person2
         "Person3" -> Icons.Filled.Person3
         "Person4" -> Icons.Filled.Person4
@@ -3497,6 +3619,7 @@ object CategorySymbols {
         "PestControlRodent" -> Icons.Filled.PestControlRodent
         "Pets" -> Icons.Filled.Pets
         "Phishing" -> Icons.Filled.Phishing
+        "Phone" -> Icons.Filled.Phone
         "PhoneAndroid" -> Icons.Filled.PhoneAndroid
         "PhoneBluetoothSpeaker" -> Icons.Filled.PhoneBluetoothSpeaker
         "PhoneCallback" -> Icons.Filled.PhoneCallback
@@ -3539,7 +3662,9 @@ object CategorySymbols {
         "Pinch" -> Icons.Filled.Pinch
         "PivotTableChart" -> Icons.Filled.PivotTableChart
         "Pix" -> Icons.Filled.Pix
+        "Place" -> Icons.Filled.Place
         "Plagiarism" -> Icons.Filled.Plagiarism
+        "PlayArrow" -> Icons.Filled.PlayArrow
         "PlayCircle" -> Icons.Filled.PlayCircle
         "PlayCircleFilled" -> Icons.Filled.PlayCircleFilled
         "PlayCircleOutline" -> Icons.Filled.PlayCircleOutline
@@ -3593,7 +3718,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconQ(key: String?): ImageVector = when (key) {
+    private fun iconQ(key: String): ImageVector = when (key) {
         "QrCode" -> Icons.Filled.QrCode
         "QrCode2" -> Icons.Filled.QrCode2
         "QrCodeScanner" -> Icons.Filled.QrCodeScanner
@@ -3609,7 +3734,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconR(key: String?): ImageVector = when (key) {
+    private fun iconR(key: String): ImageVector = when (key) {
         "RMobiledata" -> Icons.Filled.RMobiledata
         "Radar" -> Icons.Filled.Radar
         "Radio" -> Icons.Filled.Radio
@@ -3634,6 +3759,7 @@ object CategorySymbols {
         "Redeem" -> Icons.Filled.Redeem
         "Redo" -> Icons.Filled.Redo
         "ReduceCapacity" -> Icons.Filled.ReduceCapacity
+        "Refresh" -> Icons.Filled.Refresh
         "RememberMe" -> Icons.Filled.RememberMe
         "Remove" -> Icons.Filled.Remove
         "RemoveCircle" -> Icons.Filled.RemoveCircle
@@ -3703,7 +3829,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconS(key: String?): ImageVector = when (key) {
+    private fun iconS(key: String): ImageVector = when (key) {
         "SafetyCheck" -> Icons.Filled.SafetyCheck
         "SafetyDivider" -> Icons.Filled.SafetyDivider
         "Sailing" -> Icons.Filled.Sailing
@@ -3739,6 +3865,7 @@ object CategorySymbols {
         "SdCard" -> Icons.Filled.SdCard
         "SdCardAlert" -> Icons.Filled.SdCardAlert
         "SdStorage" -> Icons.Filled.SdStorage
+        "Search" -> Icons.Filled.Search
         "SearchOff" -> Icons.Filled.SearchOff
         "Security" -> Icons.Filled.Security
         "SecurityUpdate" -> Icons.Filled.SecurityUpdate
@@ -3748,6 +3875,7 @@ object CategorySymbols {
         "SelectAll" -> Icons.Filled.SelectAll
         "SelfImprovement" -> Icons.Filled.SelfImprovement
         "Sell" -> Icons.Filled.Sell
+        "Send" -> Icons.Filled.Send
         "SendAndArchive" -> Icons.Filled.SendAndArchive
         "SendTimeExtension" -> Icons.Filled.SendTimeExtension
         "SendToMobile" -> Icons.Filled.SendToMobile
@@ -3763,6 +3891,7 @@ object CategorySymbols {
         "SentimentVeryDissatisfied" -> Icons.Filled.SentimentVeryDissatisfied
         "SentimentVerySatisfied" -> Icons.Filled.SentimentVerySatisfied
         "SetMeal" -> Icons.Filled.SetMeal
+        "Settings" -> Icons.Filled.Settings
         "SettingsAccessibility" -> Icons.Filled.SettingsAccessibility
         "SettingsApplications" -> Icons.Filled.SettingsApplications
         "SettingsBackupRestore" -> Icons.Filled.SettingsBackupRestore
@@ -3784,6 +3913,7 @@ object CategorySymbols {
         "SettingsVoice" -> Icons.Filled.SettingsVoice
         "SevereCold" -> Icons.Filled.SevereCold
         "ShapeLine" -> Icons.Filled.ShapeLine
+        "Share" -> Icons.Filled.Share
         "ShareLocation" -> Icons.Filled.ShareLocation
         "Shield" -> Icons.Filled.Shield
         "ShieldMoon" -> Icons.Filled.ShieldMoon
@@ -3792,6 +3922,7 @@ object CategorySymbols {
         "ShopTwo" -> Icons.Filled.ShopTwo
         "ShoppingBag" -> Icons.Filled.ShoppingBag
         "ShoppingBasket" -> Icons.Filled.ShoppingBasket
+        "ShoppingCart" -> Icons.Filled.ShoppingCart
         "ShoppingCartCheckout" -> Icons.Filled.ShoppingCartCheckout
         "ShortText" -> Icons.Filled.ShortText
         "Shortcut" -> Icons.Filled.Shortcut
@@ -3902,6 +4033,7 @@ object CategorySymbols {
         "StackedLineChart" -> Icons.Filled.StackedLineChart
         "Stadium" -> Icons.Filled.Stadium
         "Stairs" -> Icons.Filled.Stairs
+        "Star" -> Icons.Filled.Star
         "StarBorder" -> Icons.Filled.StarBorder
         "StarBorderPurple500" -> Icons.Filled.StarBorderPurple500
         "StarHalf" -> Icons.Filled.StarHalf
@@ -3982,7 +4114,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconT(key: String?): ImageVector = when (key) {
+    private fun iconT(key: String): ImageVector = when (key) {
         "Tab" -> Icons.Filled.Tab
         "TabUnselected" -> Icons.Filled.TabUnselected
         "TableBar" -> Icons.Filled.TableBar
@@ -4025,6 +4157,7 @@ object CategorySymbols {
         "ThumbDown" -> Icons.Filled.ThumbDown
         "ThumbDownAlt" -> Icons.Filled.ThumbDownAlt
         "ThumbDownOffAlt" -> Icons.Filled.ThumbDownOffAlt
+        "ThumbUp" -> Icons.Filled.ThumbUp
         "ThumbUpAlt" -> Icons.Filled.ThumbUpAlt
         "ThumbUpOffAlt" -> Icons.Filled.ThumbUpOffAlt
         "ThumbsUpDown" -> Icons.Filled.ThumbsUpDown
@@ -4089,7 +4222,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconU(key: String?): ImageVector = when (key) {
+    private fun iconU(key: String): ImageVector = when (key) {
         "UTurnLeft" -> Icons.Filled.UTurnLeft
         "UTurnRight" -> Icons.Filled.UTurnRight
         "Umbrella" -> Icons.Filled.Umbrella
@@ -4112,7 +4245,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconV(key: String?): ImageVector = when (key) {
+    private fun iconV(key: String): ImageVector = when (key) {
         "Vaccines" -> Icons.Filled.Vaccines
         "VapeFree" -> Icons.Filled.VapeFree
         "VapingRooms" -> Icons.Filled.VapingRooms
@@ -4179,10 +4312,11 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconW(key: String?): ImageVector = when (key) {
+    private fun iconW(key: String): ImageVector = when (key) {
         "Wallet" -> Icons.Filled.Wallet
         "Wallpaper" -> Icons.Filled.Wallpaper
         "Warehouse" -> Icons.Filled.Warehouse
+        "Warning" -> Icons.Filled.Warning
         "WarningAmber" -> Icons.Filled.WarningAmber
         "Wash" -> Icons.Filled.Wash
         "Watch" -> Icons.Filled.Watch
@@ -4249,13 +4383,13 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconY(key: String?): ImageVector = when (key) {
+    private fun iconY(key: String): ImageVector = when (key) {
         "Yard" -> Icons.Filled.Yard
         "YoutubeSearchedFor" -> Icons.Filled.YoutubeSearchedFor
         else -> Icons.Filled.Category
     }
 
-    private fun iconZ(key: String?): ImageVector = when (key) {
+    private fun iconZ(key: String): ImageVector = when (key) {
         "ZoomIn" -> Icons.Filled.ZoomIn
         "ZoomInMap" -> Icons.Filled.ZoomInMap
         "ZoomOut" -> Icons.Filled.ZoomOut
@@ -4263,7 +4397,7 @@ object CategorySymbols {
         else -> Icons.Filled.Category
     }
 
-    private fun iconUnderscore(key: String?): ImageVector = when (key) {
+    private fun iconUnderscore(key: String): ImageVector = when (key) {
         "_10k" -> Icons.Filled._10k
         "_10mp" -> Icons.Filled._10mp
         "_11mp" -> Icons.Filled._11mp

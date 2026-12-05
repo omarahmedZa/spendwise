@@ -289,6 +289,8 @@ class SettingsViewModel @Inject constructor(
             val result = withContext(Dispatchers.IO) { backupManager.restoreBackup(file) }
             when (result) {
                 BackupResult.Success -> {
+                    userPreferencesRepository.categorySymbolVersion = 0
+                    userPreferencesRepository.categoryRepairVersion = 0
                     RestoreRestartState.markRestartRequired()
                     _uiState.update {
                         it.copy(
@@ -510,6 +512,8 @@ class SettingsViewModel @Inject constructor(
             _uiState.update {
                 when (result) {
                     BackupResult.Success -> {
+                        userPreferencesRepository.categorySymbolVersion = 0
+                        userPreferencesRepository.categoryRepairVersion = 0
                         RestoreRestartState.markRestartRequired()
                         it.copy(
                             isRestoring = false,

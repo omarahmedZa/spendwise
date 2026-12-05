@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material3.Button
+import com.myexpenseslite.ui.components.CategorySymbols
 import com.myexpenseslite.ui.components.GlassCard
 import com.myexpenseslite.ui.components.categoryLabels
 import com.myexpenseslite.ui.components.isGlassTheme
@@ -44,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -274,6 +277,7 @@ fun TransactionFormContent(
                     supportingText = state.categoryError,
                     expanded = categoryExpanded,
                     onExpandedChange = { categoryExpanded = it },
+                    optionIcon = { id -> state.categories.firstOrNull { it.id == id }?.icon },
                 )
                 OutlinedButton(onClick = onAddCategory, modifier = Modifier.fillMaxWidth()) {
                     Text("Add category")
@@ -374,10 +378,21 @@ private fun BudgetImpactLine(
     prefix: String = "",
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(
-            "$prefix${budget.category.displayName()}",
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = CategorySymbols.iconFor(budget.category.icon),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                "$prefix${budget.category.displayName()}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         if (impact != null) {
             Text(
                 "After this: ${format(impact.remainingAfter)} remaining" +
@@ -404,8 +419,10 @@ private fun SelectorField(
     supportingText: String?,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    optionIcon: ((Long) -> String?)? = null,
 ) {
     val selectedName = options.firstOrNull { it.first == selectedId }?.second ?: ""
+    val selectedIcon = if (optionIcon != null && selectedId != null) optionIcon(selectedId) else null
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -418,6 +435,15 @@ private fun SelectorField(
             label = { Text(label) },
             isError = isError,
             supportingText = supportingText?.let { { Text(it) } },
+            leadingIcon = selectedIcon?.let { key ->
+                {
+                    Icon(
+                        imageVector = CategorySymbols.iconFor(key),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -429,8 +455,18 @@ private fun SelectorField(
             onDismissRequest = { onExpandedChange(false) },
         ) {
             options.forEach { (id, name) ->
+                val iconKey = optionIcon?.invoke(id)
                 DropdownMenuItem(
                     text = { Text(name) },
+                    leadingIcon = iconKey?.let { key ->
+                        {
+                            Icon(
+                                imageVector = CategorySymbols.iconFor(key),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    },
                     onClick = {
                         onSelect(id)
                         onExpandedChange(false)
