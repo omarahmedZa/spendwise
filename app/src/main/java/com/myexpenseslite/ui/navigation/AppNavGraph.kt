@@ -8,7 +8,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -435,10 +434,7 @@ private fun MainShell(
                     navController = tabNavController,
                     startDestination = Routes.TRANSACTIONS,
                     modifier = Modifier.fillMaxSize(),
-                    enterTransition = {
-                fadeIn(tween(tabEnterDuration)) +
-                    scaleIn(tween(tabEnterDuration), initialScale = 0.985f)
-            },
+                    enterTransition = { fadeIn(tween(tabEnterDuration)) },
             exitTransition = { fadeOut(tween(tabExitDuration)) },
             popEnterTransition = { fadeIn(tween(tabEnterDuration)) },
             popExitTransition = { fadeOut(tween(tabExitDuration)) },

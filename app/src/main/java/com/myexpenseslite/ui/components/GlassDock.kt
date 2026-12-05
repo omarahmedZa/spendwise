@@ -4,8 +4,12 @@ import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.animation.core.animate
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -105,10 +109,13 @@ fun GlassDock(
     if (tabs.isEmpty()) return
     val density = LocalDensity.current
     val capsuleHeight = 64.dp
-    val containerHeight = 96.dp
+    val containerHeight = 120.dp
     val lensSize = 104.dp
     val lensSizePx = with(density) { lensSize.toPx() }
     val lensTopPx = with(density) { ((containerHeight - lensSize) / 2).toPx() }
+    val restingBallSize = 64.dp
+    val restingBallPx = with(density) { restingBallSize.toPx() }
+    val capsuleHeightPx = with(density) { capsuleHeight.toPx() }
     val shape = RoundedCornerShape(32.dp)
     val selectedIndex = tabs.indexOfFirst { it.route == selectedRoute }.coerceAtLeast(0)
 
@@ -120,7 +127,10 @@ fun GlassDock(
     var widthPx by remember { mutableFloatStateOf(0f) }
     var nearestIndex by remember { mutableIntStateOf(selectedIndex) }
     var dragging by remember { mutableStateOf(false) }
-    var settleTarget by remember { mutableFloatStateOf(-1f) }
+    var settleBall by remember { mutableStateOf(false) }
+    var ballReleaseX by remember { mutableFloatStateOf(0f) }
+    var ballInitialized by remember { mutableStateOf(false) }
+    val ballCenter = remember { Animatable(0f) }
 
     val fringe = Brush.horizontalGradient(
         listOf(
@@ -146,27 +156,25 @@ fun GlassDock(
     ) {
         val measuredWidth = with(density) { maxWidth.toPx() }
         LaunchedEffect(measuredWidth) { widthPx = measuredWidth }
-        LaunchedEffect(selectedIndex, measuredWidth, dragging) {
-            if (!dragging) {
+        LaunchedEffect(selectedIndex, measuredWidth, dragging, settleBall) {
+            if (!dragging && !settleBall && measuredWidth > 0f) {
                 nearestIndex = selectedIndex
-                if (measuredWidth > 0f) {
-                    settleTarget = measuredWidth * (selectedIndex + 0.5f) / tabs.size
+                val target = measuredWidth * (selectedIndex + 0.5f) / tabs.size
+                if (!ballInitialized) {
+                    ballCenter.snapTo(target)
+                    ballInitialized = true
+                } else {
+                    ballCenter.animateTo(target, spring(dampingRatio = 0.72f, stiffness = 460f))
                 }
             }
         }
-        LaunchedEffect(settleTarget) {
-            val target = settleTarget
-            if (target >= 0f) {
-                if (reduceEffects) {
-                    lensX = target
-                } else {
-                    animate(
-                        initialValue = lensX,
-                        targetValue = target,
-                        animationSpec = spring(dampingRatio = 0.72f, stiffness = 460f),
-                    ) { value, _ -> lensX = value }
-                }
-                settleTarget = -1f
+        LaunchedEffect(settleBall) {
+            if (settleBall && measuredWidth > 0f) {
+                val target = measuredWidth * (nearestIndex + 0.5f) / tabs.size
+                ballCenter.snapTo(ballReleaseX)
+                if (reduceEffects) ballCenter.snapTo(target)
+                else ballCenter.animateTo(target, spring(dampingRatio = 0.72f, stiffness = 460f))
+                settleBall = false
             }
         }
 
@@ -195,6 +203,38 @@ fun GlassDock(
                 )
                 .border(border.width, border.brush, shape),
         ) {
+            if (!dragging) {
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                x = (ballCenter.value - restingBallPx / 2f).roundToInt(),
+                                y = ((capsuleHeightPx - restingBallPx) / 2f).roundToInt(),
+                            )
+                        }
+                        .size(restingBallSize)
+                        .clip(CircleShape)
+                        .background(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = if (dark) 0.18f else 0.55f),
+                                    MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.10f else 0.08f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                            shape = CircleShape,
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (dark) {
+                                Color.White.copy(alpha = 0.32f)
+                            } else {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
+                            },
+                            shape = CircleShape,
+                        ),
+                )
+            }
             Row(modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
                 tabs.forEachIndexed { index, tab ->
                     val active = index == nearestIndex
@@ -262,42 +302,49 @@ fun GlassDock(
                             }
                             dragging = false
                             onSelect(tabs[nearestIndex])
-                            settleTarget = width * (nearestIndex + 0.5f) / tabs.size
+                            ballReleaseX = lensX
+                            settleBall = true
                         }
                     },
             )
         }
 
         if (!reduceEffects) {
-            val lensLeftPx = lensX - lensSizePx / 2f
-            Box(
-                modifier = Modifier
-                    .offset {
-                        IntOffset(
-                            x = (lensX - lensSizePx / 2f).roundToInt(),
-                            y = lensTopPx.roundToInt(),
-                        )
-                    }
-                    .size(lensSize)
-                    .clip(CircleShape)
-                    .drawWithContent {
-                        val effect = lensRenderer.createEffect(lensSizePx.roundToInt(), dark)
-                        if (effect == null) {
-                            drawCircle(
-                                color = Color.White.copy(alpha = 0.02f),
-                                radius = size.minDimension / 2f,
+            AnimatedVisibility(
+                visible = dragging,
+                enter = fadeIn(tween(90)),
+                exit = fadeOut(tween(90)),
+            ) {
+                val lensLeftPx = lensX - lensSizePx / 2f
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                x = (lensX - lensSizePx / 2f).roundToInt(),
+                                y = lensTopPx.roundToInt(),
                             )
-                            return@drawWithContent
                         }
-                        lensLayer.record(IntSize(size.width.roundToInt(), size.height.roundToInt())) {
-                            translate(left = -lensLeftPx, top = -lensTopPx) {
-                                drawLayer(dockLayer)
+                        .size(lensSize)
+                        .clip(CircleShape)
+                        .drawWithContent {
+                            val effect = lensRenderer.createEffect(lensSizePx.roundToInt(), dark)
+                            if (effect == null) {
+                                drawCircle(
+                                    color = Color.White.copy(alpha = 0.02f),
+                                    radius = size.minDimension / 2f,
+                                )
+                                return@drawWithContent
                             }
-                        }
-                        lensLayer.renderEffect = effect.asComposeRenderEffect()
-                        drawLayer(lensLayer)
-                    },
-            )
+                            lensLayer.record(IntSize(size.width.roundToInt(), size.height.roundToInt())) {
+                                translate(left = -lensLeftPx, top = -lensTopPx) {
+                                    drawLayer(dockLayer)
+                                }
+                            }
+                            lensLayer.renderEffect = effect.asComposeRenderEffect()
+                            drawLayer(lensLayer)
+                        },
+                )
+            }
         }
     }
 }
