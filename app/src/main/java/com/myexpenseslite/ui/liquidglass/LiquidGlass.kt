@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -27,6 +28,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.myexpenseslite.ui.performance.GlassQuality
 import com.myexpenseslite.ui.theme.ThemePalette
 import kotlin.math.roundToInt
 
@@ -58,26 +60,32 @@ fun rememberLiquidGlassBackdrop(): LiquidGlassBackdropState {
  * Put this on the content panel that the floating bar overlaps. The panel draws normally, and the
  * slice behind the bar is recorded into a small layer for the glass shader.
  */
-fun Modifier.liquidGlassSource(state: LiquidGlassBackdropState?): Modifier {
+fun Modifier.liquidGlassSource(
+    state: LiquidGlassBackdropState?,
+    quality: GlassQuality = GlassQuality.FULL,
+): Modifier {
     if (state == null) return this
     return this
         .onGloballyPositioned { state.sourceBounds = it.boundsInRoot() }
         .drawWithContent {
             val source = state.sourceBounds
             val bar = state.barBounds
+            val captureScale = quality.captureScale
             if (bar.width >= 1f && bar.height >= 1f && source.width >= 1f && source.height >= 1f) {
                 val stripSize = IntSize(
-                    width = bar.width.roundToInt(),
-                    height = bar.height.roundToInt(),
+                    width = (bar.width * captureScale).roundToInt(),
+                    height = (bar.height * captureScale).roundToInt(),
                 )
                 // GraphicsLayer.record(size, block) is a DrawScope member that retargets this
                 // node's canvas into the layer, so drawContent() lands in the strip.
                 state.layer.record(stripSize) {
-                    translate(
-                        left = source.left - bar.left,
-                        top = source.top - bar.top,
-                    ) {
-                        this@drawWithContent.drawContent()
+                    scale(captureScale, captureScale, pivot = Offset.Zero) {
+                        translate(
+                            left = source.left - bar.left,
+                            top = source.top - bar.top,
+                        ) {
+                            this@drawWithContent.drawContent()
+                        }
                     }
                 }
             }
@@ -98,10 +106,12 @@ fun Modifier.liquidGlassBarBackground(
     highContrast: Boolean,
     clear: Boolean,
     radiusPx: Float,
+    quality: GlassQuality = GlassQuality.FULL,
 ): Modifier = this
     .onGloballyPositioned { backdrop?.barBounds = it.boundsInRoot() }
     .drawBehind {
         val glassLayer = backdrop?.layer
+        val captureScale = quality.captureScale
         val effect = if (
             backdrop != null &&
             glassLayer != null &&
@@ -110,13 +120,13 @@ fun Modifier.liquidGlassBarBackground(
             glassLayer.size.height > 0f
         ) {
             renderer.createEffect(
-                widthPx = size.width.roundToInt(),
-                heightPx = size.height.roundToInt(),
+                widthPx = (size.width * captureScale).roundToInt(),
+                heightPx = (size.height * captureScale).roundToInt(),
                 palette = palette,
                 dark = dark,
                 highContrast = highContrast,
                 clear = clear,
-                radiusPx = radiusPx,
+                radiusPx = radiusPx * captureScale,
             )
         } else {
             null
@@ -126,18 +136,24 @@ fun Modifier.liquidGlassBarBackground(
             val composed = backdrop.composedLayer
             val drawn = runCatching {
                 val blurPx = radiusPx * if (clear) 0.09f else 0.28f
+                val scaledBlur = blurPx * captureScale * quality.blurScale
                 glassLayer.renderEffect = RenderEffect.createBlurEffect(
-                    blurPx,
-                    blurPx,
+                    scaledBlur,
+                    scaledBlur,
                     android.graphics.Shader.TileMode.CLAMP,
                 ).asComposeRenderEffect()
-                val barSize = IntSize(size.width.roundToInt(), size.height.roundToInt())
+                val barSize = IntSize(
+                    (size.width * captureScale).roundToInt(),
+                    (size.height * captureScale).roundToInt(),
+                )
                 composed.record(barSize) {
                     drawLayer(glassLayer)
                 }
                 composed.topLeft = IntOffset.Zero
                 composed.renderEffect = effect.asComposeRenderEffect()
-                drawLayer(composed)
+                scale(1f / captureScale, 1f / captureScale, pivot = Offset.Zero) {
+                    drawLayer(composed)
+                }
             }.isSuccess
             if (drawn) return@drawBehind
         }

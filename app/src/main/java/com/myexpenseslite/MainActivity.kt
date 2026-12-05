@@ -31,6 +31,8 @@ import com.myexpenseslite.data.preferences.ThemePreferencesRepository
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.presentation.template.TemplateGenerationViewModel
 import com.myexpenseslite.ui.LocalRestartApp
+import com.myexpenseslite.ui.performance.FrameMonitor
+import com.myexpenseslite.ui.performance.LocalGlassQuality
 import com.myexpenseslite.ui.navigation.AppNavGraph
 import com.myexpenseslite.ui.theme.SpendwiseTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -54,6 +56,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var categoryHierarchyRepair: CategoryHierarchyRepair
+
+    @Inject
+    lateinit var frameMonitor: FrameMonitor
 
     /**
      * Theme restart: create a fresh task on the base activity (never an icon alias), reload the
@@ -87,14 +92,39 @@ class MainActivity : ComponentActivity() {
         Runtime.getRuntime().exit(0)
     }
 
+    override fun onResume() {
+        super.onResume()
+        frameMonitor.start()
+    }
+
+    override fun onPause() {
+        frameMonitor.stop()
+        super.onPause()
+    }
+
+    private fun requestHighRefreshRate() {
+        val display = windowManager.defaultDisplay ?: return
+        val best = display.supportedModes.maxByOrNull { it.refreshRate } ?: return
+        if (best.refreshRate >= 90f) {
+            window.attributes = window.attributes.apply {
+                preferredDisplayModeId = best.modeId
+            }
+            frameMonitor.updateTarget(best.refreshRate)
+        } else {
+            frameMonitor.updateTarget(display.refreshRate)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         themePreferencesRepository.reload()
+        requestHighRefreshRate()
         // One-time category tree repair. It is idempotent and safe to call on every launch.
         lifecycleScope.launch(Dispatchers.IO) { categoryHierarchyRepair.repairIfNeeded() }
         enableEdgeToEdge()
         setContent {
             val themeSettings by themePreferencesRepository.settings.collectAsStateWithLifecycle()
+            val glassQuality by frameMonitor.quality.collectAsStateWithLifecycle()
             // Apply the launcher icon once per launch, and only when this activity is
             // already running under the matching alias. Disabling the alias that launched
             // the current task would close it.
@@ -107,7 +137,10 @@ class MainActivity : ComponentActivity() {
                     launcherIconManager.apply(themeSettings.palette)
                 }
             }
-            CompositionLocalProvider(LocalRestartApp provides { softRestart() }) {
+            CompositionLocalProvider(
+                LocalRestartApp provides { softRestart() },
+                LocalGlassQuality provides glassQuality,
+            ) {
             SpendwiseTheme(settings = themeSettings) {
                 val restartRequired by RestoreRestartState.restartRequired.collectAsStateWithLifecycle()
                 val onboardingCompleted by userPreferencesRepository.observeOnboardingCompleted()

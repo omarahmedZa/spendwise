@@ -94,10 +94,13 @@ import androidx.navigation.navArgument
 import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.presentation.template.TemplateEditApplyRequest
 import com.myexpenseslite.ui.components.ExpandableAddFab
+import com.myexpenseslite.ui.components.DockTab
+import com.myexpenseslite.ui.components.GlassDock
 import com.myexpenseslite.ui.components.GlassPageSurface
 import com.myexpenseslite.ui.components.glassBorderColor
 import com.myexpenseslite.ui.components.glassPanelBorderColor
 import com.myexpenseslite.ui.components.glassPanelColor
+import com.myexpenseslite.ui.performance.LocalGlassQuality
 import com.myexpenseslite.ui.screens.AccountsScreen
 import com.myexpenseslite.ui.screens.BudgetEditorScreen
 import com.myexpenseslite.ui.screens.BudgetOverviewScreen
@@ -366,6 +369,7 @@ private fun MainShell(
     val tabEnterDuration = if (reduceMotion) 0 else 180
     val tabExitDuration = if (reduceMotion) 0 else 120
     val glassBackdrop = rememberLiquidGlassBackdrop()
+    val glassQuality = LocalGlassQuality.current
     var currentAccountId by remember { mutableStateOf<Long?>(null) }
 
     Scaffold(
@@ -414,7 +418,7 @@ private fun MainShell(
                     )
                     .then(
                         if (glass) {
-                            Modifier.liquidGlassSource(glassBackdrop)
+                            Modifier.liquidGlassSource(glassBackdrop, glassQuality)
                         } else {
                             Modifier
                         },
@@ -477,8 +481,7 @@ private fun SpendwiseBottomBar(
     onSelect: (BottomTab) -> Unit,
 ) {
     val theme = LocalSpendwiseThemeSettings.current
-    val glassRenderer = remember { LiquidGlassRenderer() }
-    val radiusPx = with(LocalDensity.current) { 32.dp.toPx() }
+    val glassQuality = LocalGlassQuality.current
     val glass = theme.style == ThemeStyle.LIQUID_GLASS
     val dark = when (theme.mode) {
         com.myexpenseslite.ui.theme.ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -489,185 +492,25 @@ private fun SpendwiseBottomBar(
     val high = theme.highContrast
 
     if (glass) {
-        val shape = RoundedCornerShape(32.dp)
-        val borderColor = when {
-            high -> if (dark) Color.White else Color(0xFF3F4945)
-            dark -> Color.White.copy(alpha = 0.18f)
-            else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.30f)
+        val dockTabs = tabs.map {
+            DockTab(route = it.destination.route, label = it.destination.label, icon = it.icon)
         }
-        val borderWidth = if (high) 2.dp else 1.dp
-        val shadowElevation = when {
-            reduce -> 2.dp
-            dark -> 12.dp
-            else -> 9.dp
-        }
-        val shadowTint = if (dark) {
-            Color.Black.copy(alpha = 0.55f)
-        } else {
-            Color(0xFF0B1F1A).copy(alpha = 0.10f)
-        }
-
-        Box(
+        GlassDock(
+            tabs = dockTabs,
+            selectedRoute = selectedRoute,
+            onSelect = { dockTab ->
+                tabs.firstOrNull { it.destination.route == dockTab.route }?.let(onSelect)
+            },
+            backdrop = backdrop,
+            palette = theme.palette,
+            dark = dark,
+            reduceEffects = reduce,
+            highContrast = high,
+            quality = glassQuality,
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .shadow(
-                        elevation = shadowElevation,
-                        shape = shape,
-                        ambientColor = shadowTint,
-                        spotColor = shadowTint,
-                    )
-                    .clip(shape)
-                    .liquidGlassBarBackground(
-                        backdrop = backdrop,
-                        renderer = glassRenderer,
-                        palette = theme.palette,
-                        dark = dark,
-                        reduceEffects = reduce,
-                        highContrast = high,
-                        clear = theme.glassClear,
-                        radiusPx = radiusPx,
-                    )
-                    .border(borderWidth, borderColor, shape),
-            ) {
-                if (!reduce) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                                        Color.Transparent,
-                                    ),
-                                ),
-                            ),
-                    )
-                }
-
-                // One glass lens that travels between tabs, with iOS-style stretch on the way.
-                val selectedIndex = tabs
-                    .indexOfFirst { selectedRoute == it.destination.route }
-                    .coerceAtLeast(0)
-                val itemWidth = maxWidth / tabs.size
-                val targetCenter = itemWidth * selectedIndex + itemWidth / 2
-                val lensCenter = remember { Animatable(targetCenter, Dp.VectorConverter) }
-                LaunchedEffect(targetCenter, reduce) {
-                    if (reduce) {
-                        lensCenter.snapTo(targetCenter)
-                    } else {
-                        lensCenter.animateTo(
-                            targetValue = targetCenter,
-                            animationSpec = spring(
-                                dampingRatio = 0.72f,
-                                stiffness = 460f,
-                                visibilityThreshold = 0.25.dp,
-                            ),
-                        )
-                    }
-                }
-                val travel = (targetCenter - lensCenter.value).value
-                val stretch = (travel / itemWidth.value.coerceAtLeast(1f))
-                    .coerceIn(0f, 0.6f)
-                val lensSize = 40.dp
-                val lensTop = 2.dp
-
-                val lensDensity = LocalDensity.current
-                Box(
-                    modifier = Modifier
-                        .offset {
-                            with(lensDensity) {
-                                IntOffset(
-                                    x = (lensCenter.value - lensSize / 2).roundToPx(),
-                                    y = lensTop.roundToPx(),
-                                )
-                            }
-                        }
-                        .size(lensSize)
-                        .graphicsLayer {
-                            scaleX = 1f + stretch * 0.34f
-                            scaleY = 1f - stretch * 0.22f
-                            transformOrigin = TransformOrigin.Center
-                        }
-                        .shadow(
-                            elevation = if (dark) 2.dp else 3.dp,
-                            shape = CircleShape,
-                            ambientColor = shadowTint,
-                            spotColor = shadowTint,
-                        )
-                        .background(
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = if (dark) 0.20f else 0.70f),
-                                    MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.10f else 0.18f),
-                                    Color.White.copy(alpha = if (dark) 0.04f else 0.26f),
-                                ),
-                                start = Offset.Zero,
-                                end = Offset.Infinite,
-                            ),
-                            shape = CircleShape,
-                        )
-                        .border(
-                            width = if (high) 2.dp else 1.dp,
-                            color = if (high) {
-                                if (dark) Color.White else Color(0xFF3F4945)
-                            } else {
-                                Color.White.copy(alpha = if (dark) 0.32f else 0.80f)
-                            },
-                            shape = CircleShape,
-                        ),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .offset(x = 7.dp, y = 6.dp)
-                            .size(14.dp)
-                            .background(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        Color.White.copy(alpha = if (dark) 0.30f else 0.55f),
-                                        Color.Transparent,
-                                    ),
-                                ),
-                                shape = CircleShape,
-                            ),
-                    )
-                }
-
-                Row(modifier = Modifier.fillMaxSize()) {
-                    tabs.forEach { tab ->
-                        BottomTabItem(
-                            tab = tab,
-                            selected = selectedRoute == tab.destination.route,
-                            glass = true,
-                            reduce = reduce,
-                            onClick = { onSelect(tab) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    Color.Transparent,
-                                    Color.White.copy(alpha = if (dark) 0.55f else 0.85f),
-                                    Color.Transparent,
-                                ),
-                            ),
-                        ),
-                )
-            }
-        }
+                .navigationBarsPadding(),
+        )
     } else {
         Surface(
             color = MaterialTheme.colorScheme.surface,

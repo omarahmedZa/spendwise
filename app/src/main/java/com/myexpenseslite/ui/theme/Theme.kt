@@ -17,6 +17,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.myexpenseslite.ui.performance.GlassQuality
+import com.myexpenseslite.ui.performance.LocalGlassQuality
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
@@ -33,6 +35,7 @@ fun SpendwiseTheme(
         ThemeMode.DARK -> true
     }
     val glass = settings.style == ThemeStyle.LIQUID_GLASS
+    val glassQuality = LocalGlassQuality.current
     val colorScheme = when {
         glass && darkTheme -> glassDarkScheme(settings.palette, settings.highContrast)
         glass -> glassLightScheme(settings.palette, settings.highContrast)
@@ -63,7 +66,7 @@ fun SpendwiseTheme(
                     GlassBackground(
                         palette = settings.palette,
                         dark = darkTheme,
-                        animate = !settings.reduceEffects,
+                        animate = !settings.reduceEffects && glassQuality == GlassQuality.FULL,
                     )
                     Surface(
                         modifier = Modifier.fillMaxSize(),

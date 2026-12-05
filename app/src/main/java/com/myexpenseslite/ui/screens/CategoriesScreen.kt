@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.myexpenseslite.ui.components.categoryLabels
 import com.myexpenseslite.domain.model.Category
 import com.myexpenseslite.presentation.category.CategoriesUiState
 import com.myexpenseslite.presentation.category.CategoriesViewModel
@@ -354,7 +355,8 @@ private fun CategoryEditorDialog(
     var showIconPicker by remember { mutableStateOf(false) }
     var parentExpanded by remember { mutableStateOf(false) }
     val byId = state.categories.associateBy { it.id }
-    val parentLabel = state.parentId?.let { byId[it]?.name } ?: "No parent (top-level)"
+    val parentLabels = remember(state.categories) { categoryLabels(state.categories) }
+    val parentLabel = state.parentId?.let { parentLabels[it] ?: byId[it]?.name } ?: "No parent (top-level)"
     val isEditing = state.editingCategoryId != null
 
     AlertDialog(
@@ -394,7 +396,7 @@ private fun CategoryEditorDialog(
                             .filter { it.id != state.editingCategoryId }
                             .forEach { category ->
                                 DropdownMenuItem(
-                                    text = { Text(category.name) },
+                                    text = { Text(parentLabels[category.id] ?: category.name) },
                                     onClick = { onParentChange(category.id); parentExpanded = false },
                                 )
                             }

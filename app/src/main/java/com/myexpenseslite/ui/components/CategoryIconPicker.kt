@@ -116,7 +116,8 @@ fun CategoryIconPickerDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
-            color = MaterialTheme.colorScheme.background,
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(

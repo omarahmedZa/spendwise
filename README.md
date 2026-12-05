@@ -4,9 +4,9 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 
 ## Features
 
-- **Themes**: Choose Material or Liquid Glass, six color palettes, and System / White / Dark mode on a setup screen before the welcome page. Change it later from More → Theme & colors. Liquid Glass has **Regular** (frosted) and **Clear** (thin, highly transparent) styles. The theme is a whole-app system: a translucent content sheet over the animated background, glass cards, glass page sheets on secondary screens, rounded fields/chips/dialogs, transparent top bars, and one floating glass navigation capsule with a moving selection lens. Changes are kept as a draft and only saved when you press Done; a "Restart required" dialog then offers an explicit Restart button. The launcher icon switches to the matching palette. Liquid Glass samples the live content behind the navigation capsule every frame, then frosts it with a native Gaussian blur and bends it through an AGSL refraction shader (edge lensing, palette tint, and a thin specular rim) on Android 13+. On older versions, with Reduce effects on, or if the shader is unavailable it falls back to frosted Tier A chrome. Reduce effects and High contrast toggles are included.
+- **Themes**: Choose Material or Liquid Glass, six color palettes, and System / White / Dark mode on a setup screen before the welcome page. Change it later from More → Theme & colors. Liquid Glass has **Regular** (frosted) and **Clear** (thin, highly transparent) styles. The theme is a whole-app system: a translucent content sheet over the animated background, glass cards, glass page sheets on secondary screens, rounded fields/chips/dialogs, transparent top bars, and one floating clear-glass dock with a chromatic lens that follows your finger and springs to the nearest tab on release. Primary dock selection no longer flashes a fill or ripple; only the nearest label takes the palette accent. Changes are kept as a draft and only saved when you press Done; a "Restart required" dialog then offers an explicit Restart button. The launcher icon switches to the matching palette. Liquid Glass samples the live content behind the navigation capsule every frame, then frosts it with a native Gaussian blur and bends it through an AGSL refraction shader (edge lensing, palette tint, and a thin specular rim) on Android 13+. On older versions, with Reduce effects on, or if the shader is unavailable it falls back to frosted Tier A chrome. Reduce effects and High contrast toggles are included.
 - **Accounts**: Create and manage accounts, view balances, and expandable balance breakdowns (opening, income, expenses, transfers, current) with copy-to-clipboard.
-- **Transactions**: Record expenses, income, and transfers from one form, with an optional time (new entries default to now). The Transactions tab has an account header, a centred Total block, and a day-grouped list with category icons, `Parent > Child` paths, notes, coloured amounts, and time. Each row has an actions menu to edit or delete.
+- **Transactions**: Record expenses, income, and transfers from one form, with an optional time (new entries default to now). The category selector shows full paths (`Food > Restaurant`) and any parent or child can be selected and saved. The Transactions tab has an account header, a centred Total block, and a day-grouped list with category icons, `Parent > Child` paths, notes, coloured amounts, and time. Each row has an actions menu to edit or delete.
 - **Filters**: The Transactions filter dialog filters by category, amount min/max, notes, and date range. Dates use a calendar picker.
 - **Date and time pickers**: Transaction dates, filters, chart ranges, budgets, savings deadlines, and template start/end dates all use pickers; no raw `YYYY-MM-DD` typing.
 - **Charts**: Pie chart (expenses by category) and account history graph, each with Day/Week/Month/Year/Custom period selection.
@@ -14,13 +14,14 @@ Spendwise is a local-only Android personal finance app for tracking accounts, tr
 - **Transaction form tools**: Amount field includes a simple calculator; category dropdown includes an Add category shortcut.
 - **Budgets**: Budgets are available as a bottom tab. Category budgets apply across all accounts; transfers excluded, expenses count, refunds reduce spent. Over-budget warns but never blocks saving. Each budget card shows a coloured usage progress bar.
 - **Savings goals**: Savings screen (from the More tab) supports simple goals with name, target, current saved, optional deadline/note, progress bar, and add/edit/delete.
-- **Category tree**: Expandable parent/child tree with per-row actions, search, New category dialog, and full-screen symbol picker.
+- **Category tree**: Expandable parent/child tree with per-row actions, search, New category dialog, and a full-screen symbol picker with **3,781 emoji** across Unicode groups plus the common favourites. CSV categories such as `Food > Restaurant` create real parent and child records; categories imported by older versions as flat `Parent > Child` names are repaired in place at startup, preserving every transaction link.
 - **Templates**: Reusable templates with default action (`SAVE`/`EDIT`) and optional periodic repeat plan; generation is idempotent.
+- **Performance**: rendering and the glass shader stay on the GPU. The backdrop capture is bar-sized and drops to half/third resolution when the frame monitor sees slow frames, the background freezes at lower quality, and the app requests a 120 Hz display mode where the device supports it. The target is 60 fps minimum; 120 fps is hardware-dependent and is not claimed on devices that cannot sustain it.
 - **Currency**: Full ISO 4217 catalog; money stored/calculated as integer minor units (`Long`). Currency is locked after any data exists.
 - **Local backup/export**: CSV export and import, plus local backup/restore. Backup restore requires an app restart before using data.
 - **Scheduled backups**: Automatic backups are on by default; choose daily, weekly, monthly, or a custom interval at a chosen time. Each run writes to app-private storage and, when selected, a folder you pick once. Choose a folder to keep copies after uninstalling the app. Old copies are pruned by a retention count. Android may delay a scheduled run while the device sleeps.
 - **Restore options**: Restore backup is on the welcome screen (a high-contrast pill button) and in More next to Back up now. Restore the latest app-private backup, restore from a chosen backup folder, or pick any backup file. After a reinstall, re-select the backup folder to restore from it. A successful restore marks setup complete and shows a restart screen; after tapping Restart the app opens on Transactions with the restored data, not on the welcome page.
-- **CSV import**: Import the exported CSV format (`date,type,amount_minor,category,account,time`). Missing accounts and categories are created automatically; transfers are skipped because the export has no destination account.
+- **CSV import**: Import the exported CSV format (`date,type,amount_minor,category,account,time`). Missing accounts are created automatically; a `Parent > Child` category creates a real parent/child tree; transfers are skipped because the export has no destination account.
 
 ## Screenshots
 
@@ -30,15 +31,21 @@ Captured on an Android 15 (API 35) emulator.
 | --- | --- |
 | ![Welcome](docs/screenshots/welcome.png) | ![Liquid Glass light](docs/screenshots/liquid-glass-light.png) |
 
-| Liquid Glass (dark) | Appearance |
+| Liquid Glass (dark) | Categories |
 | --- | --- |
-| ![Liquid Glass dark](docs/screenshots/liquid-glass-dark.png) | ![Appearance](docs/screenshots/theme-setup.png) |
+| ![Liquid Glass dark](docs/screenshots/liquid-glass-dark.png) | ![Category tree](docs/screenshots/categories-tree.png) |
 
-| Restore backup | Glass bar detail |
+| Child category | Symbol picker |
 | --- | --- |
-| ![Restore backup](docs/screenshots/restore.png) | ![Glass bar detail](docs/screenshots/glass-bar-detail.png) |
+| ![Child category](docs/screenshots/child-category.png) | ![Symbol picker](docs/screenshots/symbol-picker.png) |
 
-The close-up shows the bar over live list content: the backdrop is sampled every frame, frosted with a Gaussian blur, and bent near the rim by the AGSL shader.
+| Appearance | Restore backup |
+| --- | --- |
+| ![Appearance](docs/screenshots/theme-setup.png) | ![Restore backup](docs/screenshots/restore.png) |
+
+![Dock detail](docs/screenshots/glass-bar-detail.png)
+
+The dock is a clear capsule with a chromatic fringe. Its lens samples the dock's own icons and labels, magnifies and bends them, follows the finger while pressed, and settles on the nearest tab. No touch fill or ripple is drawn.
 
 ## Privacy
 
@@ -69,10 +76,11 @@ Spendwise is local-only. Financial data is stored in the app's on-device Room da
 
 The glass navigation capsule is rendered by `ui/liquidglass/LiquidGlass.kt`, not by a bitmap overlay:
 
-1. `Modifier.liquidGlassSource` records only the bar-sized strip of the content panel behind the capsule into a Compose `GraphicsLayer`, using the shared `DrawScope.record` API so the real content lands in the layer.
-2. The bar applies a native `RenderEffect` Gaussian blur to that strip.
-3. The blurred strip is composed into a second layer, and an AGSL `RuntimeShader` samples it at a rim-focused displacement to produce refraction, saturation recovery, palette tint, the specular rim, and the top sheen.
-4. On API < 33, when Reduce effects is on, or on any shader failure, the bar draws the Tier A frosted chrome instead (solid fill, palette wash, hairline highlights).
+1. `Modifier.liquidGlassSource` records only the dock-sized strip of the content panel behind it into a Compose `GraphicsLayer`, using the shared `DrawScope.record` API so the real content lands in the layer.
+2. The strip is blurred with a native `RenderEffect` and composed into a second layer; an AGSL `RuntimeShader` applies edge refraction, saturation, palette tint, and the specular rim.
+3. The dock records its own capsule and tab row into a layer. A second AGSL shader samples that layer with a radial bend, a mild magnification, RGB dispersion, and a fresnel rim, producing the large clear lens. The lens follows the pointer, highlights the nearest tab live, and springs to its centre on release.
+4. On API < 33, with Reduce effects, or on a shader failure, the dock draws a simple rim and the Tier A chrome.
+5. A frame monitor can lower the capture resolution and blur cost, and the app requests a 120 Hz display mode where available. 60 fps is the floor; 120 fps depends on the device.
 
 This is a real-time, content-aware glass effect built for Android; it follows Apple's Liquid Glass language without claiming a pixel-identical copy of Apple's implementation. It is verified on an Android 15 (API 35) emulator, including live scrolling, light/dark modes, Regular/Clear styles, high contrast, Reduce effects, the Material fallback, the theme draft/restart flow, and a full backup restore on the welcome page.
 
