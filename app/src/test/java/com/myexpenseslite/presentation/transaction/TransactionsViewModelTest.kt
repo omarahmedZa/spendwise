@@ -412,6 +412,32 @@ class TransactionsViewModelTest {
     }
 
     @Test
+    fun `saves the selected child category id`() = runTest(dispatcher) {
+        val account = Account(id = 1L, name = "Cash")
+        val food = Category(id = 1L, name = "Food")
+        val restaurant = Category(id = 2L, name = "Restaurant", parentId = 1L)
+        val repo = FakeTransactionRepository(emptyList())
+        val vm = buildViewModel(
+            accounts = listOf(account),
+            categories = listOf(food, restaurant),
+            transactionRepository = repo,
+        )
+        advanceUntilIdle()
+
+        vm.startCreate(
+            type = TransactionType.EXPENSE,
+            accountId = account.id,
+            amountInput = "10",
+            categoryId = restaurant.id,
+        )
+        vm.onSave()
+        advanceUntilIdle()
+
+        val saved = repo.observeTransactions().first().single()
+        assertEquals(restaurant.id, saved.categoryId)
+    }
+
+    @Test
     fun `new transaction ignores an archived account`() = runTest(dispatcher) {
         val archived = Account(id = 1L, name = "Old account", isArchived = true)
         val active = Account(id = 2L, name = "Current account")

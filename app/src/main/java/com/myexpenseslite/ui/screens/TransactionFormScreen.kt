@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material3.Button
 import com.myexpenseslite.ui.components.GlassCard
+import com.myexpenseslite.ui.components.categoryLabels
 import com.myexpenseslite.ui.components.isGlassTheme
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -146,6 +147,7 @@ fun TransactionFormContent(
     val currency = CurrencyCatalog.get(state.currencyCode)
     var accountExpanded by remember { mutableStateOf(false) }
     var categoryExpanded by remember { mutableStateOf(false) }
+    val categoryPaths = remember(state.categories) { categoryLabels(state.categories) }
     var transferExpanded by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
     val isEditing = state.editingTransactionId != null
@@ -262,7 +264,10 @@ fun TransactionFormContent(
                     label = "Category",
                     options = state.categories
                         .filter { !it.isArchived || it.id == state.categoryId }
-                        .map { it.id to if (it.isArchived) "${it.displayName()} (Archived)" else it.displayName() },
+                        .map { category ->
+                            val label = categoryPaths[category.id] ?: category.displayName()
+                            category.id to if (category.isArchived) "$label (Archived)" else label
+                        },
                     selectedId = state.categoryId,
                     onSelect = onCategoryChange,
                     isError = state.categoryError != null,
