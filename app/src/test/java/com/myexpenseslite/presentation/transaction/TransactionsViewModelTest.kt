@@ -155,6 +155,24 @@ class TransactionsViewModelTest {
     }
 
     @Test
+    fun `new transactions require an active account`() = runTest(dispatcher) {
+        val archived = Account(id = 1L, name = "Old", isArchived = true)
+        val food = Category(id = 1L, name = "Food")
+        val vm = buildViewModel(accounts = listOf(archived), categories = listOf(food))
+        advanceUntilIdle()
+
+        vm.startCreate()
+        vm.onAmountChange("10")
+        vm.onCategoryChange(1L)
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.canSave)
+        vm.onSave()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.accountError?.contains("No active accounts") == true)
+    }
+
+    @Test
     fun `editing an expense applies only the difference to the budget impact`() = runTest(dispatcher) {
         val account = Account(id = 1L, name = "Cash")
         val food = Category(id = 1L, name = "Food")

@@ -64,9 +64,6 @@ interface CategoryDao {
     @Query("UPDATE budgets SET categoryId = :toId WHERE categoryId = :fromId")
     suspend fun reassignBudgets(fromId: Long, toId: Long)
 
-    @Query("UPDATE budget_period_summaries SET categoryId = :toId WHERE categoryId = :fromId")
-    suspend fun reassignBudgetSummaries(fromId: Long, toId: Long)
-
     @Query("UPDATE templates SET categoryId = :toId WHERE categoryId = :fromId")
     suspend fun reassignTemplates(fromId: Long, toId: Long)
 
@@ -74,7 +71,6 @@ interface CategoryDao {
     suspend fun reassignReferences(fromId: Long, toId: Long) {
         reassignTransactions(fromId, toId)
         reassignBudgets(fromId, toId)
-        reassignBudgetSummaries(fromId, toId)
         reassignTemplates(fromId, toId)
     }
 }

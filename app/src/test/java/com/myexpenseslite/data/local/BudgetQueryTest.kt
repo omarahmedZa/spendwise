@@ -93,7 +93,7 @@ class BudgetQueryTest {
 
         val nov1 = LocalDate.of(2026, 11, 1)
         val nov30 = LocalDate.of(2026, 11, 30)
-        val rows = transactionDao.transactionsForCategoriesInRange(
+        val rows = transactionDao.observeTransactionsByCategoryIdsAndDateRange(
             categoryIds = listOf(foodId, groceriesId),
             start = nov1,
             end = nov30,

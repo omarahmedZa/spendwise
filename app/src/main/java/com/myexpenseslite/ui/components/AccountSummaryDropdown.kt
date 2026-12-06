@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -105,31 +104,6 @@ fun AccountSummaryDropdown(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun AccountSummaryCard(
-    openingBalance: MoneyMinor,
-    income: MoneyMinor,
-    expenses: MoneyMinor,
-    transfers: MoneyMinor,
-    currentBalance: MoneyMinor,
-    format: (MoneyMinor) -> String,
-    modifier: Modifier = Modifier,
-) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SummaryLine("Opening balance", format(openingBalance))
-            SummaryLine("Income", format(income))
-            SummaryLine("Expenses", format(expenses))
-            SummaryLine("Transfers (net)", format(transfers))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SummaryLine("Current balance", format(currentBalance), emphasized = true)
         }
     }
 }

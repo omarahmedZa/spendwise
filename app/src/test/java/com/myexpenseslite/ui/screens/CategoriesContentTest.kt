@@ -34,6 +34,17 @@ class CategoriesContentTest {
     }
 
     @Test
+    fun grandchildrenRenderAfterExpandingEachLevel() {
+        val coffee = Category(id = 3L, name = "Coffee", parentId = 2L, icon = "Coffee")
+        composeContent(CategoriesUiState(categories = listOf(food, groceries, coffee)))
+
+        composeRule.onNodeWithContentDescription("Expand Food").performClick()
+        composeRule.onNodeWithContentDescription("Expand Groceries").performClick()
+
+        composeRule.onNodeWithText("Coffee").assertIsDisplayed()
+    }
+
+    @Test
     fun rowMenuOffersSubcategoryForTheTappedCategory() {
         composeContent(CategoriesUiState(categories = listOf(food)))
 

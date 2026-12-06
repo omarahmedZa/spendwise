@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +62,7 @@ fun SettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val restartApp = LocalRestartApp.current
+    var showResetDialog by rememberSaveable { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv"),
@@ -104,7 +106,31 @@ fun SettingsScreen(
         onRestartApp = viewModel::restartApp,
         onCategories = onCategories,
         onSavings = onSavings,
+        onResetData = { showResetDialog = true },
     )
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = { Text("Reset all data?") },
+            text = {
+                Text(
+                    "This permanently deletes accounts, transactions, categories, budgets, " +
+                        "templates, and savings goals from this device. Backup files are not deleted.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showResetDialog = false
+                        viewModel.resetAllData()
+                    },
+                ) { Text("Reset data") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetDialog = false }) { Text("Cancel") }
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -131,6 +157,7 @@ fun SettingsContent(
     modifier: Modifier = Modifier,
     onCategories: () -> Unit = {},
     onSavings: () -> Unit = {},
+    onResetData: () -> Unit = {},
 ) {
     var currencyExpanded by remember { mutableStateOf(false) }
 
@@ -275,6 +302,12 @@ fun SettingsContent(
                     ) { Text("Dismiss") }
                 }
             }
+        }
+        TextButton(
+            onClick = onResetData,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) {
+            Text("Reset all app data")
         }
         Spacer(Modifier.height(120.dp).navigationBarsPadding())
     }

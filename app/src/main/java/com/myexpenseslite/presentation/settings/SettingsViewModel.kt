@@ -7,18 +7,17 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
-import com.myexpenseslite.data.backup.BackupFileNames
 import com.myexpenseslite.data.backup.BackupFrequency
 import com.myexpenseslite.data.backup.BackupIntervalUnit
 import com.myexpenseslite.data.backup.BackupManager
 import com.myexpenseslite.data.backup.BackupPreferences
 import com.myexpenseslite.data.backup.BackupResult
-import com.myexpenseslite.data.backup.BackupRetention
 import com.myexpenseslite.data.backup.BackupRunner
 import com.myexpenseslite.data.backup.RestoreRestartState
 import com.myexpenseslite.data.backup.ScheduledBackupScheduler
 import com.myexpenseslite.data.export.CsvExportRow
 import com.myexpenseslite.data.export.CsvExporter
+import com.myexpenseslite.data.export.CsvImportFingerprint
 import com.myexpenseslite.data.export.CsvImporter
 import com.myexpenseslite.data.imports.CategoryHierarchy
 import com.myexpenseslite.data.local.db.AppDatabase
@@ -230,105 +229,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun prepareRestoreFromFolder(treeUri: Uri) {
-        if (_uiState.value.isRestoring || _uiState.value.restartRequired) return
-        viewModelScope.launch {
-            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            runCatching { context.contentResolver.takePersistableUriPermission(treeUri, flags) }
-            backupPreferences.folderUri = treeUri.toString()
-            val folder = withContext(Dispatchers.IO) {
-                runCatching { DocumentFile.fromTreeUri(context, treeUri) }.getOrNull()
-            }
-            if (folder == null) {
-                refreshBackupState()
-                _uiState.update {
-                    it.copy(message = "The selected backup folder is not available.", isError = true)
-                }
-                return@launch
-            }
-            val candidate = withContext(Dispatchers.IO) {
-                folder.listFiles()
-                    .filter {
-                        it.isFile &&
-                            it.name?.startsWith(BackupRetention.FILE_PREFIX) == true &&
-                            it.name?.endsWith(BackupRetention.FILE_SUFFIX) == true
-                    }
-                    .maxByOrNull { it.name.orEmpty() }
-            }
-            refreshBackupState()
-            if (candidate == null) {
-                _uiState.update {
-                    it.copy(
-                        message = "No Spendwise backup found in that folder.",
-                        isError = true,
-                    )
-                }
-            } else {
-                _uiState.update {
-                    it.copy(
-                        pendingFolderRestoreName = candidate.name,
-                        pendingFolderRestoreUri = candidate.uri.toString(),
-                    )
-                }
-            }
-        }
-    }
-
-    fun confirmRestoreFromFolder() {
-        val uri = _uiState.value.pendingFolderRestoreUri ?: return
-        _uiState.update {
-            it.copy(pendingFolderRestoreName = null, pendingFolderRestoreUri = null)
-        }
-        restoreBackup(Uri.parse(uri))
-    }
-
-    fun cancelRestoreFromFolder() {
-        _uiState.update {
-            it.copy(pendingFolderRestoreName = null, pendingFolderRestoreUri = null)
-        }
-    }
-
-    fun restoreLatestPrivateBackup() {
-        if (_uiState.value.isRestoring || _uiState.value.restartRequired) return
-        val file = BackupFileNames.latestPrivateBackup(context.filesDir)
-        if (file == null) {
-            _uiState.update {
-                it.copy(message = "No app backup found to restore.", isError = true)
-            }
-            return
-        }
-        viewModelScope.launch {
-            _uiState.update { it.copy(isRestoring = true, message = null, isError = false) }
-            val result = withContext(Dispatchers.IO) { backupManager.restoreBackup(file) }
-            when (result) {
-                BackupResult.Success -> {
-                    userPreferencesRepository.categorySymbolVersion = 0
-                    userPreferencesRepository.categoryRepairVersion = 0
-                    RestoreRestartState.markRestartRequired()
-                    _uiState.update {
-                        it.copy(
-                            isRestoring = false,
-                            message = "Backup restored. Restart is required before using the app.",
-                            isError = false,
-                            restartRequired = true,
-                        )
-                    }
-                }
-                is BackupResult.Error -> {
-                    val restartRequired = RestoreRestartState.isRestartRequired()
-                    _uiState.update {
-                        it.copy(
-                            isRestoring = false,
-                            message = result.message,
-                            isError = !restartRequired,
-                            restartRequired = restartRequired,
-                        )
-                    }
-                }
-            }
-        }
-    }
-
     private fun refreshBackupState() {
         val lastAt = backupPreferences.lastBackupAtMillis
         val lastLabel = if (lastAt > 0L) {
@@ -338,7 +238,6 @@ class SettingsViewModel @Inject constructor(
         } else {
             null
         }
-        val latest = BackupFileNames.latestPrivateBackup(context.filesDir)
         val folderName = backupPreferences.folderUri?.let { raw ->
             runCatching { DocumentFile.fromTreeUri(context, Uri.parse(raw))?.name }.getOrNull()
         }
@@ -355,8 +254,6 @@ class SettingsViewModel @Inject constructor(
                 backupLastRunLabel = lastLabel,
                 backupLastMessage = backupPreferences.lastBackupMessage,
                 backupLastFailed = backupPreferences.lastBackupFailed,
-                hasPrivateBackup = latest != null,
-                latestPrivateBackupLabel = latest?.name,
             )
         }
     }
@@ -364,6 +261,26 @@ class SettingsViewModel @Inject constructor(
     fun clearMessage() {
         if (_uiState.value.restartRequired) return
         _uiState.update { it.copy(message = null, isError = false) }
+    }
+
+    fun resetAllData() {
+        if (_uiState.value.isRestoring || _uiState.value.isBackingUp || _uiState.value.isImporting) return
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { database.clearAllTables() }
+                userPreferencesRepository.resetForFreshStart()
+                restartApp()
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        message = "Could not reset app data: ${t.message ?: "unexpected error"}",
+                        isError = true,
+                    )
+                }
+            }
+        }
     }
 
     fun restartApp() {
@@ -463,7 +380,7 @@ class SettingsViewModel @Inject constructor(
                 val categories = CategoryHierarchy(categoryRepository)
                 val fingerprints = transactionRepository.observeTransactions()
                     .first()
-                    .map { transactionFingerprint(it) }
+                    .map { CsvImportFingerprint.of(it) }
                     .toMutableSet()
 
                 var imported = 0
@@ -497,7 +414,7 @@ class SettingsViewModel @Inject constructor(
                             transferToAccountId = transferToId,
                             note = row.note,
                         )
-                        if (!fingerprints.add(transactionFingerprint(transaction))) {
+                        if (!fingerprints.add(CsvImportFingerprint.of(transaction))) {
                             duplicates++
                             return@forEach
                         }
@@ -532,17 +449,6 @@ class SettingsViewModel @Inject constructor(
             }
         }
     }
-
-    private fun transactionFingerprint(transaction: Transaction): String = listOf(
-        transaction.type.name,
-        transaction.amountMinor.cents.toString(),
-        transaction.date.toString(),
-        transaction.time?.toString().orEmpty(),
-        transaction.accountId.toString(),
-        transaction.categoryId?.toString().orEmpty(),
-        transaction.transferToAccountId?.toString().orEmpty(),
-        transaction.note.orEmpty(),
-    ).joinToString("|")
 
     fun createBackup(uri: Uri) {
         if (_uiState.value.isBackingUp || _uiState.value.restartRequired) return

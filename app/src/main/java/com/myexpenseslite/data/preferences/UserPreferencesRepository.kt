@@ -42,6 +42,15 @@ class UserPreferencesRepository @Inject constructor(
         get() = prefs.getInt(KEY_CATEGORY_SYMBOL_VERSION, 0)
         set(value) = prefs.edit().putInt(KEY_CATEGORY_SYMBOL_VERSION, value).apply()
 
+    /** Clears onboarding and one-time repair flags for a fresh start. Keeps the theme. */
+    fun resetForFreshStart() {
+        prefs.edit()
+            .putBoolean(KEY_ONBOARDING_COMPLETED, false)
+            .putInt(KEY_CATEGORY_REPAIR_VERSION, 0)
+            .putInt(KEY_CATEGORY_SYMBOL_VERSION, 0)
+            .apply()
+    }
+
     fun setOnboardingCompleted(currencyCode: String) {
         prefs.edit()
             .putBoolean(KEY_ONBOARDING_COMPLETED, true)

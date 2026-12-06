@@ -28,21 +28,6 @@ interface TransactionDao {
         ORDER BY date ASC, time ASC, id ASC
         """
     )
-    fun transactionsForCategoriesInRange(
-        categoryIds: List<Long>,
-        start: LocalDate,
-        end: LocalDate,
-    ): Flow<List<TransactionEntity>>
-
-    @Query(
-        """
-        SELECT * FROM transactions
-        WHERE categoryId IN (:categoryIds)
-          AND date >= :start
-          AND date <= :end
-        ORDER BY date ASC, time ASC, id ASC
-        """
-    )
     fun observeTransactionsByCategoryIdsAndDateRange(
         categoryIds: List<Long>,
         start: LocalDate,

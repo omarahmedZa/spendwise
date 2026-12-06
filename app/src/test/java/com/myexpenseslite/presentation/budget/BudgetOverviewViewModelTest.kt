@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -161,6 +162,25 @@ class BudgetOverviewViewModelTest {
     }
 
     @Test
+    fun `deleteBudget removes the budget`() = runTest(dispatcher) {
+        val budget = Budget(
+            id = 7L,
+            categoryId = groceriesId,
+            amountMinor = MoneyMinor(100_00),
+            periodType = BudgetPeriodType.MONTHLY,
+            startDate = LocalDate.of(2026, 11, 1),
+        )
+        val repo = FakeBudgetRepository(listOf(budget))
+        val vm = buildViewModel(budgets = listOf(budget), transactions = emptyList(), budgetRepository = repo)
+        advanceUntilIdle()
+
+        vm.deleteBudget(7L)
+        advanceUntilIdle()
+
+        assertEquals(listOf(7L), repo.deletedIds)
+    }
+
+    @Test
     fun `ended custom range budgets stay visible`() = runTest(dispatcher) {
         val vm = buildViewModel(
             budgets = listOf(
@@ -184,6 +204,7 @@ class BudgetOverviewViewModelTest {
     private fun buildViewModel(
         budgets: List<Budget>,
         transactions: List<Transaction>,
+        budgetRepository: FakeBudgetRepository = FakeBudgetRepository(budgets),
     ): BudgetOverviewViewModel {
         val food = Category(id = foodId, name = "Food")
         val groceries = Category(id = groceriesId, name = "Groceries", parentId = foodId)
@@ -191,7 +212,6 @@ class BudgetOverviewViewModelTest {
             categories = listOf(food, groceries),
             childrenByParent = mapOf(foodId to listOf(groceriesId)),
         )
-        val budgetRepository = FakeBudgetRepository(budgets)
         val transactionRepository = FakeTransactionRepository(transactions)
         val useCase = ObserveBudgetOverviewUseCase(
             budgetRepository = budgetRepository,
@@ -239,12 +259,20 @@ class BudgetOverviewViewModelTest {
         override suspend fun delete(category: Category) = Unit
     }
 
-    private class FakeBudgetRepository(private val budgets: List<Budget>) : BudgetRepository {
-        override fun observeBudgets(): Flow<List<Budget>> = flowOf(budgets)
+    private class FakeBudgetRepository(budgets: List<Budget>) : BudgetRepository {
+        private val state = kotlinx.coroutines.flow.MutableStateFlow(budgets)
+        val deletedIds = mutableListOf<Long>()
+        override fun observeBudgets(): Flow<List<Budget>> = state
         override fun observeBudgetsForCategory(categoryId: Long): Flow<List<Budget>> =
-            flowOf(budgets.filter { it.categoryId == categoryId })
-        override suspend fun upsert(budget: Budget): Long = budget.id
-        override suspend fun delete(budget: Budget) = Unit
+            state.map { list -> list.filter { it.categoryId == categoryId } }
+        override suspend fun upsert(budget: Budget): Long {
+            state.value = state.value.filterNot { it.id == budget.id } + budget
+            return budget.id
+        }
+        override suspend fun delete(budget: Budget) {
+            deletedIds += budget.id
+            state.value = state.value.filterNot { it.id == budget.id }
+        }
     }
 
     private class FakeTransactionRepository(

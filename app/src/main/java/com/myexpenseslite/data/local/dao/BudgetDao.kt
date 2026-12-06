@@ -21,20 +21,6 @@ interface BudgetDao {
     @Query("SELECT * FROM budgets WHERE categoryId IN (:categoryIds) ORDER BY id ASC")
     fun observeBudgetsByCategoryIds(categoryIds: List<Long>): Flow<List<BudgetEntity>>
 
-    @Query(
-        """
-        SELECT * FROM budgets
-        WHERE categoryId IN (:categoryIds)
-          AND startDate <= :date
-          AND (endDate IS NULL OR endDate >= :date)
-        ORDER BY id ASC
-        """
-    )
-    fun observeActiveBudgetsByCategoryIds(
-        categoryIds: List<Long>,
-        date: LocalDate,
-    ): Flow<List<BudgetEntity>>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(budget: BudgetEntity): Long
 

@@ -53,6 +53,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -142,17 +143,17 @@ fun TransactionsSummaryContent(
     var showReconcileDialog by remember { mutableStateOf(false) }
     var showArchiveConfirm by remember { mutableStateOf(false) }
     var reconcileInput by remember { mutableStateOf("") }
-    var sortNewestFirst by remember { mutableStateOf(true) }
-    var showFilterDialog by remember { mutableStateOf(false) }
-    var filterCategoryId by remember { mutableStateOf<Long?>(null) }
-    var filterAmountMin by remember { mutableStateOf("") }
-    var filterAmountMax by remember { mutableStateOf("") }
-    var filterNote by remember { mutableStateOf("") }
-    var filterDateFrom by remember { mutableStateOf<LocalDate?>(null) }
-    var filterDateTo by remember { mutableStateOf<LocalDate?>(null) }
-    var chartPeriod by remember { mutableStateOf(ChartPeriod.MONTH) }
-    var chartCustomFrom by remember { mutableStateOf<LocalDate?>(null) }
-    var chartCustomTo by remember { mutableStateOf<LocalDate?>(null) }
+    var sortNewestFirst by rememberSaveable { mutableStateOf(true) }
+    var showFilterDialog by rememberSaveable { mutableStateOf(false) }
+    var filterCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var filterAmountMin by rememberSaveable { mutableStateOf("") }
+    var filterAmountMax by rememberSaveable { mutableStateOf("") }
+    var filterNote by rememberSaveable { mutableStateOf("") }
+    var filterDateFrom by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var filterDateTo by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var chartPeriod by rememberSaveable { mutableStateOf(ChartPeriod.MONTH) }
+    var chartCustomFrom by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var chartCustomTo by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var pendingDelete by remember { mutableStateOf<Transaction?>(null) }
 
     LaunchedEffect(state.actionMessage) {

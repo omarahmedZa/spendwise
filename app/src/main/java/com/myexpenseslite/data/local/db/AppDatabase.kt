@@ -11,7 +11,6 @@ import com.myexpenseslite.data.local.dao.TemplateDao
 import com.myexpenseslite.data.local.dao.TransactionDao
 import com.myexpenseslite.data.local.entity.AccountEntity
 import com.myexpenseslite.data.local.entity.BudgetEntity
-import com.myexpenseslite.data.local.entity.BudgetPeriodSummaryEntity
 import com.myexpenseslite.data.local.entity.CategoryEntity
 import com.myexpenseslite.data.local.entity.SavingsGoalEntity
 import com.myexpenseslite.data.local.entity.TemplateEntity
@@ -24,10 +23,9 @@ import com.myexpenseslite.data.local.entity.TransactionEntity
         TransactionEntity::class,
         TemplateEntity::class,
         BudgetEntity::class,
-        BudgetPeriodSummaryEntity::class,
         SavingsGoalEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

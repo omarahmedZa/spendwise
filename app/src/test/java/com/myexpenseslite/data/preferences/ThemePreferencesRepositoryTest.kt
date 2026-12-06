@@ -43,6 +43,23 @@ class ThemePreferencesRepositoryTest {
     }
 
     @Test
+    fun `savePending persists without changing the running theme`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences("spendwise_theme", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+        val repository = ThemePreferencesRepository(context)
+        val running = repository.settings.value
+        val pending = running.copy(palette = ThemePalette.OCEAN, chosen = true)
+
+        repository.savePending(pending)
+
+        assertEquals(running.palette, repository.settings.value.palette)
+        assertEquals(ThemePalette.OCEAN, repository.savedSettings().palette)
+    }
+
+    @Test
     fun `theme setup is not chosen by default`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.getSharedPreferences("spendwise_theme", Context.MODE_PRIVATE)
