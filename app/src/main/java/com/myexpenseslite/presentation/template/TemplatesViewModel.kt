@@ -254,7 +254,14 @@ class TemplatesViewModel(
 
     fun deleteTemplate(template: Template) {
         viewModelScope.launch {
-            templateRepository.delete(template)
+            try {
+                templateRepository.delete(template)
+                _uiState.update { it.copy(actionError = null) }
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                _uiState.update { it.copy(actionError = "Could not delete template: ${t.message ?: "unexpected error"}") }
+            }
         }
     }
 
@@ -267,6 +274,24 @@ class TemplatesViewModel(
                 )
             }
             return
+        }
+        val category = template.categoryId?.let { id -> _uiState.value.categories.firstOrNull { it.id == id } }
+        if (template.type != TransactionType.TRANSFER && category?.isArchived == true) {
+            _uiState.update {
+                it.copy(actionError = "This template uses an archived category. Edit the template first.")
+            }
+            return
+        }
+        if (template.type == TransactionType.TRANSFER) {
+            val destination = template.transferToAccountId?.let { id ->
+                _uiState.value.accounts.firstOrNull { it.id == id }
+            }
+            if (destination == null || destination.isArchived) {
+                _uiState.update {
+                    it.copy(actionError = "This template uses an archived destination account. Edit the template first.")
+                }
+                return
+            }
         }
         if (template.defaultAction == TemplateDefaultAction.EDIT) {
             _uiState.update {

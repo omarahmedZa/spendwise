@@ -1,10 +1,12 @@
 package com.myexpenseslite.data.backup
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.myexpenseslite.data.local.db.AppDatabase
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipEntry
@@ -57,7 +59,7 @@ class BackupManagerTest {
 
     @Test
     fun `restoreBackup rejects unsupported schema version`() {
-        val manager = BackupManager(context, db, DB_NAME)
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
         val backupUri = writeBackupZip(
             schemaVersion = 999,
             dbBytes = "db".toByteArray(),
@@ -76,7 +78,7 @@ class BackupManagerTest {
 
     @Test
     fun `createBackup writes metadata and database entries`() {
-        val manager = BackupManager(context, db, DB_NAME)
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
         val file = File(context.cacheDir, "created-backup-${System.nanoTime()}.zip")
 
         val result = manager.createBackup(file)
@@ -90,11 +92,12 @@ class BackupManagerTest {
     }
 
     @Test
-    fun `restoreBackup accepts an older schema version`() {
-        val manager = BackupManager(context, db, DB_NAME)
+    fun `restoreBackup accepts a valid older schema version`() {
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
+        val supported = db.openHelper.readableDatabase.version
         val backupUri = writeBackupZip(
-            schemaVersion = db.openHelper.readableDatabase.version - 1,
-            dbBytes = "older-db".toByteArray(),
+            schemaVersion = supported - 1,
+            dbBytes = validDatabaseBytes(supported - 1),
             walBytes = null,
             shmBytes = null,
         )
@@ -106,8 +109,49 @@ class BackupManagerTest {
     }
 
     @Test
+    fun `restoreBackup adopts the currency stored in the backup`() {
+        val preferences = UserPreferencesRepository(context)
+        preferences.setCurrencyCode("USD")
+        val manager = BackupManager(context, db, preferences, DB_NAME)
+        val supported = db.openHelper.readableDatabase.version
+        val backupUri = writeBackupZip(
+            schemaVersion = supported,
+            dbBytes = validDatabaseBytes(supported),
+            walBytes = null,
+            shmBytes = null,
+            currencyCode = "EUR",
+        )
+
+        val result = manager.restoreBackup(backupUri)
+
+        assertTrue(result is BackupResult.Success)
+        assertEquals("EUR", preferences.getCurrencyCode())
+    }
+
+    @Test
+    fun `restoreBackup rejects non-sqlite bytes before touching current data`() {
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
+        val originalBytes = dbFile.readBytes()
+        val backupUri = writeBackupZip(
+            schemaVersion = db.openHelper.readableDatabase.version,
+            dbBytes = "not-a-database".toByteArray(),
+            walBytes = null,
+            shmBytes = null,
+        )
+
+        val result = manager.restoreBackup(backupUri)
+
+        assertTrue(result is BackupResult.Error)
+        val message = (result as BackupResult.Error).message
+        assertTrue(message.contains("Backup database is invalid"))
+        assertTrue(db.isOpen)
+        assertEquals(false, RestoreRestartState.isRestartRequired())
+        assertEquals(originalBytes.toList(), dbFile.readBytes().toList())
+    }
+
+    @Test
     fun `restoreBackup rolls back db when mid-restore write fails`() {
-        val manager = BackupManager(context, db, DB_NAME)
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
 
         db.close()
         val originalDbBytes = dbFile.readBytes()
@@ -126,7 +170,7 @@ class BackupManagerTest {
         walRestoreNew.deleteRecursively()
         assertTrue(walRestoreNew.mkdirs())
 
-        val restoredDbBytes = "restored-db-content".toByteArray()
+        val restoredDbBytes = validDatabaseBytes(db.openHelper.readableDatabase.version)
         val backupUri = writeBackupZip(
             schemaVersion = db.openHelper.readableDatabase.version,
             dbBytes = restoredDbBytes,
@@ -150,16 +194,37 @@ class BackupManagerTest {
         assertEquals(originalWalBytes.toList(), walFile.readBytes().toList())
     }
 
+    private fun validDatabaseBytes(version: Int): ByteArray {
+        val file = File(context.cacheDir, "valid-${System.nanoTime()}.db")
+        val sqlite = SQLiteDatabase.openOrCreateDatabase(file, null)
+        try {
+            sqlite.execSQL("CREATE TABLE accounts (id INTEGER PRIMARY KEY)")
+            sqlite.execSQL("CREATE TABLE categories (id INTEGER PRIMARY KEY)")
+            sqlite.execSQL("CREATE TABLE transactions (id INTEGER PRIMARY KEY)")
+            sqlite.version = version
+        } finally {
+            sqlite.close()
+        }
+        val bytes = file.readBytes()
+        file.delete()
+        return bytes
+    }
+
     private fun writeBackupZip(
         schemaVersion: Int,
         dbBytes: ByteArray,
         walBytes: ByteArray?,
         shmBytes: ByteArray?,
+        currencyCode: String? = null,
     ): Uri {
         val file = File.createTempFile("backup-test", ".zip", context.cacheDir)
         ZipOutputStream(FileOutputStream(file)).use { zip ->
             zip.putNextEntry(ZipEntry(BackupManager.METADATA_ENTRY))
-            zip.write("""{"schemaVersion":$schemaVersion,"exportedAt":"2026-11-30T00:00:00Z"}""".toByteArray())
+            val currency = currencyCode?.let { ""","currencyCode":"$it"""" }.orEmpty()
+            zip.write(
+                """{"schemaVersion":$schemaVersion,"exportedAt":"2026-11-30T00:00:00Z"$currency}"""
+                    .toByteArray(),
+            )
             zip.closeEntry()
 
             zip.putNextEntry(ZipEntry(BackupManager.DB_ENTRY))

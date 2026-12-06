@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.myexpenseslite.data.backup.BackupFileNames
 import com.myexpenseslite.data.backup.BackupFrequency
 import com.myexpenseslite.data.backup.BackupIntervalUnit
@@ -20,6 +21,7 @@ import com.myexpenseslite.data.export.CsvExportRow
 import com.myexpenseslite.data.export.CsvExporter
 import com.myexpenseslite.data.export.CsvImporter
 import com.myexpenseslite.data.imports.CategoryHierarchy
+import com.myexpenseslite.data.local.db.AppDatabase
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
 import com.myexpenseslite.domain.model.Category
@@ -29,8 +31,10 @@ import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
+import com.myexpenseslite.domain.repository.SavingsGoalRepository
 import com.myexpenseslite.domain.repository.TemplateRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
+import com.myexpenseslite.ui.components.categoryLabels
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
@@ -53,8 +57,10 @@ class SettingsViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
+    private val savingsGoalRepository: SavingsGoalRepository,
     private val budgetRepository: BudgetRepository,
     private val templateRepository: TemplateRepository,
+    private val database: AppDatabase,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val backupManager: BackupManager,
     private val backupPreferences: BackupPreferences,
@@ -70,6 +76,10 @@ class SettingsViewModel @Inject constructor(
         SettingsUiState(
             restartRequired = RestoreRestartState.isRestartRequired(),
             currencyCode = userPreferencesRepository.getCurrencyCode(),
+            // Stay locked until the first data emission; avoids a brief window where the
+            // currency picker is tappable even though data exists.
+            currencyChangeLocked = true,
+            currencyChangeLockReason = "Checking existing data...",
         )
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
@@ -88,8 +98,10 @@ class SettingsViewModel @Inject constructor(
                 transactionRepository.observeTransactions(),
                 budgetRepository.observeBudgets(),
                 templateRepository.observeTemplates(),
-            ) { accounts, transactions, budgets, templates ->
-                accounts.isNotEmpty() || transactions.isNotEmpty() || budgets.isNotEmpty() || templates.isNotEmpty()
+                savingsGoalRepository.observeGoals(),
+            ) { accounts, transactions, budgets, templates, goals ->
+                accounts.isNotEmpty() || transactions.isNotEmpty() || budgets.isNotEmpty() ||
+                    templates.isNotEmpty() || goals.isNotEmpty()
             }.collect { hasData ->
                 _uiState.update {
                     it.copy(
@@ -97,8 +109,9 @@ class SettingsViewModel @Inject constructor(
                         currencyChangeLocked = hasData,
                         currencyChangeLockReason = if (hasData) {
                             // Keep this list in sync with the hasData sources above.
-                            "Currency cannot be changed after accounts, transactions, budgets, or templates exist. " +
-                                "Create a backup and start fresh to use a different currency."
+                            "Currency cannot be changed after accounts, transactions, budgets, templates, or " +
+                                "savings goals exist. Keep this currency for the existing data or restore a " +
+                                "backup that was made in the currency you need."
                         } else {
                             null
                         },
@@ -369,18 +382,22 @@ class SettingsViewModel @Inject constructor(
             try {
                 val transactions = transactionRepository.observeTransactions().first()
                 val accounts = accountRepository.observeAccounts().first().associateBy { it.id }
-                val categories = categoryRepository.observeCategories().first().associateBy { it.id }
+                val allCategories = categoryRepository.observeCategories().first()
+                val categories = allCategories.associateBy { it.id }
+                val labels = categoryLabels(allCategories)
                 val rows = transactions.map { tx ->
                     CsvExportRow(
                         date = tx.date,
                         time = tx.time,
                         type = tx.type.name,
                         amountMinor = tx.amountMinor.cents,
-                        category = tx.categoryId?.let { categories[it]?.name }.orEmpty(),
+                        category = tx.categoryId?.let { labels[it] ?: categories[it]?.name }.orEmpty(),
                         account = accounts[tx.accountId]?.name.orEmpty(),
+                        note = tx.note,
+                        transferToAccount = tx.transferToAccountId?.let { accounts[it]?.name },
                     )
                 }
-                val csv = csvExporter.export(rows)
+                val csv = csvExporter.export(rows, userPreferencesRepository.getCurrencyCode())
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { output ->
                         output.write(csv.toByteArray(Charsets.UTF_8))
@@ -425,42 +442,76 @@ class SettingsViewModel @Inject constructor(
                     return@launch
                 }
 
+                val currentCurrency = userPreferencesRepository.getCurrencyCode()
+                val csvCurrency = parsed.currencyCode
+                if (csvCurrency != null && csvCurrency != currentCurrency) {
+                    _uiState.update {
+                        it.copy(
+                            isImporting = false,
+                            message = "This CSV uses $csvCurrency but the app currency is " +
+                                "$currentCurrency. Change the currency before importing.",
+                            isError = true,
+                        )
+                    }
+                    return@launch
+                }
+
                 val accountsByName = accountRepository.observeAccounts()
                     .first()
                     .associateBy { it.name.trim().lowercase() }
                     .toMutableMap()
                 val categories = CategoryHierarchy(categoryRepository)
+                val fingerprints = transactionRepository.observeTransactions()
+                    .first()
+                    .map { transactionFingerprint(it) }
+                    .toMutableSet()
 
                 var imported = 0
-                parsed.rows.forEach { row ->
-                    val accountKey = row.accountName.trim().lowercase()
-                    val account = accountsByName[accountKey] ?: run {
-                        val name = row.accountName.trim()
-                        val id = accountRepository.upsert(Account(name = name))
-                        Account(id = id, name = name).also { accountsByName[accountKey] = it }
-                    }
-                    val categoryId = row.categoryName
-                        ?.trim()
-                        ?.takeIf { it.isNotEmpty() }
-                        ?.let { categories.ensure(it) }
-                    transactionRepository.upsert(
-                        Transaction(
+                var duplicates = 0
+                database.withTransaction {
+                    parsed.rows.forEach { row ->
+                        val accountKey = row.accountName.trim().lowercase()
+                        val account = accountsByName[accountKey] ?: run {
+                            val name = row.accountName.trim()
+                            val id = accountRepository.upsert(Account(name = name))
+                            Account(id = id, name = name).also { accountsByName[accountKey] = it }
+                        }
+                        val transferToId = row.transferToAccountName?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
+                            val key = name.lowercase()
+                            accountsByName[key] ?: run {
+                                val id = accountRepository.upsert(Account(name = name))
+                                Account(id = id, name = name).also { accountsByName[key] = it }
+                            }
+                        }?.id
+                        val categoryId = row.categoryName
+                            ?.trim()
+                            ?.takeIf { it.isNotEmpty() }
+                            ?.let { categories.ensure(it) }
+                        val transaction = Transaction(
                             type = row.type,
                             amountMinor = MoneyMinor(row.amountMinor),
                             date = row.date,
                             time = row.time,
                             accountId = account.id,
                             categoryId = categoryId,
-                        ),
-                    )
-                    imported++
+                            transferToAccountId = transferToId,
+                            note = row.note,
+                        )
+                        if (!fingerprints.add(transactionFingerprint(transaction))) {
+                            duplicates++
+                            return@forEach
+                        }
+                        transactionRepository.upsert(transaction)
+                        imported++
+                    }
                 }
 
                 val skipped = parsed.errors.size
                 val errorDetail = parsed.errors.take(3).joinToString(" ")
                 val message = buildString {
                     append("Imported $imported transactions.")
-                    if (skipped > 0) append(" Skipped $skipped rows. $errorDetail")
+                    if (duplicates > 0) append(" Skipped $duplicates duplicate rows.")
+                    if (skipped > 0) append(" Skipped $skipped invalid rows. $errorDetail")
                 }
                 _uiState.update {
                     it.copy(
@@ -481,6 +532,17 @@ class SettingsViewModel @Inject constructor(
             }
         }
     }
+
+    private fun transactionFingerprint(transaction: Transaction): String = listOf(
+        transaction.type.name,
+        transaction.amountMinor.cents.toString(),
+        transaction.date.toString(),
+        transaction.time?.toString().orEmpty(),
+        transaction.accountId.toString(),
+        transaction.categoryId?.toString().orEmpty(),
+        transaction.transferToAccountId?.toString().orEmpty(),
+        transaction.note.orEmpty(),
+    ).joinToString("|")
 
     fun createBackup(uri: Uri) {
         if (_uiState.value.isBackingUp || _uiState.value.restartRequired) return

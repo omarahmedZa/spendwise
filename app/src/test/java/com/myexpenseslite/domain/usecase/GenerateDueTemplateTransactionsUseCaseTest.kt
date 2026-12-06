@@ -1,6 +1,7 @@
 package com.myexpenseslite.domain.usecase
 
 import com.myexpenseslite.domain.model.Account
+import com.myexpenseslite.domain.model.Category
 import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.RecurrenceFrequency
 import com.myexpenseslite.domain.model.Template
@@ -9,6 +10,7 @@ import com.myexpenseslite.domain.model.TemplateRepeatPlan
 import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.domain.repository.AccountRepository
+import com.myexpenseslite.domain.repository.CategoryRepository
 import com.myexpenseslite.domain.repository.TemplateRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import java.time.LocalDate
@@ -55,7 +57,7 @@ class GenerateDueTemplateTransactionsUseCaseTest {
         val template = periodicTemplate()
         val templateRepo = FakeTemplateRepository(listOf(template))
         val txRepo = FakeTransactionRepository(templateRepo)
-        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo, FakeAccountRepository())
+        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo, FakeAccountRepository(), FakeCategoryRepository())
 
         val results = awaitAll(
             async { useCase.execute(LocalDate.of(2026, 11, 30)) },
@@ -72,7 +74,7 @@ class GenerateDueTemplateTransactionsUseCaseTest {
         val template = periodicTemplate()
         val templateRepo = FakeTemplateRepository(listOf(template))
         val txRepo = FakeTransactionRepository(templateRepo)
-        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo, FakeAccountRepository())
+        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo, FakeAccountRepository(), FakeCategoryRepository())
 
         val first = useCase.execute(LocalDate.of(2026, 11, 30))
         val second = useCase.execute(LocalDate.of(2026, 11, 30))
@@ -99,7 +101,7 @@ class GenerateDueTemplateTransactionsUseCaseTest {
                 templateScheduledDate = LocalDate.of(2026, 11, 1),
             )
         )
-        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo, FakeAccountRepository())
+        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo, FakeAccountRepository(), FakeCategoryRepository())
 
         val generated = useCase.execute(LocalDate.of(2026, 11, 30))
 
@@ -113,7 +115,7 @@ class GenerateDueTemplateTransactionsUseCaseTest {
         val template = periodicTemplate().copy(repeatPlan = TemplateRepeatPlan.NONE)
         val templateRepo = FakeTemplateRepository(listOf(template))
         val txRepo = FakeTransactionRepository(templateRepo)
-        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo, FakeAccountRepository())
+        val useCase = GenerateDueTemplateTransactionsUseCase(templateRepo, txRepo, FakeAccountRepository(), FakeCategoryRepository())
 
         val generated = useCase.execute(LocalDate.of(2026, 11, 30))
 
@@ -145,10 +147,20 @@ class GenerateDueTemplateTransactionsUseCaseTest {
             templateRepo,
             txRepo,
             FakeAccountRepository(listOf(Account(id = 1L, name = "Cash", isArchived = true))),
+            FakeCategoryRepository(),
         )
 
         assertEquals(0, useCase.execute(LocalDate.of(2026, 11, 30)))
         assertEquals(0, txRepo.saved.size)
+    }
+
+    private class FakeCategoryRepository : CategoryRepository {
+        override fun observeCategories(): Flow<List<Category>> = flowOf(emptyList())
+        override fun observeCategory(id: Long): Flow<Category?> = flowOf(null)
+        override fun observeAncestorChain(id: Long): Flow<List<Category>> = flowOf(emptyList())
+        override fun observeSubtreeCategoryIds(id: Long): Flow<Set<Long>> = flowOf(emptySet())
+        override suspend fun upsert(category: Category): Long = category.id
+        override suspend fun delete(category: Category) = Unit
     }
 
     private class FakeTemplateRepository(initial: List<Template>) : TemplateRepository {

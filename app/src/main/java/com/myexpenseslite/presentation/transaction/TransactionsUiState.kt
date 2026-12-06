@@ -15,6 +15,8 @@ data class TransactionsUiState(
     val accounts: List<Account> = emptyList(),
     val categories: List<Category> = emptyList(),
     val editingTransactionId: Long? = null,
+    val editingOriginalAmount: MoneyMinor? = null,
+    val editingOriginalCategoryId: Long? = null,
     val editingTemplateId: Long? = null,
     val editingTemplateScheduledDate: LocalDate? = null,
     val type: TransactionType = TransactionType.EXPENSE,

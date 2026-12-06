@@ -24,6 +24,7 @@ class ThemeViewModel @Inject constructor(
     fun setHighContrast(enabled: Boolean) = themePreferencesRepository.setHighContrast(enabled)
     fun setGlassClear(clear: Boolean) = themePreferencesRepository.setGlassClear(clear)
     fun persistedSettings(): ThemeSettings = themePreferencesRepository.savedSettings()
+    fun runningSettings(): ThemeSettings = themePreferencesRepository.settings.value
     fun savePending(settings: ThemeSettings) = themePreferencesRepository.savePending(settings)
     fun applyNow(settings: ThemeSettings) = themePreferencesRepository.applyNow(settings)
     fun markChosen() = themePreferencesRepository.markChosen()

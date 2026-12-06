@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import com.myexpenseslite.ui.LocalRestartApp
 import com.myexpenseslite.ui.components.GlassCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -58,6 +60,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val restartApp = LocalRestartApp.current
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv"),
@@ -73,7 +76,12 @@ fun SettingsScreen(
 
     SettingsContent(
         state = state,
-        onCurrencySelect = viewModel::onCurrencySelect,
+        onCurrencySelect = { code ->
+            viewModel.onCurrencySelect(code)
+            // Every tab ViewModel snapshots the currency at construction. Restart so amount
+            // parsing, fraction digits, and formatting all use the new currency.
+            restartApp()
+        },
         onCurrencySearchQueryChange = viewModel::onCurrencySearchQueryChange,
         onExportCsv = { exportLauncher.launch("spendwise-export.csv") },
         onImportCsv = {
@@ -268,7 +276,7 @@ fun SettingsContent(
                 }
             }
         }
-        Spacer(Modifier.height(120.dp))
+        Spacer(Modifier.height(120.dp).navigationBarsPadding())
     }
 }
 
@@ -350,30 +358,6 @@ private fun AutomaticBackupSection(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Backup folder", style = MaterialTheme.typography.labelMedium)
-                    Text(
-                        state.backupFolderName ?: "No folder selected (app storage only)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        OutlinedButton(onClick = onChooseFolder) {
-                            Text(if (state.backupFolderName == null) "Choose folder" else "Change folder")
-                        }
-                        if (state.backupFolderName != null) {
-                            TextButton(onClick = onClearFolder) { Text("Clear") }
-                        }
-                    }
-                    if (state.backupFolderName == null) {
-                        Text(
-                            "Choose a folder so backups survive uninstalling the app.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-
                 DropdownSetting(
                     label = "Keep last",
                     selected = state.backupRetention,
@@ -406,18 +390,42 @@ private fun AutomaticBackupSection(
                     )
                 }
 
-                Button(
-                    onClick = onBackupNow,
-                    enabled = !state.isBackingUp && !state.restartRequired,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (state.isBackingUp) "Backing up..." else "Back up now") }
-
                 Text(
                     "Android may delay a scheduled backup while the phone is asleep or the app is force-stopped.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Backup folder", style = MaterialTheme.typography.labelMedium)
+                Text(
+                    state.backupFolderName ?: "No folder selected (app storage only)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    OutlinedButton(onClick = onChooseFolder) {
+                        Text(if (state.backupFolderName == null) "Choose folder" else "Change folder")
+                    }
+                    if (state.backupFolderName != null) {
+                        TextButton(onClick = onClearFolder) { Text("Clear") }
+                    }
+                }
+                if (state.backupFolderName == null) {
+                    Text(
+                        "Choose a folder so backups survive uninstalling the app.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+
+            Button(
+                onClick = onBackupNow,
+                enabled = !state.isBackingUp && !state.restartRequired,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (state.isBackingUp) "Backing up..." else "Back up now") }
 
             OutlinedButton(
                 onClick = onRestoreBackup,

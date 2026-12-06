@@ -11,18 +11,32 @@ data class CsvImportRow(
     val amountMinor: Long,
     val categoryName: String?,
     val accountName: String,
+    val note: String? = null,
+    val transferToAccountName: String? = null,
 )
 
 data class CsvImportResult(
     val rows: List<CsvImportRow>,
     val errors: List<String>,
+    val currencyCode: String? = null,
 )
 
 class CsvImporter {
 
     fun parse(text: String): CsvImportResult {
-        val records = parseCsv(text.removePrefix("\uFEFF"))
-        if (records.isEmpty()) return CsvImportResult(emptyList(), listOf("The file is empty."))
+        val normalized = text.removePrefix("\uFEFF")
+        val currencyCode = Regex("^\\s*#\\s*spendwise_currency=([A-Za-z]{3})\\s*$", RegexOption.MULTILINE)
+            .find(normalized)
+            ?.groupValues
+            ?.get(1)
+            ?.uppercase()
+        val body = normalized.lineSequence()
+            .filterNot { it.trimStart().startsWith(CsvExporter.CURRENCY_PREFIX.trim()) }
+            .joinToString("\n")
+        val records = parseCsv(body)
+        if (records.isEmpty()) {
+            return CsvImportResult(emptyList(), listOf("The file is empty."), currencyCode)
+        }
 
         val header = records.first().map { it.trim().lowercase() }
         val dateIndex = header.indexOf("date")
@@ -31,14 +45,17 @@ class CsvImporter {
         val categoryIndex = header.indexOf("category")
         val accountIndex = header.indexOf("account")
         val timeIndex = header.indexOf("time")
+        val noteIndex = header.indexOf("note")
+        val transferIndex = header.indexOf("transfer_to")
 
         if (dateIndex < 0 || typeIndex < 0 || amountIndex < 0 || categoryIndex < 0 || accountIndex < 0) {
             return CsvImportResult(
                 emptyList(),
                 listOf(
                     "The CSV needs date,type,amount_minor,category,account columns " +
-                        "(and an optional time column).",
+                        "(with optional time, note, and transfer_to columns).",
                 ),
+                currencyCode,
             )
         }
 
@@ -59,19 +76,28 @@ class CsvImporter {
                 errors += "Line $line: invalid transaction type."
                 return@forEachIndexed
             }
-            if (type == TransactionType.TRANSFER) {
-                errors += "Line $line: transfers need a destination account and cannot be imported."
-                return@forEachIndexed
-            }
-            val amount = value(amountIndex).toLongOrNull()?.takeIf { it > 0L }
+            val rawAmount = value(amountIndex).toLongOrNull()
+            val amount = rawAmount?.takeIf { it != 0L && (it > 0L || type == TransactionType.EXPENSE) }
             if (amount == null) {
-                errors += "Line $line: amount_minor must be a positive integer."
+                errors += "Line $line: amount_minor must be non-zero and positive, " +
+                    "except negative expense refunds."
                 return@forEachIndexed
             }
             val account = value(accountIndex)
             if (account.isBlank()) {
                 errors += "Line $line: account is required."
                 return@forEachIndexed
+            }
+            val transferTo = if (transferIndex >= 0) value(transferIndex).takeIf { it.isNotEmpty() } else null
+            if (type == TransactionType.TRANSFER) {
+                if (transferTo == null) {
+                    errors += "Line $line: transfer_to is required for transfers."
+                    return@forEachIndexed
+                }
+                if (transferTo.equals(account, ignoreCase = true)) {
+                    errors += "Line $line: transfer_to must differ from account."
+                    return@forEachIndexed
+                }
             }
             val time = if (timeIndex >= 0) {
                 value(timeIndex).takeIf { it.isNotEmpty() }?.let { raw ->
@@ -83,7 +109,11 @@ class CsvImporter {
             } else {
                 null
             }
-            val category = value(categoryIndex).takeIf { it.isNotEmpty() }
+            val category = if (type == TransactionType.TRANSFER) {
+                null
+            } else {
+                value(categoryIndex).takeIf { it.isNotEmpty() }
+            }
             rows += CsvImportRow(
                 date = date,
                 time = time,
@@ -91,9 +121,11 @@ class CsvImporter {
                 amountMinor = amount,
                 categoryName = category,
                 accountName = account,
+                note = if (noteIndex >= 0) value(noteIndex).takeIf { it.isNotEmpty() } else null,
+                transferToAccountName = transferTo,
             )
         }
-        return CsvImportResult(rows, errors)
+        return CsvImportResult(rows, errors, currencyCode)
     }
 
     private fun parseCsv(text: String): List<List<String>> {

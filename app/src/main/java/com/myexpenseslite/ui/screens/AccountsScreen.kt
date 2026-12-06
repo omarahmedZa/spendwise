@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -176,7 +177,7 @@ fun AccountsContent(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             }
         }
-        Spacer(Modifier.height(120.dp))
+        Spacer(Modifier.height(120.dp).navigationBarsPadding())
     }
 
     pendingDelete?.let { account ->
@@ -436,7 +437,7 @@ private fun AccountEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onSave, enabled = state.canSave && !state.isSaving) {
+            TextButton(onClick = onSave, enabled = !state.isSaving) {
                 Text(if (state.isSaving) "Saving..." else if (isEditing) "Save" else "Add")
             }
         },

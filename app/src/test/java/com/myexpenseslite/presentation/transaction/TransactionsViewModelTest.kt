@@ -121,7 +121,7 @@ class TransactionsViewModelTest {
     }
 
     @Test
-    fun `all-time totals by scope include transfers out and grand total aggregates all accounts`() = runTest(dispatcher) {
+    fun `all-time transfer totals are net for a scope and zero for grand total`() = runTest(dispatcher) {
         val a1 = Account(id = 1L, name = "Cash", initialBalanceMinor = MoneyMinor(100_00))
         val a2 = Account(id = 2L, name = "Bank", initialBalanceMinor = MoneyMinor(200_00))
         val txs = listOf(
@@ -143,7 +143,7 @@ class TransactionsViewModelTest {
         var state = vm.uiState.value
         assertEquals(MoneyMinor(1000_00), state.allTimeIncome)
         assertEquals(MoneyMinor(50_00), state.allTimeExpense)
-        assertEquals(MoneyMinor(25_00), state.allTimeTransferred)
+        assertEquals(MoneyMinor(-25_00), state.allTimeTransferred)
 
         vm.selectGrandTotal()
         advanceUntilIdle()
@@ -151,7 +151,43 @@ class TransactionsViewModelTest {
         assertTrue(state.isGrandTotalSelected)
         assertEquals(MoneyMinor(1000_00), state.allTimeIncome)
         assertEquals(MoneyMinor(120_00), state.allTimeExpense)
-        assertEquals(MoneyMinor(25_00), state.allTimeTransferred)
+        assertEquals(MoneyMinor.ZERO, state.allTimeTransferred)
+    }
+
+    @Test
+    fun `editing an expense applies only the difference to the budget impact`() = runTest(dispatcher) {
+        val account = Account(id = 1L, name = "Cash")
+        val food = Category(id = 1L, name = "Food")
+        val existing = Transaction(
+            id = 1L,
+            type = TransactionType.EXPENSE,
+            amountMinor = MoneyMinor(90_00),
+            date = LocalDate.of(2026, 12, 5),
+            accountId = 1L,
+            categoryId = 1L,
+        )
+        val budget = Budget(
+            id = 1L,
+            categoryId = 1L,
+            amountMinor = MoneyMinor(100_00),
+            periodType = BudgetPeriodType.MONTHLY,
+            startDate = LocalDate.of(2026, 12, 1),
+        )
+        val vm = buildViewModel(
+            accounts = listOf(account),
+            transactions = listOf(existing),
+            categories = listOf(food),
+            budgets = listOf(budget),
+            today = LocalDate.of(2026, 12, 15),
+        )
+        advanceUntilIdle()
+
+        vm.startEdit(existing)
+        advanceUntilIdle()
+
+        val impact = vm.uiState.value.primaryImpact
+        assertEquals(MoneyMinor(10_00), impact?.remainingAfter)
+        assertFalse(impact?.isOverBudget == true)
     }
 
     @Test

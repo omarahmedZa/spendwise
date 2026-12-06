@@ -5,7 +5,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 object BackupFileNames {
-    private val Stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")
+    private val Stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
 
     fun fileName(now: ZonedDateTime): String =
         "${BackupRetention.FILE_PREFIX}${now.format(Stamp)}${BackupRetention.FILE_SUFFIX}"

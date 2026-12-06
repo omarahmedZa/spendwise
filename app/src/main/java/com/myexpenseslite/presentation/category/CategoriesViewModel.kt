@@ -1,5 +1,7 @@
 package com.myexpenseslite.presentation.category
 
+import android.util.Log
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.myexpenseslite.domain.model.Category
@@ -131,34 +133,78 @@ class CategoriesViewModel @Inject constructor(
                         isSaving = false,
                     ).validated()
                 }
-            } catch (_: Throwable) {
-                _uiState.update { it.copy(isSaving = false) }
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        nameError = "Could not save category: ${t.message ?: "unexpected error"}",
+                    )
+                }
             }
         }
     }
 
     fun onArchive(category: Category) {
-        viewModelScope.launch { categoryRepository.upsert(category.copy(isArchived = true)) }
+        viewModelScope.launch { archive(category, true) }
     }
 
     fun onUnarchive(category: Category) {
-        viewModelScope.launch { categoryRepository.upsert(category.copy(isArchived = false)) }
+        viewModelScope.launch { archive(category, false) }
+    }
+
+    private suspend fun archive(category: Category, archived: Boolean) {
+        try {
+            categoryRepository.upsert(category.copy(isArchived = archived))
+        } catch (t: kotlinx.coroutines.CancellationException) {
+            throw t
+        } catch (t: Throwable) {
+            Log.e("Spendwise", "Could not change category archive state", t)
+        }
     }
 
     fun onDelete(category: Category) {
         if (category.id in _uiState.value.blockedCategoryIds) return
-        viewModelScope.launch { categoryRepository.delete(category) }
+        viewModelScope.launch {
+            try {
+                categoryRepository.delete(category)
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                Log.e("Spendwise", "Could not delete category", t)
+            }
+        }
     }
 
     private fun CategoriesUiState.validated(): CategoriesUiState {
         val nameMissing = nameInput.trim().isEmpty()
-        val parentIsSelf = parentId != null && parentId == editingCategoryId
-        return copy(canSave = !nameMissing && !parentIsSelf)
+        return copy(canSave = !nameMissing && !parentCreatesCycle())
+    }
+
+    private fun CategoriesUiState.parentCreatesCycle(): Boolean {
+        val proposed = parentId ?: return false
+        val edited = editingCategoryId ?: return false
+        if (proposed == edited) return true
+        val byId = categories.associateBy { it.id }
+        val visited = mutableSetOf<Long>()
+        var cursor: Long? = proposed
+        while (cursor != null) {
+            if (cursor == edited) return true
+            if (!visited.add(cursor)) return true
+            cursor = byId[cursor]?.parentId
+        }
+        return false
     }
 
     private fun CategoriesUiState.withValidationErrors(): CategoriesUiState {
         val nameError = if (nameInput.trim().isEmpty()) "Name is required" else null
-        val parentError = if (parentId != null && parentId == editingCategoryId) "Category cannot be its own parent" else null
+        val parentError = when {
+            parentId == null -> null
+            parentId == editingCategoryId -> "Category cannot be its own parent"
+            parentCreatesCycle() -> "Category cannot be moved under its own subcategory"
+            else -> null
+        }
         return copy(
             nameError = nameError ?: parentError,
             canSave = nameError == null && parentError == null,

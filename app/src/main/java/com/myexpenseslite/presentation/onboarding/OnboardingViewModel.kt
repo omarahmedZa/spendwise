@@ -94,7 +94,15 @@ class OnboardingViewModel @Inject constructor(
             CurrencyCatalog.get(state.currencyCode),
         )
         if (balance == null) {
-            _uiState.update { it.copy(balanceError = "Invalid amount") }
+            _uiState.update { it.copy(balanceError = "Invalid amount", error = null) }
+            return
+        }
+        if (state.accountName.trim().isEmpty()) {
+            _uiState.update { it.copy(balanceError = null, error = "Account name is required.") }
+            return
+        }
+        if (state.starterCategories.none { it.trim().isNotEmpty() }) {
+            _uiState.update { it.copy(balanceError = null, error = "Add at least one category.") }
             return
         }
         if (!state.canComplete) return

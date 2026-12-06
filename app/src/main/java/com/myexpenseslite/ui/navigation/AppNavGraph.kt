@@ -145,7 +145,7 @@ object Routes {
         val amountPart = amount ?: ""
         val categoryPart = categoryId?.toString() ?: ""
         val transferPart = transferToAccountId?.toString() ?: ""
-        val notePart = java.net.URLEncoder.encode(note ?: "", "UTF-8")
+        val notePart = android.net.Uri.encode(note ?: "")
         val txIdPart = transactionId?.toString() ?: ""
         return "transaction_form?type=$typePart&accountId=$accountPart&amount=$amountPart&categoryId=$categoryPart&transferToAccountId=$transferPart&note=$notePart&transactionId=$txIdPart"
     }
@@ -281,7 +281,7 @@ fun AppNavGraph(
             val amountArg = backStackEntry.arguments?.getString("amount").orEmpty()
             val categoryIdArg = backStackEntry.arguments?.getString("categoryId").orEmpty().toLongOrNull()
             val transferToAccountIdArg = backStackEntry.arguments?.getString("transferToAccountId").orEmpty().toLongOrNull()
-            val noteArg = java.net.URLDecoder.decode(backStackEntry.arguments?.getString("note").orEmpty(), "UTF-8")
+            val noteArg = backStackEntry.arguments?.getString("note").orEmpty()
             val transactionIdArg = backStackEntry.arguments?.getString("transactionId").orEmpty().toLongOrNull()
             val initialType = runCatching { TransactionType.valueOf(typeArg) }.getOrNull()
             GlassPageSurface {

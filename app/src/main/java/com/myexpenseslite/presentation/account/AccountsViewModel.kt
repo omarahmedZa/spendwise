@@ -1,5 +1,7 @@
 package com.myexpenseslite.presentation.account
 
+import android.util.Log
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
@@ -135,24 +137,49 @@ class AccountsViewModel @Inject constructor(
                         balanceError = null,
                     ).validated()
                 }
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
             } catch (t: Throwable) {
-                _uiState.update { it.copy(isSaving = false) }
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        nameError = "Could not save account: ${t.message ?: "unexpected error"}",
+                    )
+                }
             }
         }
     }
 
     fun onArchive(account: Account) {
-        viewModelScope.launch { accountRepository.upsert(account.copy(isArchived = true)) }
+        viewModelScope.launch { archive(account, true) }
     }
 
     fun onUnarchive(account: Account) {
-        viewModelScope.launch { accountRepository.upsert(account.copy(isArchived = false)) }
+        viewModelScope.launch { archive(account, false) }
+    }
+
+    private suspend fun archive(account: Account, archived: Boolean) {
+        try {
+            accountRepository.upsert(account.copy(isArchived = archived))
+        } catch (t: kotlinx.coroutines.CancellationException) {
+            throw t
+        } catch (t: Throwable) {
+            Log.e("Spendwise", "Could not change account archive state", t)
+        }
     }
 
     fun onDelete(account: Account) {
         val balance = _uiState.value.accountBalances.firstOrNull { it.accountId == account.id }
         if ((balance?.transactionCount ?: 0) > 0 || (balance?.templateCount ?: 0) > 0) return
-        viewModelScope.launch { accountRepository.delete(account) }
+        viewModelScope.launch {
+            try {
+                accountRepository.delete(account)
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                Log.e("Spendwise", "Could not delete account", t)
+            }
+        }
     }
 
     private fun Account.balanceFrom(

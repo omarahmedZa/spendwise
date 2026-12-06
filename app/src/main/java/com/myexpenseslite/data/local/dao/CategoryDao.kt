@@ -28,6 +28,7 @@ interface CategoryDao {
             SELECT c.id, c.name, c.parentId, c.isArchived, c.icon, a.depth + 1
             FROM categories c
             INNER JOIN ancestors a ON c.id = a.parentId
+            WHERE a.depth < 64
         )
         SELECT id, name, parentId, isArchived, icon FROM ancestors ORDER BY depth ASC
         """
@@ -36,11 +37,12 @@ interface CategoryDao {
 
     @Query(
         """
-        WITH RECURSIVE subtree(id) AS (
-            SELECT id FROM categories WHERE id = :id
+        WITH RECURSIVE subtree(id, depth) AS (
+            SELECT id, 0 FROM categories WHERE id = :id
             UNION ALL
-            SELECT c.id FROM subtree s
+            SELECT c.id, s.depth + 1 FROM subtree s
             INNER JOIN categories c ON c.parentId = s.id
+            WHERE s.depth < 64
         )
         SELECT id FROM subtree
         """

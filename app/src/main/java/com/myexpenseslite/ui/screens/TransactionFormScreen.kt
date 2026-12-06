@@ -1,5 +1,7 @@
 package com.myexpenseslite.ui.screens
 
+import androidx.activity.compose.BackHandler
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +25,7 @@ import com.myexpenseslite.ui.components.categoryLabels
 import com.myexpenseslite.ui.components.isGlassTheme
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
@@ -155,6 +158,7 @@ fun TransactionFormContent(
     var showCalculator by remember { mutableStateOf(false) }
     val isEditing = state.editingTransactionId != null
 
+    BackHandler(enabled = state.isSaving) { }
     Scaffold(
         modifier = modifier.fillMaxSize().imePadding(),
         contentWindowInsets = WindowInsets(0),
@@ -165,7 +169,7 @@ fun TransactionFormContent(
                     containerColor = if (isGlassTheme()) Color.Transparent else MaterialTheme.colorScheme.surface,
                 ),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, enabled = !state.isSaving) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -175,7 +179,7 @@ fun TransactionFormContent(
             Surface(color = MaterialTheme.colorScheme.background) {
                 Button(
                     onClick = onSave,
-                    enabled = state.canSave && !state.isSaving,
+                    enabled = !state.isSaving,
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
@@ -230,6 +234,30 @@ fun TransactionFormContent(
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Amount" },
                 singleLine = true,
             )
+
+            if (state.type == TransactionType.EXPENSE) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val refund = state.amountInput.trim().startsWith("-")
+                    FilterChip(
+                        selected = refund,
+                        onClick = {
+                            val raw = state.amountInput.trim()
+                            onAmountChange(
+                                if (raw.startsWith("-")) raw.removePrefix("-") else "-$raw",
+                            )
+                        },
+                        label = { Text("Refund") },
+                    )
+                    Text(
+                        "Negative expense, reduces category spending",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SpendwiseDateField(

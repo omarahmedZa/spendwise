@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,6 +29,7 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import com.myexpenseslite.ui.components.CategorySymbols
+import com.myexpenseslite.ui.components.categoryLabels
 import com.myexpenseslite.ui.components.GlassCard
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -162,6 +166,7 @@ fun TransactionsSummaryContent(
 
     val accountsById = state.accounts.associateBy { it.id }
     val categoriesById = state.categories.associateBy { it.id }
+    val categoryPaths = categoryLabels(state.categories)
     val selectedAccountName = when {
         state.isGrandTotalSelected -> "Grand Total"
         state.selectedScopeAccountId != null -> accountsById[state.selectedScopeAccountId]?.name ?: "Account"
@@ -190,6 +195,7 @@ fun TransactionsSummaryContent(
             isArchived = account.isArchived,
             income = income,
             expenses = expenses,
+            transfers = transfersIn - transfersOut,
             current = account.initialBalanceMinor + income - expenses + transfersIn - transfersOut,
         )
     }
@@ -228,7 +234,7 @@ fun TransactionsSummaryContent(
         }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().navigationBarsPadding(),
         contentPadding = PaddingValues(bottom = 120.dp),
     ) {
         if (saved) {
@@ -321,6 +327,7 @@ fun TransactionsSummaryContent(
                     openingBalance = state.openingBalance,
                     income = state.allTimeIncome,
                     expenses = state.allTimeExpense,
+                    transfers = state.allTimeTransferred,
                     currentBalance = state.currentBalance,
                     format = format,
                     accountBreakdowns = if (state.isGrandTotalSelected) accountBreakdowns else emptyList(),
@@ -426,10 +433,7 @@ fun TransactionsSummaryContent(
                 item(key = "day-$date") { DayHeader(date) }
                 items(dayTransactions, key = { "tx-${it.id}" }) { tx ->
                     val category = tx.categoryId?.let { categoriesById[it] }
-                    val categoryPath = category?.let { cat ->
-                        val parent = cat.parentId?.let { categoriesById[it]?.name }
-                        if (parent != null) "$parent > ${cat.name}" else cat.name
-                    }
+                    val categoryPath = tx.categoryId?.let { categoryPaths[it] }
                     TransactionRow(
                         tx = tx,
                         categoryPath = categoryPath,
@@ -474,7 +478,7 @@ fun TransactionsSummaryContent(
                 .groupBy { it.categoryId }
             val slices = byCategory.entries
                 .map { (catId, txs) ->
-                    val label = catId?.let { categoriesById[it]?.name } ?: "Uncategorized"
+                    val label = catId?.let { categoryPaths[it] } ?: "Uncategorized"
                     val total = txs.fold(MoneyMinor.ZERO) { acc, tx -> acc + tx.amountMinor }
                     label to total
                 }
@@ -645,10 +649,7 @@ fun TransactionsSummaryContent(
     if (showFilterDialog) {
         var categoryExpanded by remember { mutableStateOf(false) }
         val selectedCategoryLabel = filterCategoryId?.let { id ->
-            categoriesById[id]?.let { c ->
-                val parent = c.parentId?.let { categoriesById[it]?.name }
-                if (parent != null) "$parent > ${c.name}" else c.name
-            }
+            categoryPaths[id]
         } ?: "All categories"
         val selectedCategoryIcon = filterCategoryId?.let { categoriesById[it]?.icon }
         AlertDialog(
@@ -669,7 +670,10 @@ fun TransactionsSummaryContent(
             },
             title = { Text("Filter transactions") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     ExposedDropdownMenuBox(
                         expanded = categoryExpanded,
                         onExpandedChange = { categoryExpanded = it },
@@ -700,8 +704,7 @@ fun TransactionsSummaryContent(
                                 onClick = { filterCategoryId = null; categoryExpanded = false },
                             )
                             state.categories.filter { !it.isArchived }.forEach { category ->
-                                val parent = category.parentId?.let { categoriesById[it]?.name }
-                                val label = if (parent != null) "$parent > ${category.name}" else category.name
+                                val label = categoryPaths[category.id] ?: category.name
                                 DropdownMenuItem(
                                     text = { Text(label) },
                                     leadingIcon = {
@@ -849,7 +852,7 @@ private fun TotalHeader(
             )
         }
         Text(
-            text = "Left today · ${format(leftToday)}",
+            text = "Month start − spent · ${format(leftToday)}",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp),
@@ -884,12 +887,15 @@ private fun TransactionRow(
     onDelete: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    val color = amountColor(tx.type)
-    val sign = when (tx.type) {
-        TransactionType.EXPENSE -> "-"
-        TransactionType.INCOME -> "+"
-        TransactionType.TRANSFER -> ""
+    val isRefund = tx.type == TransactionType.EXPENSE && tx.amountMinor.cents < 0L
+    val color = if (isRefund) MaterialTheme.colorScheme.primary else amountColor(tx.type)
+    val sign = when {
+        isRefund -> "+"
+        tx.type == TransactionType.EXPENSE -> "-"
+        tx.type == TransactionType.INCOME -> "+"
+        else -> ""
     }
+    val displayAmount = if (isRefund) MoneyMinor(-tx.amountMinor.cents) else tx.amountMinor
     val arrow = when (tx.type) {
         TransactionType.EXPENSE -> "↑"
         TransactionType.INCOME -> "↓"
@@ -956,7 +962,7 @@ private fun TransactionRow(
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = "$sign${format(tx.amountMinor)}",
+                text = "$sign${format(displayAmount)}",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = color,

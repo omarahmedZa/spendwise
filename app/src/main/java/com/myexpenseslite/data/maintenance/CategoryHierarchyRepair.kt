@@ -28,11 +28,12 @@ class CategoryHierarchyRepair @Inject constructor(
     suspend fun repair(force: Boolean = false): Boolean {
         if (!force && preferences.categoryRepairVersion >= VERSION) return false
 
+        var changed = breakExistingCycles()
         val flat = categoryRepository.observeCategories().first()
             .filter { it.parentId == null && it.name.contains('>') }
         if (flat.isEmpty()) {
             preferences.categoryRepairVersion = VERSION
-            return false
+            return changed
         }
 
         flat.forEach { flatCategory ->
@@ -56,15 +57,44 @@ class CategoryHierarchyRepair @Inject constructor(
                     ),
                 )
             } else {
+                categoryRepository.observeCategories().first()
+                    .filter { it.parentId == flatCategory.id }
+                    .forEach { child ->
+                        if (child.id != existing.id && child.parentId != child.id) {
+                            categoryRepository.upsert(child.copy(parentId = existing.id))
+                        }
+                    }
                 categoryRepository.reassignReferences(flatCategory.id, existing.id)
                 categoryRepository.delete(flatCategory)
             }
+            changed = true
         }
         preferences.categoryRepairVersion = VERSION
-        return true
+        return changed
+    }
+
+    /** Clears parent links that form a cycle so recursive category queries always terminate. */
+    private suspend fun breakExistingCycles(): Boolean {
+        val categories = categoryRepository.observeCategories().first()
+        val byId = categories.associateBy { it.id }
+        var changed = false
+        categories.forEach { category ->
+            if (category.parentId == null) return@forEach
+            val visited = mutableSetOf<Long>()
+            var cursor: Long? = category.parentId
+            while (cursor != null) {
+                if (cursor == category.id || !visited.add(cursor)) {
+                    categoryRepository.upsert(category.copy(parentId = null))
+                    changed = true
+                    return@forEach
+                }
+                cursor = byId[cursor]?.parentId
+            }
+        }
+        return changed
     }
 
     private companion object {
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }

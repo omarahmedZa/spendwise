@@ -91,6 +91,22 @@ class CategoryHierarchyRepairTest {
     }
 
     @Test
+    fun `breaks a pre-existing parent cycle`() = runTest {
+        val repo = RepairCategoryRepository(
+            listOf(
+                Category(id = 1L, name = "A", parentId = 2L),
+                Category(id = 2L, name = "B", parentId = 1L),
+            ),
+        )
+        val repair = CategoryHierarchyRepair(repo, preferences)
+
+        repair.repairIfNeeded()
+
+        val byId = repo.categories.associateBy { it.id }
+        assertTrue(byId.getValue(1L).parentId == null || byId.getValue(2L).parentId == null)
+    }
+
+    @Test
     fun `repair is idempotent and records the version`() = runTest {
         val repo = RepairCategoryRepository(
             listOf(
@@ -101,7 +117,7 @@ class CategoryHierarchyRepairTest {
         val repair = CategoryHierarchyRepair(repo, preferences)
 
         assertTrue(repair.repairIfNeeded())
-        assertEquals(1, preferences.categoryRepairVersion)
+        assertEquals(2, preferences.categoryRepairVersion)
         val snapshot = repo.categories.toList()
 
         assertFalse(repair.repairIfNeeded())

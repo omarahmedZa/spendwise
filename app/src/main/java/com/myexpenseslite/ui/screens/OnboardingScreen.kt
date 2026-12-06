@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -109,6 +110,7 @@ fun OnboardingContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 18.dp),
@@ -308,7 +310,7 @@ fun OnboardingContent(
         Spacer(modifier = Modifier.height(8.dp))
         Button(
             onClick = onComplete,
-            enabled = state.canComplete,
+            enabled = !state.isSaving,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Complete onboarding" },
         ) {
             Text(if (state.isSaving) "Setting up..." else "Get started")

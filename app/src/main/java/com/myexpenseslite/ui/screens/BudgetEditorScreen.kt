@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.myexpenseslite.ui.components.CategorySymbols
+import com.myexpenseslite.ui.components.categoryLabels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.domain.model.BudgetPeriodType
 import com.myexpenseslite.domain.model.RolloverMode
@@ -97,6 +99,7 @@ fun BudgetEditorContent(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -127,7 +130,10 @@ fun BudgetEditorContent(
             label = "Category (parent or subcategory)",
             options = state.categories
                 .filter { !it.isArchived || it.id == state.selectedCategoryId }
-                .map { it.id to if (it.isArchived) "${it.displayName()} (Archived)" else it.displayName() },
+                .map {
+                    val label = categoryLabels(state.categories)[it.id] ?: it.displayName()
+                    it.id to if (it.isArchived) "$label (Archived)" else label
+                },
             selectedId = state.selectedCategoryId,
             onSelect = onCategorySelect,
             isError = state.categoryError != null,
@@ -179,7 +185,7 @@ fun BudgetEditorContent(
 
         Button(
             onClick = onSave,
-            enabled = state.canSave && !state.isSaving,
+            enabled = !state.isSaving,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(if (state.isSaving) "Saving..." else "Save budget")

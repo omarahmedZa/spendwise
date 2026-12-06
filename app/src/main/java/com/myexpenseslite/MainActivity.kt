@@ -1,6 +1,7 @@
 package com.myexpenseslite
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +26,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myexpenseslite.data.backup.RestoreRestartState
+import com.myexpenseslite.data.backup.BackupManager
 import com.myexpenseslite.data.maintenance.CategoryHierarchyRepair
 import com.myexpenseslite.data.maintenance.CategorySymbolMigration
 import com.myexpenseslite.data.preferences.LauncherIconManager
@@ -63,6 +65,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var frameMonitor: FrameMonitor
+
+    @Inject
+    lateinit var backupManager: BackupManager
 
     /**
      * Theme restart: create a fresh task on the base activity (never an icon alias), reload the
@@ -125,8 +130,13 @@ class MainActivity : ComponentActivity() {
         requestHighRefreshRate()
         // One-time category tree repair. It is idempotent and safe to call on every launch.
         lifecycleScope.launch(Dispatchers.IO) {
-            categoryHierarchyRepair.repairIfNeeded()
-            categorySymbolMigration.migrateIfNeeded()
+            runCatching {
+                categoryHierarchyRepair.repairIfNeeded()
+                categorySymbolMigration.migrateIfNeeded()
+                // The restored database has opened successfully; the rollback copy is no longer
+                // needed. Keeping it until here makes a broken restore recoverable.
+                backupManager.cleanupRestoreBackups()
+            }.onFailure { Log.e("Spendwise", "Startup maintenance failed", it) }
         }
         enableEdgeToEdge()
         setContent {

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -90,7 +91,11 @@ fun SavingsContent(
     var pendingDelete by remember { mutableStateOf<SavingsGoal?>(null) }
 
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -250,7 +255,7 @@ private fun SavingsGoalDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onSave, enabled = state.canSave && !state.isSaving) {
+            TextButton(onClick = onSave, enabled = !state.isSaving) {
                 Text(if (state.isSaving) "Saving..." else if (isEditing) "Save" else "Add")
             }
         },

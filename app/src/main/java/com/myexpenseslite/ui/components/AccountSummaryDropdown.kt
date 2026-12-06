@@ -24,6 +24,7 @@ data class AccountBreakdown(
     val isArchived: Boolean,
     val income: MoneyMinor,
     val expenses: MoneyMinor,
+    val transfers: MoneyMinor,
     val current: MoneyMinor,
 )
 
@@ -34,6 +35,7 @@ fun AccountSummaryDropdown(
     openingBalance: MoneyMinor,
     income: MoneyMinor,
     expenses: MoneyMinor,
+    transfers: MoneyMinor,
     currentBalance: MoneyMinor,
     format: (MoneyMinor) -> String,
     modifier: Modifier = Modifier,
@@ -51,6 +53,7 @@ fun AccountSummaryDropdown(
             SummaryLine("Opening balance", format(openingBalance))
             SummaryLine("Income", format(income))
             SummaryLine("Expenses", format(expenses))
+            SummaryLine("Transfers (net)", format(transfers))
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 2.dp),
                 color = MaterialTheme.colorScheme.outlineVariant,
@@ -94,7 +97,8 @@ fun AccountSummaryDropdown(
                             )
                         }
                         Text(
-                            text = "In ${format(account.income)}  ·  Out ${format(account.expenses)}",
+                            text = "In ${format(account.income)}  ·  Out ${format(account.expenses)}  ·  " +
+                                "Transfers ${format(account.transfers)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -110,6 +114,7 @@ fun AccountSummaryCard(
     openingBalance: MoneyMinor,
     income: MoneyMinor,
     expenses: MoneyMinor,
+    transfers: MoneyMinor,
     currentBalance: MoneyMinor,
     format: (MoneyMinor) -> String,
     modifier: Modifier = Modifier,
@@ -122,6 +127,7 @@ fun AccountSummaryCard(
             SummaryLine("Opening balance", format(openingBalance))
             SummaryLine("Income", format(income))
             SummaryLine("Expenses", format(expenses))
+            SummaryLine("Transfers (net)", format(transfers))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             SummaryLine("Current balance", format(currentBalance), emphasized = true)
         }

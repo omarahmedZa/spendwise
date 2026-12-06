@@ -8,6 +8,7 @@ import com.myexpenseslite.data.local.dao.CategoryDao
 import com.myexpenseslite.data.local.dao.TemplateDao
 import com.myexpenseslite.data.local.dao.TransactionDao
 import com.myexpenseslite.data.local.db.AppDatabase
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.data.local.db.MIGRATION_1_2
 import com.myexpenseslite.data.local.db.MIGRATION_2_3
 import com.myexpenseslite.data.local.db.MIGRATION_3_4
@@ -37,7 +38,8 @@ object DatabaseModule {
     fun provideBackupManager(
         @ApplicationContext context: Context,
         db: AppDatabase,
-    ): BackupManager = BackupManager(context, db)
+        preferences: UserPreferencesRepository,
+    ): BackupManager = BackupManager(context, db, preferences)
 
     @Provides
     fun provideAccountDao(db: AppDatabase): AccountDao = db.accountDao()

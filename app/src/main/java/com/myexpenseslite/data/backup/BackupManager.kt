@@ -1,8 +1,10 @@
 package com.myexpenseslite.data.backup
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import androidx.room.RoomDatabase
+import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -21,6 +23,7 @@ import java.util.zip.ZipOutputStream
 class BackupManager(
     private val context: Context,
     private val database: RoomDatabase,
+    private val preferences: UserPreferencesRepository,
     private val dbName: String = "spendwise.db",
 ) {
 
@@ -64,6 +67,7 @@ class BackupManager(
             val metadata = BackupMetadata(
                 schemaVersion = sqlite.version,
                 exportedAt = Instant.now().toString(),
+                currencyCode = preferences.getCurrencyCode(),
             )
             ZipOutputStream(BufferedOutputStream(output)).use { zip ->
                 zip.putNextEntry(ZipEntry(METADATA_ENTRY))
@@ -98,6 +102,9 @@ class BackupManager(
                         "This backup was created by a newer app version (supported: $supportedVersion)."
                 )
             }
+            validateDatabaseBytes(dbBytes, supportedVersion)?.let { problem ->
+                return BackupResult.Error("Backup database is invalid: $problem")
+            }
 
             val dbFile = context.getDatabasePath(dbName)
             val walFile = File(dbFile.path + "-wal")
@@ -114,6 +121,9 @@ class BackupManager(
 
             try {
                 writeRestoreFiles(dbFile, walFile, shmFile, extracted)
+                // The backup owns the currency of the amounts it contains. Adopt it before
+                // the restored DB is used so nothing is silently reinterpreted.
+                metadata.currencyCode?.takeIf { it.isNotBlank() }?.let { preferences.setCurrencyCode(it) }
                 cleanupBackupFiles(currentBackups)
                 BackupResult.Success
             } catch (t: Throwable) {
@@ -141,6 +151,61 @@ class BackupManager(
                 ""
             }
             BackupResult.Error(userMessage("Failed to restore backup", t) + restartMsg)
+        }
+    }
+
+    /**
+     * Verifies the restored bytes are a real, intact SQLite database before the live database is
+     * replaced. A bad backup is rejected while the current data is still untouched.
+     */
+    private fun validateDatabaseBytes(bytes: ByteArray, supportedVersion: Int): String? {
+        if (bytes.size < SQLITE_HEADER.size || !bytes.copyOfRange(0, SQLITE_HEADER.size).contentEquals(SQLITE_HEADER)) {
+            return "the file is not a SQLite database"
+        }
+        val temp = File.createTempFile("spendwise-restore-", ".db", context.cacheDir)
+        var problem: String? = null
+        try {
+            FileOutputStream(temp).use { it.write(bytes) }
+            val sqlite = SQLiteDatabase.openDatabase(temp.path, null, SQLiteDatabase.OPEN_READONLY)
+            try {
+                val version = sqlite.version
+                if (version > supportedVersion) {
+                    problem = "schema version $version is newer than $supportedVersion"
+                } else {
+                    val integrity = sqlite.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else "no result"
+                    }
+                    if (integrity != "ok") {
+                        problem = "integrity check failed: $integrity"
+                    } else {
+                        val tables = sqlite.rawQuery(
+                            "SELECT name FROM sqlite_master WHERE type = 'table'",
+                            null,
+                        ).use { cursor ->
+                            buildSet {
+                                while (cursor.moveToNext()) add(cursor.getString(0))
+                            }
+                        }
+                        val missing = REQUIRED_TABLES.firstOrNull { it !in tables }
+                        if (missing != null) problem = "the database is missing the $missing table"
+                    }
+                }
+            } finally {
+                sqlite.close()
+            }
+        } catch (t: Throwable) {
+            problem = t.message?.takeIf { it.isNotBlank() } ?: "unreadable SQLite database"
+        } finally {
+            temp.delete()
+        }
+        return problem
+    }
+
+    /** Removes the last restore rollback copies once the app has launched on the restored data. */
+    fun cleanupRestoreBackups() {
+        val dbFile = context.getDatabasePath(dbName)
+        listOf(dbFile, File(dbFile.path + "-wal"), File(dbFile.path + "-shm")).forEach { file ->
+            Files.deleteIfExists(File(file.path + RESTORE_BACKUP_SUFFIX).toPath())
         }
     }
 
@@ -193,7 +258,12 @@ class BackupManager(
         val exportedAt = metadata.exportedAt
             .replace("\\", "\\\\")
             .replace("\"", "\\\"")
-        return """{"schemaVersion":${metadata.schemaVersion},"exportedAt":"$exportedAt"}"""
+        val currency = metadata.currencyCode
+            ?.replace("\\", "\\\\")
+            ?.replace("\"", "\\\"")
+            ?.takeIf { it.isNotBlank() }
+        val currencyField = currency?.let { ""","currencyCode":"$it"""" }.orEmpty()
+        return """{"schemaVersion":${metadata.schemaVersion},"exportedAt":"$exportedAt"$currencyField}"""
     }
 
     private fun decodeMetadata(json: String): BackupMetadata? {
@@ -205,7 +275,10 @@ class BackupManager(
                 ?.replace("\\\"", "\"")
                 ?.replace("\\\\", "\\")
                 ?: return null
-            BackupMetadata(schemaVersion = version, exportedAt = exportedAt)
+            val currencyCode = Regex("\"currencyCode\"\\s*:\\s*\"([^\"]*)\"")
+                .find(json)?.groupValues?.get(1)
+                ?.takeIf { it.isNotBlank() }
+            BackupMetadata(schemaVersion = version, exportedAt = exportedAt, currencyCode = currencyCode)
         } catch (_: Throwable) {
             null
         }
@@ -317,6 +390,9 @@ class BackupManager(
     )
 
     companion object {
+        private val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.UTF_8)
+        private val REQUIRED_TABLES = listOf("accounts", "categories", "transactions")
+
         const val METADATA_ENTRY = "metadata.json"
         const val DB_ENTRY = "database.db"
         const val DB_WAL_ENTRY = "database.db-wal"

@@ -2,10 +2,14 @@ package com.myexpenseslite.data.export
 
 class CsvExporter {
 
-    fun export(rows: List<CsvExportRow>): String = exportTransactions(rows)
+    fun export(rows: List<CsvExportRow>, currencyCode: String? = null): String =
+        exportTransactions(rows, currencyCode)
 
-    fun exportTransactions(rows: List<CsvExportRow>): String {
+    fun exportTransactions(rows: List<CsvExportRow>, currencyCode: String? = null): String {
         val sb = StringBuilder()
+        if (!currencyCode.isNullOrBlank()) {
+            sb.append(CURRENCY_PREFIX).append(currencyCode).append('\n')
+        }
         sb.append(HEADER)
         for (row in rows) {
             sb.append('\n')
@@ -20,6 +24,10 @@ class CsvExporter {
             sb.append(escape(row.account))
             sb.append(',')
             sb.append(row.time?.format(TIME_FORMATTER).orEmpty())
+            sb.append(',')
+            sb.append(escape(row.note.orEmpty()))
+            sb.append(',')
+            sb.append(escape(row.transferToAccount.orEmpty()))
         }
         sb.append('\n')
         return sb.toString()
@@ -33,7 +41,8 @@ class CsvExporter {
     }
 
     companion object {
-        const val HEADER = "date,type,amount_minor,category,account,time"
+        const val CURRENCY_PREFIX = "# spendwise_currency="
+        const val HEADER = "date,type,amount_minor,category,account,time,note,transfer_to"
         private val TIME_FORMATTER = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
     }
 }

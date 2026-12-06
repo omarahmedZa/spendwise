@@ -10,4 +10,6 @@ data class CsvExportRow(
     val amountMinor: Long,
     val category: String,
     val account: String,
+    val note: String? = null,
+    val transferToAccount: String? = null,
 )

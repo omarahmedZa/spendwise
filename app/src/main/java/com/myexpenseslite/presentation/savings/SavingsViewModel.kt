@@ -1,5 +1,7 @@
 package com.myexpenseslite.presentation.savings
 
+import android.util.Log
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
@@ -111,14 +113,29 @@ class SavingsViewModel @Inject constructor(
                         nameError = null, targetError = null, savedError = null, deadlineError = null,
                     ).validated()
                 }
-            } catch (_: Throwable) {
-                _uiState.update { it.copy(isSaving = false) }
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        nameError = "Could not save savings goal: ${t.message ?: "unexpected error"}",
+                    )
+                }
             }
         }
     }
 
     fun onDelete(goal: SavingsGoal) {
-        viewModelScope.launch { repository.delete(goal) }
+        viewModelScope.launch {
+            try {
+                repository.delete(goal)
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                Log.e("Spendwise", "Could not delete savings goal", t)
+            }
+        }
     }
 
     private fun SavingsUiState.validated(): SavingsUiState {

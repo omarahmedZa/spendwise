@@ -1,6 +1,7 @@
 package com.myexpenseslite.presentation.settings
 
 import android.content.Context
+import com.myexpenseslite.data.local.db.AppDatabase
 import com.myexpenseslite.data.backup.BackupFrequency
 import com.myexpenseslite.data.backup.BackupIntervalUnit
 import com.myexpenseslite.data.backup.BackupManager
@@ -9,6 +10,7 @@ import com.myexpenseslite.data.backup.BackupRunner
 import com.myexpenseslite.data.backup.ScheduledBackupScheduler
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
+import com.myexpenseslite.domain.model.SavingsGoal
 import com.myexpenseslite.domain.model.Budget
 import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.Template
@@ -19,6 +21,7 @@ import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.domain.repository.AccountRepository
 import com.myexpenseslite.domain.repository.BudgetRepository
 import com.myexpenseslite.domain.repository.CategoryRepository
+import com.myexpenseslite.domain.repository.SavingsGoalRepository
 import com.myexpenseslite.domain.repository.TemplateRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import io.mockk.every
@@ -120,6 +123,18 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `currency change is locked when only a savings goal exists`() = runTest(dispatcher) {
+        val vm = buildViewModel(
+            goals = listOf(
+                SavingsGoal(name = "Holiday", targetAmountMinor = MoneyMinor(1000_00)),
+            ),
+        )
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.currencyChangeLocked)
+    }
+
+    @Test
     fun `selecting currency is ignored when locked`() = runTest(dispatcher) {
         val prefs = mockk<UserPreferencesRepository>()
         every { prefs.getCurrencyCode() } returns "USD"
@@ -144,6 +159,7 @@ class SettingsViewModelTest {
         transactions: List<Transaction> = emptyList(),
         budgets: List<Budget> = emptyList(),
         templates: List<Template> = emptyList(),
+        goals: List<SavingsGoal> = emptyList(),
         currencyCode: String = "USD",
         userPreferencesRepository: UserPreferencesRepository? = null,
     ): SettingsViewModel {
@@ -171,8 +187,10 @@ class SettingsViewModelTest {
             transactionRepository = FakeTransactionRepository(transactions),
             accountRepository = FakeAccountRepository(accounts),
             categoryRepository = FakeCategoryRepository(),
+            savingsGoalRepository = FakeSavingsGoalRepository(goals),
             budgetRepository = FakeBudgetRepository(budgets),
             templateRepository = FakeTemplateRepository(templates),
+            database = mockk<AppDatabase>(relaxed = true),
             userPreferencesRepository = prefs,
             backupManager = mockk<BackupManager>(relaxed = true),
             backupPreferences = backupPrefs,
@@ -180,6 +198,14 @@ class SettingsViewModelTest {
             backupScheduler = mockk<ScheduledBackupScheduler>(relaxed = true),
             context = context,
         )
+    }
+
+    private class FakeSavingsGoalRepository(
+        private val goals: List<SavingsGoal> = emptyList(),
+    ) : SavingsGoalRepository {
+        override fun observeGoals(): Flow<List<SavingsGoal>> = flowOf(goals)
+        override suspend fun upsert(goal: SavingsGoal): Long = goal.id
+        override suspend fun delete(goal: SavingsGoal) = Unit
     }
 
     private class FakeAccountRepository(

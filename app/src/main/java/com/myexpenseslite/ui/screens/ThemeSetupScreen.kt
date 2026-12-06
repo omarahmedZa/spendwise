@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,11 +45,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,6 +71,31 @@ import com.myexpenseslite.ui.theme.ThemePalette
 import com.myexpenseslite.ui.theme.ThemeSettings
 import com.myexpenseslite.ui.theme.ThemeStyle
 
+private val ThemeSettingsSaver = listSaver<ThemeSettings, Any>(
+    save = {
+        listOf(
+            it.style.name,
+            it.palette.name,
+            it.mode.name,
+            it.chosen,
+            it.reduceEffects,
+            it.highContrast,
+            it.glassClear,
+        )
+    },
+    restore = {
+        ThemeSettings(
+            style = ThemeStyle.valueOf(it[0] as String),
+            palette = ThemePalette.valueOf(it[1] as String),
+            mode = ThemeMode.valueOf(it[2] as String),
+            chosen = it[3] as Boolean,
+            reduceEffects = it[4] as Boolean,
+            highContrast = it[5] as Boolean,
+            glassClear = it[6] as Boolean,
+        )
+    },
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThemeSetupScreen(
@@ -71,8 +105,10 @@ fun ThemeSetupScreen(
     viewModel: ThemeViewModel = hiltViewModel(),
 ) {
     val saved = remember { viewModel.persistedSettings() }
-    var draft by remember { mutableStateOf(saved) }
-    var showRestart by remember { mutableStateOf(false) }
+    val running = remember { viewModel.runningSettings() }
+    var draft by rememberSaveable(stateSaver = ThemeSettingsSaver) { mutableStateOf(saved) }
+    var showRestart by rememberSaveable { mutableStateOf(false) }
+    val restart = LocalRestartApp.current
     val previewDark = when (draft.mode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
@@ -141,7 +177,13 @@ fun ThemeSetupScreen(
                     val selected = draft.style == style
                     GlassCard(
                         onClick = { draft = draft.copy(style = style) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics {
+                                this.selected = selected
+                                role = Role.RadioButton
+                                contentDescription = "${style.label} design"
+                            },
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (selected) {
@@ -218,7 +260,11 @@ fun ThemeSetupScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { draft = draft.copy(palette = palette) }
+                            .selectable(
+                                selected = selected,
+                                role = Role.RadioButton,
+                                onClick = { draft = draft.copy(palette = palette) },
+                            )
                             .padding(vertical = 4.dp, horizontal = 3.dp),
                     ) {
                         Box(
@@ -312,10 +358,12 @@ fun ThemeSetupScreen(
             Button(
                 onClick = {
                     if (isInitial) {
-                        // First run has no live theme to protect: apply and continue.
+                        // Relaunch so the activity starts under the matching launcher alias.
                         viewModel.applyNow(draft.copy(chosen = true))
-                        onDone()
-                    } else if (draft == saved) {
+                        restart()
+                    } else if (draft == running) {
+                        // Done means no change: discard any pending save that was never applied.
+                        if (saved != running) viewModel.savePending(running.copy(chosen = true))
                         onDone()
                     } else {
                         // Save only. The running theme stays untouched until the user
@@ -341,7 +389,6 @@ fun ThemeSetupScreen(
     }
 
     if (showRestart) {
-        val restart = LocalRestartApp.current
         AlertDialog(
             onDismissRequest = { showRestart = false },
             title = { Text("Restart required") },
@@ -391,6 +438,6 @@ private fun ThemeToggleRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }

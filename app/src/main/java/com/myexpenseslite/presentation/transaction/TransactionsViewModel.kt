@@ -111,10 +111,10 @@ class TransactionsViewModel(
             val selected = it.accounts.firstOrNull { account ->
                 account.id == requested && !account.isArchived
             } ?: it.accounts.firstOrNull { account -> !account.isArchived }
-                ?: it.accounts.firstOrNull { account -> account.id == requested }
-                ?: it.accounts.firstOrNull()
             it.copy(
                 editingTransactionId = null,
+                editingOriginalAmount = null,
+                editingOriginalCategoryId = null,
                 editingTemplateId = null,
                 editingTemplateScheduledDate = null,
                 type = type,
@@ -138,6 +138,8 @@ class TransactionsViewModel(
         _uiState.update {
             it.copy(
                 editingTransactionId = transaction.id,
+                editingOriginalAmount = transaction.amountMinor.takeIf { transaction.type == TransactionType.EXPENSE },
+                editingOriginalCategoryId = transaction.categoryId,
                 editingTemplateId = transaction.templateId,
                 editingTemplateScheduledDate = transaction.templateScheduledDate,
                 type = transaction.type,
@@ -239,18 +241,35 @@ class TransactionsViewModel(
                         transactionSaved = true,
                     ).withDefaults().validated().recomputed()
                 }
-            } catch (_: Throwable) {
-                _uiState.update { it.copy(isSaving = false) }
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        amountError = "Could not save transaction: ${t.message ?: "unexpected error"}",
+                    )
+                }
             }
         }
     }
 
     fun onDelete(transaction: Transaction) {
         viewModelScope.launch {
-            transactionRepository.delete(transaction)
-            _uiState.update { state ->
-                val next = if (state.editingTransactionId == transaction.id) state.copy(editingTransactionId = null).withDefaults() else state
-                next.recomputed()
+            try {
+                transactionRepository.delete(transaction)
+                _uiState.update { state ->
+                    val next = if (state.editingTransactionId == transaction.id) {
+                        state.copy(editingTransactionId = null).withDefaults()
+                    } else {
+                        state
+                    }
+                    next.recomputed()
+                }
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                _uiState.update { it.copy(actionError = "Could not delete transaction: ${t.message ?: "unexpected error"}") }
             }
         }
     }
@@ -457,6 +476,12 @@ class TransactionsViewModel(
             )
         }
         val draft = parseAmount(input)
+        // The stored transaction is already included in the budget summary. When editing in
+        // place, apply only the difference between the draft and the stored amount.
+        val original = editingOriginalAmount
+            ?.takeIf { editingOriginalCategoryId == categoryId }
+            ?: MoneyMinor.ZERO
+        val effectiveDraft = draft?.let { MoneyMinor(it.cents - original.cents) }
         val primary = applicableBudgets.firstOrNull { it.scope == BudgetScope.DIRECT }
             ?: applicableBudgets.firstOrNull { it.scope == BudgetScope.ANCESTOR_ROLLUP }
         val secondary = if (primary?.scope == BudgetScope.DIRECT) {
@@ -464,8 +489,8 @@ class TransactionsViewModel(
         } else {
             null
         }
-        val primaryImpact = draft?.let { primary?.impactFor(it) }
-        val secondaryImpact = draft?.let { secondary?.impactFor(it) }
+        val primaryImpact = effectiveDraft?.let { primary?.impactFor(it) }
+        val secondaryImpact = effectiveDraft?.let { secondary?.impactFor(it) }
         val warning = primaryImpact?.takeIf { it.isOverBudget }?.let { impact ->
             "Over budget by ${MoneyFormatter.formatPlain(impact.overBy, CurrencyCatalog.get(currencyCode))}"
         } ?: secondaryImpact?.takeIf { it.isOverBudget }?.let { impact ->
@@ -479,7 +504,7 @@ class TransactionsViewModel(
     }
 
     private fun TransactionsUiState.withDefaults(): TransactionsUiState =
-        copy(accountId = accountId ?: activeAccountId ?: accounts.firstOrNull { !it.isArchived }?.id ?: accounts.firstOrNull()?.id)
+        copy(accountId = accountId ?: activeAccountId ?: accounts.firstOrNull { !it.isArchived }?.id)
 
     private fun TransactionsUiState.recomputed(): TransactionsUiState {
         val todayDate = today()
@@ -526,12 +551,11 @@ class TransactionsViewModel(
         val allTimeExpense = transactions
             .filter { it.type == TransactionType.EXPENSE && inScope(it.accountId) }
             .sumMoney()
-        // "Transferred out from the selected scope": count TRANSFER rows whose source
-        // account is in scope. Each transfer is one row so internal transfers are counted
-        // once (no double-counting). For Grand Total, scope is all accounts.
+        // Net transfer effect on the selected scope: money in minus money out. For Grand
+        // Total the net is zero, matching the balance equation.
         val allTimeTransferred = transactions
-            .filter { tx -> tx.type == TransactionType.TRANSFER && inScope(tx.accountId) }
-            .sumMoney()
+            .filter { it.type == TransactionType.TRANSFER }
+            .fold(MoneyMinor.ZERO) { acc, tx -> acc + tx.balanceDeltaForScope(scopeIds) }
 
         val scopeAccounts = if (scopeIds == null) accounts else accounts.filter { it.id in scopeIds }
         val openingBalance = scopeAccounts.fold(MoneyMinor.ZERO) { acc, a -> acc + a.initialBalanceMinor }
@@ -580,10 +604,20 @@ class TransactionsViewModel(
 
     private fun TransactionsUiState.validated(): TransactionsUiState {
         val amount = parseAmount(amountInput)
-        val hasAmount = amount != null && amount.cents > 0
-        val hasAccount = accountId != null
-        val categoryOk = type == TransactionType.TRANSFER || categoryId != null
-        val transferOk = type != TransactionType.TRANSFER || (transferToAccountId != null && transferToAccountId != accountId)
+        val hasAmount = amount != null && amount.cents != 0L &&
+            (type == TransactionType.EXPENSE || amount.cents > 0L)
+        val editing = editingTransactionId != null
+        val selectedAccount = accounts.firstOrNull { it.id == accountId }
+        val hasAccount = accountId != null && (editing || selectedAccount?.isArchived == false)
+        val selectedCategory = categories.firstOrNull { it.id == categoryId }
+        val categoryOk = type == TransactionType.TRANSFER ||
+            (categoryId != null && (editing || selectedCategory?.isArchived == false))
+        val selectedDestination = accounts.firstOrNull { it.id == transferToAccountId }
+        val transferOk = type != TransactionType.TRANSFER || (
+            transferToAccountId != null &&
+                transferToAccountId != accountId &&
+                (editing || selectedDestination?.isArchived == false)
+            )
         return copy(canSave = hasAmount && hasAccount && categoryOk && transferOk)
     }
 
@@ -591,15 +625,36 @@ class TransactionsViewModel(
         val amount = parseAmount(amountInput)
         val amountError = when {
             amountInput.trim().isEmpty() -> "Amount is required"
-            amount == null || amount.cents <= 0 -> "Amount must be greater than 0"
+            amount == null || amount.cents == 0L -> "Amount must not be zero"
+            type != TransactionType.EXPENSE && amount.cents < 0L ->
+                "Only expenses can be negative refunds"
             else -> null
         }
-        val accountError = if (accountId == null) "Account is required" else null
-        val categoryError = if (type != TransactionType.TRANSFER && categoryId == null) "Category is required" else null
+        val editing = editingTransactionId != null
+        val activeAccounts = accounts.filter { !it.isArchived }
+        val accountError = when {
+            accounts.isNotEmpty() && activeAccounts.isEmpty() && !editing ->
+                "No active accounts. Create or unarchive an account first."
+            accountId == null -> "Account is required"
+            !editing && accounts.firstOrNull { it.id == accountId }?.isArchived == true ->
+                "This account is archived. Choose an active account."
+            else -> null
+        }
+        val selectedCategory = categories.firstOrNull { it.id == categoryId }
+        val categoryError = when {
+            type == TransactionType.TRANSFER -> null
+            categoryId == null -> "Category is required"
+            !editing && selectedCategory?.isArchived == true ->
+                "This category is archived. Choose an active category."
+            else -> null
+        }
+        val selectedDestination = accounts.firstOrNull { it.id == transferToAccountId }
         val transferError = if (type == TransactionType.TRANSFER) {
             when {
                 transferToAccountId == null -> "Destination account is required"
                 transferToAccountId == accountId -> "Destination account must differ"
+                !editing && selectedDestination?.isArchived == true ->
+                    "This destination account is archived."
                 else -> null
             }
         } else null

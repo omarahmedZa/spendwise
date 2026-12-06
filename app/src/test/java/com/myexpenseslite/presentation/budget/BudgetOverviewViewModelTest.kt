@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -159,6 +160,27 @@ class BudgetOverviewViewModelTest {
         assertEquals(BudgetStatus.NO_ACTIVITY, vm.uiState.value.items.first().status)
     }
 
+    @Test
+    fun `ended custom range budgets stay visible`() = runTest(dispatcher) {
+        val vm = buildViewModel(
+            budgets = listOf(
+                Budget(
+                    id = 1L,
+                    categoryId = groceriesId,
+                    amountMinor = MoneyMinor(100_00),
+                    periodType = BudgetPeriodType.CUSTOM_RANGE,
+                    startDate = LocalDate.of(2026, 11, 1),
+                    endDate = LocalDate.of(2026, 11, 30),
+                ),
+            ),
+            transactions = emptyList(),
+        )
+        advanceUntilIdle()
+
+        assertEquals(1, vm.uiState.value.items.size)
+        assertTrue(vm.uiState.value.items.single().period.label.isNotBlank())
+    }
+
     private fun buildViewModel(
         budgets: List<Budget>,
         transactions: List<Transaction>,
@@ -181,6 +203,7 @@ class BudgetOverviewViewModelTest {
         every { prefs.getCurrencyCode() } returns "USD"
         return BudgetOverviewViewModel(
             observeBudgetOverviewUseCase = useCase,
+            budgetRepository = budgetRepository,
             userPreferencesRepository = prefs,
             today = { today },
         )

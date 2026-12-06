@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
@@ -119,7 +120,12 @@ fun CategoriesContent(
             .sortedBy { it.name.lowercase() }
     }
 
-    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState()),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -184,36 +190,17 @@ fun CategoriesContent(
             }
         } else {
             topLevel.forEach { category ->
-                val children = childrenByParent[category.id].orEmpty().sortedBy { it.name.lowercase() }
-                val isExpanded = expanded[category.id] == true
-                CategoryTreeRow(
+                CategoryBranch(
                     category = category,
                     depth = 0,
-                    hasChildren = children.isNotEmpty(),
-                    expanded = isExpanded,
-                    onToggle = { expanded[category.id] = !isExpanded },
+                    childrenByParent = childrenByParent,
+                    expanded = expanded,
+                    onStartCreate = onStartCreate,
                     onEdit = onEdit,
-                    onAddSubcategory = { onStartCreate(category.id) },
                     onArchive = onArchive,
                     onUnarchive = onUnarchive,
                     onDelete = { pendingDelete = it },
                 )
-                if (isExpanded) {
-                    children.forEach { child ->
-                        CategoryTreeRow(
-                            category = child,
-                            depth = 1,
-                            hasChildren = false,
-                            expanded = false,
-                            onToggle = {},
-                            onEdit = onEdit,
-                            onAddSubcategory = { onStartCreate(child.id) },
-                            onArchive = onArchive,
-                            onUnarchive = onUnarchive,
-                            onDelete = { pendingDelete = it },
-                        )
-                    }
-                }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             }
         }
@@ -259,6 +246,49 @@ fun CategoriesContent(
 }
 
 @Composable
+private fun CategoryBranch(
+    category: Category,
+    depth: Int,
+    childrenByParent: Map<Long?, List<Category>>,
+    expanded: MutableMap<Long, Boolean>,
+    onStartCreate: (Long?) -> Unit,
+    onEdit: (Category) -> Unit,
+    onArchive: (Category) -> Unit,
+    onUnarchive: (Category) -> Unit,
+    onDelete: (Category) -> Unit,
+) {
+    val children = childrenByParent[category.id].orEmpty().sortedBy { it.name.lowercase() }
+    val isExpanded = expanded[category.id] == true
+    CategoryTreeRow(
+        category = category,
+        depth = depth,
+        hasChildren = children.isNotEmpty(),
+        expanded = isExpanded,
+        onToggle = { expanded[category.id] = !isExpanded },
+        onEdit = onEdit,
+        onAddSubcategory = { onStartCreate(category.id) },
+        onArchive = onArchive,
+        onUnarchive = onUnarchive,
+        onDelete = onDelete,
+    )
+    if (isExpanded) {
+        children.forEach { child ->
+            CategoryBranch(
+                category = child,
+                depth = depth + 1,
+                childrenByParent = childrenByParent,
+                expanded = expanded,
+                onStartCreate = onStartCreate,
+                onEdit = onEdit,
+                onArchive = onArchive,
+                onUnarchive = onUnarchive,
+                onDelete = onDelete,
+            )
+        }
+    }
+}
+
+@Composable
 private fun CategoryTreeRow(
     category: Category,
     depth: Int,
@@ -275,7 +305,7 @@ private fun CategoryTreeRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = if (depth == 0) 4.dp else 44.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            .padding(start = if (depth == 0) 4.dp else (44 + depth * 12).dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (hasChildren) {
@@ -446,7 +476,7 @@ private fun CategoryEditorDialog(
         confirmButton = {
             TextButton(
                 onClick = onSave,
-                enabled = state.canSave && !state.isSaving,
+                enabled = !state.isSaving,
             ) {
                 Text(if (state.isSaving) "Saving..." else if (isEditing) "Save" else "Add")
             }

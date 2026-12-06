@@ -110,6 +110,36 @@ class CategoriesViewModelTest {
         assertEquals(1, repo.categories.size)
     }
 
+    @Test
+    fun `rejects self and descendant parents without disabling valid moves`() = runTest(dispatcher) {
+        val repo = FakeCategoryRepository(
+            initialCategories = listOf(
+                Category(id = 1L, name = "Food"),
+                Category(id = 2L, name = "Groceries", parentId = 1L),
+                Category(id = 3L, name = "Coffee", parentId = 2L),
+                Category(id = 4L, name = "Housing"),
+            ),
+        )
+        val vm = buildViewModel(repo)
+        advanceUntilIdle()
+
+        vm.startEdit(repo.categories.first { it.id == 1L })
+        vm.onParentChange(1L)
+        assertTrue(!vm.uiState.value.canSave)
+        vm.onParentChange(3L)
+        assertTrue(!vm.uiState.value.canSave)
+        vm.onSave()
+        advanceUntilIdle()
+        assertEquals(null, repo.categories.first { it.name == "Food" }.parentId)
+        assertTrue(vm.uiState.value.nameError?.contains("subcategory") == true)
+
+        vm.onParentChange(4L)
+        assertTrue(vm.uiState.value.canSave)
+        vm.onSave()
+        advanceUntilIdle()
+        assertEquals(4L, repo.categories.first { it.name == "Food" }.parentId)
+    }
+
     private fun buildViewModel(
         categoryRepository: FakeCategoryRepository,
         transactionRepository: TransactionRepository = FakeTransactionRepository(),

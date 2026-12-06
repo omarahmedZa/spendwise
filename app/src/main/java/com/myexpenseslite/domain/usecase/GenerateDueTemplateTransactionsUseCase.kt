@@ -6,6 +6,7 @@ import com.myexpenseslite.domain.model.TemplateRepeatPlan
 import com.myexpenseslite.domain.model.Transaction
 import com.myexpenseslite.domain.model.TransactionType
 import com.myexpenseslite.domain.repository.AccountRepository
+import com.myexpenseslite.domain.repository.CategoryRepository
 import com.myexpenseslite.domain.repository.TemplateRepository
 import com.myexpenseslite.domain.repository.TransactionRepository
 import java.time.LocalDate
@@ -18,12 +19,14 @@ class GenerateDueTemplateTransactionsUseCase @Inject constructor(
     private val templateRepository: TemplateRepository,
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
+    private val categoryRepository: CategoryRepository,
 ) {
     private val mutex = Mutex()
 
     suspend fun execute(today: LocalDate): Int = mutex.withLock {
         val activeTemplates = templateRepository.observeActivePeriodicTemplates().first()
         val accounts = accountRepository.observeAccounts().first().associateBy { it.id }
+        val categories = categoryRepository.observeCategories().first().associateBy { it.id }
         var generated = 0
         for (template in activeTemplates) {
             val account = accounts[template.accountId] ?: continue
@@ -31,6 +34,9 @@ class GenerateDueTemplateTransactionsUseCase @Inject constructor(
             if (template.type == TransactionType.TRANSFER) {
                 val destination = template.transferToAccountId?.let { accounts[it] }
                 if (destination == null || destination.isArchived) continue
+            } else {
+                val category = template.categoryId?.let { categories[it] }
+                if (category?.isArchived == true) continue
             }
             generated += generateForTemplate(template, today)
         }
