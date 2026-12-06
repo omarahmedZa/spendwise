@@ -244,13 +244,22 @@ class BackupManager(
     /** Removes restore working/rollback copies once the app has launched on the restored data. */
     fun cleanupRestoreBackups() {
         val dbFile = context.getDatabasePath(dbName)
+        // Consume the marker first. If cleanup is interrupted, a later maintenance failure must
+        // not roll back data that has already been accepted and used.
+        Files.deleteIfExists(File(dbFile.path + RESTORE_MARKER_SUFFIX).toPath())
+        Files.deleteIfExists(File(dbFile.path + RESTORE_MARKER_SUFFIX + ".tmp").toPath())
         listOf(dbFile, File(dbFile.path + "-wal"), File(dbFile.path + "-shm")).forEach { file ->
             Files.deleteIfExists(File(file.path + RESTORE_BACKUP_SUFFIX).toPath())
             Files.deleteIfExists(File(file.path + RESTORE_BACKUP_SUFFIX + ".tmp").toPath())
             Files.deleteIfExists(File(file.path + RESTORE_NEW_SUFFIX).toPath())
+            Files.deleteIfExists(File(file.path + RESTORE_ROLLBACK_NEW_SUFFIX).toPath())
         }
-        Files.deleteIfExists(File(dbFile.path + RESTORE_MARKER_SUFFIX).toPath())
-        Files.deleteIfExists(File(dbFile.path + RESTORE_MARKER_SUFFIX + ".tmp").toPath())
+    }
+
+    fun hasPendingRollback(): Boolean {
+        val dbFile = context.getDatabasePath(dbName)
+        return File(dbFile.path + RESTORE_MARKER_SUFFIX).exists() &&
+            File(dbFile.path + RESTORE_BACKUP_SUFFIX).exists()
     }
 
     /**
@@ -260,33 +269,29 @@ class BackupManager(
      */
     fun rollbackLastRestore(): Boolean {
         val dbFile = context.getDatabasePath(dbName)
+        val walFile = File(dbFile.path + "-wal")
+        val shmFile = File(dbFile.path + "-shm")
         val dbBackup = File(dbFile.path + RESTORE_BACKUP_SUFFIX)
+        val walBackup = File(dbFile.path + "-wal" + RESTORE_BACKUP_SUFFIX)
+        val shmBackup = File(dbFile.path + "-shm" + RESTORE_BACKUP_SUFFIX)
         val marker = File(dbFile.path + RESTORE_MARKER_SUFFIX)
         if (!dbBackup.exists() || !marker.exists()) return false
-        if (!isValidSnapshot(
-                dbBackup,
-                File(dbFile.path + "-wal" + RESTORE_BACKUP_SUFFIX),
-                File(dbFile.path + "-shm" + RESTORE_BACKUP_SUFFIX),
-            )
-        ) {
-            return false
-        }
+        if (!isValidSnapshot(dbBackup, walBackup, shmBackup)) return false
         runCatching { database.close() }
+        val stagedMain = File(dbFile.path + RESTORE_ROLLBACK_NEW_SUFFIX)
+        val stagedWal = File(walFile.path + RESTORE_ROLLBACK_NEW_SUFFIX)
+        val stagedShm = File(shmFile.path + RESTORE_ROLLBACK_NEW_SUFFIX)
         val restored = runCatching {
-            Files.copy(dbBackup.toPath(), dbFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            listOf(
-                dbFile.path + "-wal" to dbFile.path + "-wal" + RESTORE_BACKUP_SUFFIX,
-                dbFile.path + "-shm" to dbFile.path + "-shm" + RESTORE_BACKUP_SUFFIX,
-            ).forEach { (targetPath, backupPath) ->
-                val backup = File(backupPath)
-                if (backup.exists()) {
-                    Files.copy(backup.toPath(), File(targetPath).toPath(), StandardCopyOption.REPLACE_EXISTING)
-                } else {
-                    Files.deleteIfExists(File(targetPath).toPath())
-                }
-            }
+            stageSnapshot(dbBackup, stagedMain)
+            if (walBackup.exists()) stageSnapshot(walBackup, stagedWal)
+            if (shmBackup.exists()) stageSnapshot(shmBackup, stagedShm)
+            // Move sidecars first, main last. The marker remains until all moves succeed.
+            if (stagedWal.exists()) moveAtomically(stagedWal, walFile) else Files.deleteIfExists(walFile.toPath())
+            if (stagedShm.exists()) moveAtomically(stagedShm, shmFile) else Files.deleteIfExists(shmFile.toPath())
+            moveAtomically(stagedMain, dbFile)
             true
         }.getOrDefault(false)
+        listOf(stagedMain, stagedWal, stagedShm).forEach { runCatching { Files.deleteIfExists(it.toPath()) } }
         if (!restored) return false
         runCatching {
             val currency = marker.readText()
@@ -296,9 +301,14 @@ class BackupManager(
                 ?.trim()
             if (!currency.isNullOrBlank()) preferences.setCurrencyCode(currency)
         }
-        // Cleanup is best-effort and must not turn a completed rollback into a failure.
+        // Consume the marker first; cleanup is best-effort and must not undo the rollback.
         runCatching { cleanupRestoreBackups() }
         return true
+    }
+
+    private fun stageSnapshot(source: File, target: File) {
+        Files.copy(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        FileOutputStream(target, true).use { it.fd.sync() }
     }
 
     private fun isValidSnapshot(dbFile: File, walFile: File, shmFile: File): Boolean {
@@ -418,6 +428,7 @@ class BackupManager(
     ): DbFiles {
         val created = mutableListOf<File>()
         return try {
+            deleteRollbackSnapshotFiles()
             val db = snapshotFile(dbFile)?.also(created::add)
             val wal = snapshotFile(walFile)?.also(created::add)
             val shm = snapshotFile(shmFile)?.also(created::add)
@@ -427,6 +438,16 @@ class BackupManager(
             created.forEach { runCatching { Files.deleteIfExists(it.toPath()) } }
             runCatching { deleteRollbackMarker() }
             throw t
+        }
+    }
+
+    private fun deleteRollbackSnapshotFiles() {
+        val dbFile = context.getDatabasePath(dbName)
+        Files.deleteIfExists(File(dbFile.path + RESTORE_MARKER_SUFFIX).toPath())
+        Files.deleteIfExists(File(dbFile.path + RESTORE_MARKER_SUFFIX + ".tmp").toPath())
+        listOf(dbFile, File(dbFile.path + "-wal"), File(dbFile.path + "-shm")).forEach { file ->
+            Files.deleteIfExists(File(file.path + RESTORE_BACKUP_SUFFIX).toPath())
+            Files.deleteIfExists(File(file.path + RESTORE_BACKUP_SUFFIX + ".tmp").toPath())
         }
     }
 
@@ -558,6 +579,7 @@ class BackupManager(
         const val DB_SHM_ENTRY = "database.db-shm"
         private const val RESTORE_BACKUP_SUFFIX = ".before-restore"
         private const val RESTORE_MARKER_SUFFIX = ".before-restore.ok"
+        private const val RESTORE_ROLLBACK_NEW_SUFFIX = ".rollback-new"
         private const val RESTORE_NEW_SUFFIX = ".restore-new"
     }
 }

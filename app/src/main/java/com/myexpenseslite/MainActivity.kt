@@ -41,12 +41,14 @@ import com.myexpenseslite.ui.theme.SpendwiseTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private val templateGenerationViewModel: TemplateGenerationViewModel by viewModels()
+    private val recoveryMessage = MutableStateFlow<String?>(null)
 
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
@@ -140,6 +142,11 @@ class MainActivity : ComponentActivity() {
                 if (backupManager.rollbackLastRestore()) {
                     Log.w("Spendwise", "Restored database failed to open; rolled back to previous data.")
                     runOnUiThread { restartApp() }
+                } else if (backupManager.hasPendingRollback()) {
+                    Log.e("Spendwise", "Rollback failed; keeping the recovery marker.")
+                    recoveryMessage.value =
+                        "Spendwise could not recover the previous database automatically. " +
+                            "Restart the app to try again, or restore a backup file."
                 }
                 return@launch
             }
@@ -150,6 +157,20 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         setContent {
+            val recovery by recoveryMessage.collectAsStateWithLifecycle()
+            if (recovery != null) {
+                MaterialTheme {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text("Recovery needed", style = MaterialTheme.typography.headlineSmall)
+                        Text(recovery.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = { restartApp() }) { Text("Restart app") }
+                    }
+                }
+                return@setContent
+            }
             val themeSettings by themePreferencesRepository.settings.collectAsStateWithLifecycle()
             val glassQuality by frameMonitor.quality.collectAsStateWithLifecycle()
             // Apply the launcher icon once per launch, and only when this activity is

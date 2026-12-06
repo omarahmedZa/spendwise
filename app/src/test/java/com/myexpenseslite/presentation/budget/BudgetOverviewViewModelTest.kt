@@ -294,7 +294,10 @@ class BudgetOverviewViewModelTest {
 
         vm.deleteBudget(9L)
         advanceUntilIdle()
+        assertTrue(vm.uiState.value.deleteError?.contains("Could not delete budget") == true)
 
+        repo.emitChange()
+        advanceUntilIdle()
         assertTrue(vm.uiState.value.deleteError?.contains("Could not delete budget") == true)
     }
 
@@ -302,6 +305,10 @@ class BudgetOverviewViewModelTest {
         private val state = kotlinx.coroutines.flow.MutableStateFlow(budgets)
         val deletedIds = mutableListOf<Long>()
         var failDelete = false
+
+        fun emitChange() {
+            state.value = state.value.map { it.copy(amountMinor = MoneyMinor(it.amountMinor.cents + 1)) }
+        }
         override fun observeBudgets(): Flow<List<Budget>> = state
         override fun observeBudgetsForCategory(categoryId: Long): Flow<List<Budget>> =
             state.map { list -> list.filter { it.categoryId == categoryId } }

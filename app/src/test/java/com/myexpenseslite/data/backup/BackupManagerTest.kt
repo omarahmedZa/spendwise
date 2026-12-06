@@ -7,6 +7,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.myexpenseslite.data.local.db.AppDatabase
+import com.myexpenseslite.data.local.db.MIGRATION_1_2
+import com.myexpenseslite.data.local.db.MIGRATION_2_3
+import com.myexpenseslite.data.local.db.MIGRATION_3_4
+import com.myexpenseslite.data.local.db.MIGRATION_4_5
+import com.myexpenseslite.data.local.db.MIGRATION_5_6
+import com.myexpenseslite.data.local.db.MIGRATION_6_7
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import java.io.File
 import java.io.FileOutputStream
@@ -17,8 +23,10 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
+import org.json.JSONObject
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -90,6 +98,30 @@ class BackupManagerTest {
             assertNotNull(zip.getEntry(BackupManager.DB_ENTRY))
         }
         file.delete()
+    }
+
+    @Test
+    fun `restoreBackup migrates a real schema 6 database and preserves rows`() {
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
+        val backupUri = writeBackupZip(
+            schemaVersion = 6,
+            dbBytes = realV6DatabaseBytes(),
+            walBytes = null,
+            shmBytes = null,
+        )
+
+        val result = manager.restoreBackup(backupUri)
+
+        assertTrue("$result", result is BackupResult.Success)
+        val reopened = Room.databaseBuilder(context, AppDatabase::class.java, DB_NAME)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .allowMainThreadQueries()
+            .build()
+        reopened.openHelper.writableDatabase.query("SELECT name FROM accounts").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("Cash", cursor.getString(0))
+        }
+        reopened.close()
     }
 
     @Test
@@ -250,6 +282,28 @@ class BackupManagerTest {
     }
 
     @Test
+    fun `cleanup failure still consumes the rollback marker`() {
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
+        val supported = db.openHelper.readableDatabase.version
+        val backupUri = writeBackupZip(
+            schemaVersion = supported,
+            dbBytes = validDatabaseBytes(supported),
+            walBytes = null,
+            shmBytes = null,
+        )
+        assertTrue(manager.restoreBackup(backupUri) is BackupResult.Success)
+        val blocker = File(dbFile.path + "-shm.before-restore")
+        blocker.deleteRecursively()
+        assertTrue(blocker.mkdirs())
+        File(blocker, "keep").writeText("x")
+
+        assertThrows(Exception::class.java) { manager.cleanupRestoreBackups() }
+
+        assertEquals(false, File(dbFile.path + ".before-restore.ok").exists())
+        assertEquals(false, manager.rollbackLastRestore())
+    }
+
+    @Test
     fun `cleanupRestoreBackups removes restore working files too`() {
         val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
         val working = File(dbFile.path + ".restore-new")
@@ -326,6 +380,48 @@ class BackupManagerTest {
         assertEquals(originalDbBytes.toList(), dbFile.readBytes().toList())
         assertTrue(walFile.exists())
         assertEquals(originalWalBytes.toList(), walFile.readBytes().toList())
+    }
+
+    private fun realV6DatabaseBytes(): ByteArray {
+        val schema = listOf(
+            File("schemas/com.myexpenseslite.data.local.db.AppDatabase/6.json"),
+            File("../schemas/com.myexpenseslite.data.local.db.AppDatabase/6.json"),
+            File("app/schemas/com.myexpenseslite.data.local.db.AppDatabase/6.json"),
+        ).firstOrNull { it.exists() } ?: error("schema 6.json not found")
+        val databaseJson = JSONObject(schema.readText()).getJSONObject("database")
+        val file = File(context.cacheDir, "real-v6-${System.nanoTime()}.db")
+        val sqlite = SQLiteDatabase.openOrCreateDatabase(file, null)
+        try {
+            val entities = databaseJson.getJSONArray("entities")
+            for (i in 0 until entities.length()) {
+                val entity = entities.getJSONObject(i)
+                val table = entity.getString("tableName")
+                sqlite.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
+                val indices = entity.optJSONArray("indices") ?: continue
+                for (j in 0 until indices.length()) {
+                    sqlite.execSQL(
+                        indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", table),
+                    )
+                }
+            }
+            sqlite.execSQL(
+                "CREATE TABLE IF NOT EXISTS room_master_table " +
+                    "(id INTEGER PRIMARY KEY, identity_hash TEXT NOT NULL)",
+            )
+            sqlite.execSQL(
+                "INSERT INTO room_master_table (id, identity_hash) VALUES (42, ?)",
+                arrayOf(databaseJson.getString("identityHash")),
+            )
+            sqlite.execSQL(
+                "INSERT INTO accounts (name, initialBalanceMinor, isArchived) VALUES ('Cash', 12345, 0)",
+            )
+            sqlite.version = 6
+        } finally {
+            sqlite.close()
+        }
+        val bytes = file.readBytes()
+        file.delete()
+        return bytes
     }
 
     private fun validDatabaseBytes(version: Int): ByteArray {
