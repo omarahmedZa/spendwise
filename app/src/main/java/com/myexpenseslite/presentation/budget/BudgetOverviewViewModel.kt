@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -61,11 +62,13 @@ class BudgetOverviewViewModel(
     init {
         viewModelScope.launch {
             observeBudgetOverviewUseCase.execute(today()).collectLatest { items ->
-                _uiState.value = BudgetOverviewUiState(
-                    items = items,
-                    itemsByStatus = items.groupBy { it.status },
-                    currencyCode = currencyCode,
-                )
+                _uiState.update {
+                    it.copy(
+                        items = items,
+                        itemsByStatus = items.groupBy { item -> item.status },
+                        currencyCode = currencyCode,
+                    )
+                }
             }
         }
     }

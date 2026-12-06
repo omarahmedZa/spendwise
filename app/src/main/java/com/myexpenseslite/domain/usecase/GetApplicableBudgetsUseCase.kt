@@ -26,7 +26,11 @@ class GetApplicableBudgetsUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val budgetCalculator: BudgetCalculator,
 ) {
-    fun execute(categoryId: Long, date: LocalDate): Flow<List<ApplicableBudget>> {
+    fun execute(
+        categoryId: Long,
+        date: LocalDate,
+        excludeTransactionId: Long? = null,
+    ): Flow<List<ApplicableBudget>> {
         return categoryRepository.observeCategory(categoryId).flatMapLatest { category ->
             if (category == null) return@flatMapLatest flowOf(emptyList())
             categoryRepository.observeAncestorChain(categoryId).flatMapLatest { ancestors ->
@@ -45,7 +49,7 @@ class GetApplicableBudgetsUseCase @Inject constructor(
                 }.flatMapLatest { activeBudgets ->
                     if (activeBudgets.isEmpty()) return@flatMapLatest flowOf(emptyList())
                     val detailFlows = activeBudgets.map { active ->
-                        observeApplicableBudget(active, categoryId, date)
+                        observeApplicableBudget(active, categoryId, date, excludeTransactionId)
                     }
                     combine(detailFlows) { details ->
                         details.toList().sortedBy { it.scope.sortOrder() }
@@ -59,13 +63,17 @@ class GetApplicableBudgetsUseCase @Inject constructor(
         active: ActiveBudget,
         selectedCategoryId: Long,
         date: LocalDate,
+        excludeTransactionId: Long?,
     ): Flow<ApplicableBudget> {
         return categoryRepository.observeSubtreeCategoryIds(active.budget.categoryId).flatMapLatest { subtreeIds ->
             transactionRepository.observeTransactionsByCategoryIdsAndDateRange(
                 categoryIds = subtreeIds,
                 start = active.budget.startDate,
                 end = active.period.end,
-            ).map { transactions ->
+            ).map { allTransactions ->
+                val transactions = excludeTransactionId?.let { id ->
+                    allTransactions.filterNot { it.id == id }
+                } ?: allTransactions
                 val summary = summaryWithRollover(active.budget, active.period, transactions, subtreeIds)
                 ApplicableBudget(
                     budget = active.budget,

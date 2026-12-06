@@ -24,9 +24,17 @@ data class CsvImportResult(
 class CsvImporter {
 
     fun parse(text: String): CsvImportResult {
+        fun isHeaderRecord(record: List<String>): Boolean {
+            val cells = record.map { it.trim().lowercase() }
+            return REQUIRED_HEADERS.all { it in cells }
+        }
+
         val normalized = text.removePrefix("\uFEFF")
         val lines = normalized.lines().toMutableList()
-        val headerLine = lines.indexOfFirst { it.trimStart().lowercase().startsWith("date,") }
+        val headerLine = lines.indexOfFirst { line ->
+            runCatching { parseCsv(line).firstOrNull()?.let(::isHeaderRecord) == true }
+                .getOrDefault(false)
+        }
         val prefix = if (headerLine > 0) lines.take(headerLine).joinToString("\n") else ""
         val currencyCode = Regex("^\\s*#\\s*spendwise_currency=([A-Za-z]{3})\\s*$", RegexOption.MULTILINE)
             .find(prefix)
@@ -39,10 +47,9 @@ class CsvImporter {
             }
         }
         val allRecords = parseCsv(lines.joinToString("\n"))
-        val leadingBlank = allRecords.indexOfFirst { record -> record.any { it.isNotBlank() } }
-            .coerceAtLeast(0)
-        val lineOffset = if (headerLine >= 0) headerLine else leadingBlank
-        val records = allRecords.drop(leadingBlank)
+        val headerRecordIndex = allRecords.indexOfFirst { isHeaderRecord(it) }
+        val lineOffset = if (headerLine >= 0) headerLine else headerRecordIndex.coerceAtLeast(0)
+        val records = if (headerRecordIndex >= 0) allRecords.drop(headerRecordIndex) else allRecords
         if (records.isEmpty()) {
             return CsvImportResult(emptyList(), listOf("The file is empty."), currencyCode)
         }
@@ -136,6 +143,10 @@ class CsvImporter {
             )
         }
         return CsvImportResult(rows, errors, currencyCode)
+    }
+
+    private companion object {
+        val REQUIRED_HEADERS = listOf("date", "type", "amount_minor", "category", "account")
     }
 
     private fun parseCsv(text: String): List<List<String>> {

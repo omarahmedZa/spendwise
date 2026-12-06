@@ -152,7 +152,7 @@ class GenerateDueTemplateTransactionsUseCaseTest {
 
         assertEquals(0, useCase.execute(LocalDate.of(2026, 11, 30)))
         assertEquals(0, txRepo.saved.size)
-        assertEquals(LocalDate.of(2026, 11, 30), templateRepo.current().single().lastGeneratedDate)
+        assertEquals(LocalDate.of(2026, 11, 1), templateRepo.current().single().lastGeneratedDate)
     }
 
     @Test
@@ -169,7 +169,29 @@ class GenerateDueTemplateTransactionsUseCaseTest {
 
         assertEquals(0, useCase.execute(LocalDate.of(2026, 11, 30)))
         assertEquals(0, txRepo.saved.size)
-        assertEquals(LocalDate.of(2026, 11, 30), templateRepo.current().single().lastGeneratedDate)
+        assertEquals(LocalDate.of(2026, 11, 1), templateRepo.current().single().lastGeneratedDate)
+    }
+
+    @Test
+    fun `unarchiving resumes on the scheduled cadence without a backlog`() = runTest {
+        val template = periodicTemplate()
+        val templateRepo = FakeTemplateRepository(listOf(template))
+        val txRepo = FakeTransactionRepository(templateRepo)
+        GenerateDueTemplateTransactionsUseCase(
+            templateRepo,
+            txRepo,
+            FakeAccountRepository(listOf(Account(id = 1L, name = "Cash"))),
+            FakeCategoryRepository(listOf(Category(id = 1L, name = "Food", isArchived = true))),
+        ).execute(LocalDate.of(2026, 11, 30))
+
+        GenerateDueTemplateTransactionsUseCase(
+            templateRepo,
+            txRepo,
+            FakeAccountRepository(listOf(Account(id = 1L, name = "Cash"))),
+            FakeCategoryRepository(listOf(Category(id = 1L, name = "Food"))),
+        ).execute(LocalDate.of(2026, 12, 15))
+
+        assertEquals(listOf(LocalDate.of(2026, 12, 1)), txRepo.saved.map { it.date })
     }
 
     private class FakeCategoryRepository(

@@ -227,6 +227,42 @@ class TransactionsViewModelTest {
     }
 
     @Test
+    fun `moving an expense across periods includes carried rollover in the preview`() = runTest(dispatcher) {
+        val account = Account(id = 1L, name = "Cash")
+        val food = Category(id = 1L, name = "Food")
+        val existing = Transaction(
+            id = 1L,
+            type = TransactionType.EXPENSE,
+            amountMinor = MoneyMinor(90_00),
+            date = LocalDate.of(2026, 11, 20),
+            accountId = 1L,
+            categoryId = 1L,
+        )
+        val budget = Budget(
+            id = 1L,
+            categoryId = 1L,
+            amountMinor = MoneyMinor(50_00),
+            periodType = BudgetPeriodType.MONTHLY,
+            startDate = LocalDate.of(2026, 11, 1),
+            rolloverMode = RolloverMode.CARRY_UNUSED,
+        )
+        val vm = buildViewModel(
+            accounts = listOf(account),
+            transactions = listOf(existing),
+            categories = listOf(food),
+            budgets = listOf(budget),
+            today = LocalDate.of(2026, 12, 15),
+        )
+        advanceUntilIdle()
+
+        vm.startEdit(existing)
+        vm.onDateChange(LocalDate.of(2026, 12, 5))
+        advanceUntilIdle()
+
+        assertEquals(MoneyMinor(10_00), vm.uiState.value.primaryImpact?.remainingAfter)
+    }
+
+    @Test
     fun `new transactions require an active account`() = runTest(dispatcher) {
         val archived = Account(id = 1L, name = "Old", isArchived = true)
         val food = Category(id = 1L, name = "Food")

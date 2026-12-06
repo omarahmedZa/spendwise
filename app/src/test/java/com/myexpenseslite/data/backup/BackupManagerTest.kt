@@ -162,10 +162,91 @@ class BackupManagerTest {
 
         assertTrue(manager.restoreBackup(backupUri) is BackupResult.Success)
         assertTrue(File(dbFile.path + ".before-restore").exists())
+        assertTrue(File(dbFile.path + ".before-restore.ok").exists())
 
         manager.cleanupRestoreBackups()
 
         assertEquals(false, File(dbFile.path + ".before-restore").exists())
+        assertEquals(false, File(dbFile.path + ".before-restore.ok").exists())
+    }
+
+    @Test
+    fun `rollbackLastRestore refuses a missing main database copy`() {
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
+        val supported = db.openHelper.readableDatabase.version
+        val backupUri = writeBackupZip(
+            schemaVersion = supported,
+            dbBytes = validDatabaseBytes(supported),
+            walBytes = null,
+            shmBytes = null,
+        )
+        assertTrue(manager.restoreBackup(backupUri) is BackupResult.Success)
+        val liveDb = context.getDatabasePath(DB_NAME)
+        val before = liveDb.readBytes()
+        File(liveDb.path + ".before-restore").delete()
+        File(liveDb.path + "-wal.before-restore").writeText("stale")
+
+        assertEquals(false, manager.rollbackLastRestore())
+        assertTrue(liveDb.exists())
+        assertEquals(before.toList(), liveDb.readBytes().toList())
+    }
+
+    @Test
+    fun `rollbackLastRestore refuses a corrupt main database copy`() {
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
+        val supported = db.openHelper.readableDatabase.version
+        val backupUri = writeBackupZip(
+            schemaVersion = supported,
+            dbBytes = validDatabaseBytes(supported),
+            walBytes = null,
+            shmBytes = null,
+        )
+        assertTrue(manager.restoreBackup(backupUri) is BackupResult.Success)
+        val liveDb = context.getDatabasePath(DB_NAME)
+        val before = liveDb.readBytes()
+        File(liveDb.path + ".before-restore").writeText("partial-copy")
+
+        assertEquals(false, manager.rollbackLastRestore())
+        assertEquals(before.toList(), liveDb.readBytes().toList())
+    }
+
+    @Test
+    fun `rollbackLastRestore restores the previous currency`() {
+        val preferences = UserPreferencesRepository(context)
+        preferences.setCurrencyCode("USD")
+        val manager = BackupManager(context, db, preferences, DB_NAME)
+        val supported = db.openHelper.readableDatabase.version
+        val backupUri = writeBackupZip(
+            schemaVersion = supported,
+            dbBytes = validDatabaseBytes(supported),
+            walBytes = null,
+            shmBytes = null,
+            currencyCode = "EUR",
+        )
+        assertTrue(manager.restoreBackup(backupUri) is BackupResult.Success)
+        assertEquals("EUR", preferences.getCurrencyCode())
+        assertTrue(manager.rollbackLastRestore())
+        assertEquals("USD", preferences.getCurrencyCode())
+    }
+
+    @Test
+    fun `restoreBackup rejects an empty SQLite database`() {
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
+        val empty = File(context.cacheDir, "empty-${System.nanoTime()}.db")
+        SQLiteDatabase.openOrCreateDatabase(empty, null).close()
+        val backupUri = writeBackupZip(
+            schemaVersion = db.openHelper.readableDatabase.version,
+            dbBytes = empty.readBytes(),
+            walBytes = null,
+            shmBytes = null,
+        )
+        empty.delete()
+
+        val result = manager.restoreBackup(backupUri)
+
+        assertTrue(result is BackupResult.Error)
+        assertTrue((result as BackupResult.Error).message.contains("invalid"))
+        assertTrue(db.isOpen)
     }
 
     @Test

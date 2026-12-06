@@ -130,7 +130,7 @@ class BackupManager(
             dbFile.parentFile?.mkdirs()
 
             checkpoint()
-            currentBackups = backupCurrentFiles(dbFile, walFile, shmFile)
+            currentBackups = backupCurrentFiles(dbFile, walFile, shmFile, preferences.getCurrencyCode())
             try {
                 database.close()
             } finally {
@@ -194,6 +194,24 @@ class BackupManager(
             file.writeBytes(bytes)
             extracted.walBytes?.let { File(file.path + "-wal").writeBytes(it) }
             extracted.shmBytes?.let { File(file.path + "-shm").writeBytes(it) }
+            val inspection = runCatching {
+                SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { sqlite ->
+                    val version = sqlite.version
+                    if (version < 1) return@use "the database has no schema version"
+                    val tables = sqlite.rawQuery(
+                        "SELECT name FROM sqlite_master WHERE type='table'",
+                        null,
+                    ).use { cursor ->
+                        buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }
+                    }
+                    when {
+                        "room_master_table" !in tables -> "the database is not a Spendwise Room database"
+                        "accounts" !in tables -> "the database is missing the accounts table"
+                        else -> null
+                    }
+                }
+            }.getOrElse { "the database is unreadable: ${it.message ?: "unknown error"}" }
+            if (inspection != null) return inspection
             validationDb = Room.databaseBuilder(context, AppDatabase::class.java, name)
                 .addMigrations(
                     MIGRATION_1_2,
@@ -228,31 +246,88 @@ class BackupManager(
         val dbFile = context.getDatabasePath(dbName)
         listOf(dbFile, File(dbFile.path + "-wal"), File(dbFile.path + "-shm")).forEach { file ->
             Files.deleteIfExists(File(file.path + RESTORE_BACKUP_SUFFIX).toPath())
+            Files.deleteIfExists(File(file.path + RESTORE_BACKUP_SUFFIX + ".tmp").toPath())
             Files.deleteIfExists(File(file.path + RESTORE_NEW_SUFFIX).toPath())
         }
+        Files.deleteIfExists(File(dbFile.path + RESTORE_MARKER_SUFFIX).toPath())
+        Files.deleteIfExists(File(dbFile.path + RESTORE_MARKER_SUFFIX + ".tmp").toPath())
     }
 
     /**
      * Restores the pre-restore database after a failed first launch on the restored data.
-     * Returns true when a rollback copy existed and was applied.
+     * Only runs when the snapshot marker and a valid main DB copy exist. Returns true when the
+     * database files were replaced; cleanup failures do not undo a successful rollback.
      */
     fun rollbackLastRestore(): Boolean {
         val dbFile = context.getDatabasePath(dbName)
-        val targets = listOf(dbFile, File(dbFile.path + "-wal"), File(dbFile.path + "-shm"))
-        if (targets.none { File(it.path + RESTORE_BACKUP_SUFFIX).exists() }) return false
+        val dbBackup = File(dbFile.path + RESTORE_BACKUP_SUFFIX)
+        val marker = File(dbFile.path + RESTORE_MARKER_SUFFIX)
+        if (!dbBackup.exists() || !marker.exists()) return false
+        if (!isValidSnapshot(
+                dbBackup,
+                File(dbFile.path + "-wal" + RESTORE_BACKUP_SUFFIX),
+                File(dbFile.path + "-shm" + RESTORE_BACKUP_SUFFIX),
+            )
+        ) {
+            return false
+        }
         runCatching { database.close() }
-        return runCatching {
-            targets.forEach { target ->
-                val backup = File(target.path + RESTORE_BACKUP_SUFFIX)
+        val restored = runCatching {
+            Files.copy(dbBackup.toPath(), dbFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            listOf(
+                dbFile.path + "-wal" to dbFile.path + "-wal" + RESTORE_BACKUP_SUFFIX,
+                dbFile.path + "-shm" to dbFile.path + "-shm" + RESTORE_BACKUP_SUFFIX,
+            ).forEach { (targetPath, backupPath) ->
+                val backup = File(backupPath)
                 if (backup.exists()) {
-                    Files.copy(backup.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    Files.copy(backup.toPath(), File(targetPath).toPath(), StandardCopyOption.REPLACE_EXISTING)
                 } else {
-                    Files.deleteIfExists(target.toPath())
+                    Files.deleteIfExists(File(targetPath).toPath())
                 }
             }
-            cleanupRestoreBackups()
             true
         }.getOrDefault(false)
+        if (!restored) return false
+        runCatching {
+            val currency = marker.readText()
+                .lineSequence()
+                .firstOrNull { it.startsWith("currency=") }
+                ?.removePrefix("currency=")
+                ?.trim()
+            if (!currency.isNullOrBlank()) preferences.setCurrencyCode(currency)
+        }
+        // Cleanup is best-effort and must not turn a completed rollback into a failure.
+        runCatching { cleanupRestoreBackups() }
+        return true
+    }
+
+    private fun isValidSnapshot(dbFile: File, walFile: File, shmFile: File): Boolean {
+        val temp = File.createTempFile("restore-check-", ".db", context.cacheDir)
+        return try {
+            val header = ByteArray(SQLITE_HEADER.size)
+            val read = dbFile.inputStream().use { it.read(header) }
+            if (read != header.size || !header.contentEquals(SQLITE_HEADER)) return false
+            temp.writeBytes(dbFile.readBytes())
+            if (walFile.exists()) Files.copy(walFile.toPath(), File(temp.path + "-wal").toPath(), StandardCopyOption.REPLACE_EXISTING)
+            if (shmFile.exists()) Files.copy(shmFile.toPath(), File(temp.path + "-shm").toPath(), StandardCopyOption.REPLACE_EXISTING)
+            SQLiteDatabase.openDatabase(temp.path, null, SQLiteDatabase.OPEN_READONLY).use { sqlite ->
+                if (sqlite.version < 1) return false
+                val integrity = sqlite.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else "no result"
+                }
+                if (integrity != "ok") return false
+                sqlite.rawQuery(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name='room_master_table'",
+                    null,
+                ).use { cursor -> cursor.moveToFirst() }
+            }
+        } catch (_: Throwable) {
+            false
+        } finally {
+            Files.deleteIfExists(temp.toPath())
+            Files.deleteIfExists(File(temp.path + "-wal").toPath())
+            Files.deleteIfExists(File(temp.path + "-shm").toPath())
+        }
     }
 
     private fun checkpoint() {
@@ -335,19 +410,64 @@ class BackupManager(
         return "$prefix: $detail"
     }
 
-    private fun backupCurrentFiles(dbFile: File, walFile: File, shmFile: File): DbFiles {
-        return DbFiles(
-            db = backupFile(dbFile),
-            wal = backupFile(walFile),
-            shm = backupFile(shmFile),
-        )
+    private fun backupCurrentFiles(
+        dbFile: File,
+        walFile: File,
+        shmFile: File,
+        previousCurrency: String,
+    ): DbFiles {
+        val created = mutableListOf<File>()
+        return try {
+            val db = snapshotFile(dbFile)?.also(created::add)
+            val wal = snapshotFile(walFile)?.also(created::add)
+            val shm = snapshotFile(shmFile)?.also(created::add)
+            writeRollbackMarker(previousCurrency)
+            DbFiles(db = db, wal = wal, shm = shm)
+        } catch (t: Throwable) {
+            created.forEach { runCatching { Files.deleteIfExists(it.toPath()) } }
+            runCatching { deleteRollbackMarker() }
+            throw t
+        }
     }
 
-    private fun backupFile(file: File): File? {
+    private fun snapshotFile(file: File): File? {
         if (!file.exists()) return null
         val backup = File(file.path + RESTORE_BACKUP_SUFFIX)
-        Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        val temp = File(file.path + RESTORE_BACKUP_SUFFIX + ".tmp")
+        Files.copy(file.toPath(), temp.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        FileOutputStream(temp, true).use { it.fd.sync() }
+        moveAtomically(temp, backup)
         return backup
+    }
+
+    private fun writeRollbackMarker(currency: String) {
+        val dbFile = context.getDatabasePath(dbName)
+        val marker = File(dbFile.path + RESTORE_MARKER_SUFFIX)
+        val temp = File(dbFile.path + RESTORE_MARKER_SUFFIX + ".tmp")
+        FileOutputStream(temp).use { output ->
+            output.write("currency=$currency\n".toByteArray(Charsets.UTF_8))
+            output.fd.sync()
+        }
+        moveAtomically(temp, marker)
+    }
+
+    private fun deleteRollbackMarker() {
+        val dbFile = context.getDatabasePath(dbName)
+        Files.deleteIfExists(File(dbFile.path + RESTORE_MARKER_SUFFIX).toPath())
+        Files.deleteIfExists(File(dbFile.path + RESTORE_MARKER_SUFFIX + ".tmp").toPath())
+    }
+
+    private fun moveAtomically(source: File, target: File) {
+        try {
+            Files.move(
+                source.toPath(),
+                target.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE,
+            )
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
     }
 
     private fun writeRestoreFiles(
@@ -416,12 +536,6 @@ class BackupManager(
         }
     }
 
-    private fun cleanupBackupFiles(backups: DbFiles) {
-        listOfNotNull(backups.db, backups.wal, backups.shm).forEach { file ->
-            Files.deleteIfExists(file.toPath())
-        }
-    }
-
     private data class DbFiles(
         val db: File?,
         val wal: File?,
@@ -443,6 +557,7 @@ class BackupManager(
         const val DB_WAL_ENTRY = "database.db-wal"
         const val DB_SHM_ENTRY = "database.db-shm"
         private const val RESTORE_BACKUP_SUFFIX = ".before-restore"
+        private const val RESTORE_MARKER_SUFFIX = ".before-restore.ok"
         private const val RESTORE_NEW_SUFFIX = ".restore-new"
     }
 }

@@ -1,6 +1,7 @@
 package com.myexpenseslite.data.export
 
 import com.myexpenseslite.domain.model.Transaction
+import java.time.temporal.ChronoUnit
 
 /** Stable identity used to skip rows that are already present when the same CSV is imported again. */
 object CsvImportFingerprint {
@@ -8,7 +9,7 @@ object CsvImportFingerprint {
         transaction.type.name,
         transaction.amountMinor.cents.toString(),
         transaction.date.toString(),
-        transaction.time?.toString().orEmpty(),
+        transaction.time?.truncatedTo(ChronoUnit.SECONDS)?.toString().orEmpty(),
         transaction.accountId.toString(),
         transaction.categoryId?.toString().orEmpty(),
         transaction.transferToAccountId?.toString().orEmpty(),

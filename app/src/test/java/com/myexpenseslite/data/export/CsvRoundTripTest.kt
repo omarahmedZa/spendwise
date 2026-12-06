@@ -94,6 +94,21 @@ class CsvRoundTripTest {
     }
 
     @Test
+    fun `reordered and spaced headers are detected after currency metadata`() {
+        val csv = """
+            # spendwise_currency=USD
+            type,date ,amount_minor,category,account
+            EXPENSE,2026-12-06,100,Food,Main
+        """.trimIndent()
+
+        val parsed = importer.parse(csv)
+
+        assertEquals("USD", parsed.currencyCode)
+        assertEquals(1, parsed.rows.size)
+        assertEquals(TransactionType.EXPENSE, parsed.rows.single().type)
+    }
+
+    @Test
     fun `currency metadata is optional for older files`() {
         val csv = "date,type,amount_minor,category,account,time\n2026-12-06,EXPENSE,100,Food,Main,\n"
 

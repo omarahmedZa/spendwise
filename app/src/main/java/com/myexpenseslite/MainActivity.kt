@@ -130,19 +130,23 @@ class MainActivity : ComponentActivity() {
         requestHighRefreshRate()
         // One-time category tree repair. It is idempotent and safe to call on every launch.
         lifecycleScope.launch(Dispatchers.IO) {
-            runCatching {
+            val maintenance = runCatching {
                 categoryHierarchyRepair.repairIfNeeded()
                 categorySymbolMigration.migrateIfNeeded()
-                // The restored database has opened successfully; the rollback copy is no longer
-                // needed. Keeping it until here makes a broken restore recoverable.
-                backupManager.cleanupRestoreBackups()
-            }.onFailure { error ->
+            }
+            if (maintenance.isFailure) {
+                val error = maintenance.exceptionOrNull()
                 Log.e("Spendwise", "Startup maintenance failed", error)
                 if (backupManager.rollbackLastRestore()) {
                     Log.w("Spendwise", "Restored database failed to open; rolled back to previous data.")
                     runOnUiThread { restartApp() }
                 }
+                return@launch
             }
+            // The restored database opened successfully. Cleanup is best-effort and must not
+            // trigger a rollback of valid data.
+            runCatching { backupManager.cleanupRestoreBackups() }
+                .onFailure { Log.w("Spendwise", "Could not clean restore copies", it) }
         }
         enableEdgeToEdge()
         setContent {

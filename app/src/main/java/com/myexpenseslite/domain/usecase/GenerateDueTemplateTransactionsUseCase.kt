@@ -92,15 +92,26 @@ class GenerateDueTemplateTransactionsUseCase @Inject constructor(
             RecurrenceFrequency.YEARLY -> date.plusYears(1)
         }
 
-    /** Advances a skipped archived template so unarchiving does not generate a backlog. */
+    /**
+     * Advances a skipped archived template to the last scheduled occurrence, not to today.
+     * Keeping the recurrence anchor means unarchiving resumes on the normal cadence instead of
+     * generating a backlog or shifting monthly/weekly dates.
+     */
     private suspend fun advanceSkipped(template: Template, today: LocalDate) {
         if (template.repeatPlan != TemplateRepeatPlan.PERIODIC) return
         val startDate = template.startDate ?: return
+        val frequency = template.frequency ?: return
         val endLimit = minDate(template.endDate, today) ?: today
         if (endLimit.isBefore(startDate)) return
+        var next = nextDueDate(template, startDate, frequency)
+        var lastScheduled: LocalDate? = null
+        while (!next.isAfter(endLimit)) {
+            lastScheduled = next
+            next = advance(next, frequency)
+        }
         val last = template.lastGeneratedDate
-        if (last == null || last.isBefore(endLimit)) {
-            templateRepository.upsert(template.copy(lastGeneratedDate = endLimit))
+        if (lastScheduled != null && (last == null || lastScheduled.isAfter(last))) {
+            templateRepository.upsert(template.copy(lastGeneratedDate = lastScheduled))
         }
     }
 
