@@ -42,10 +42,15 @@ class ObserveBudgetOverviewUseCase @Inject constructor(
     }
 
     private fun observeItem(budget: Budget, date: LocalDate): Flow<BudgetOverviewItem?> {
-        // Show future and ended budgets too. The current period is preferred; otherwise show
-        // the budget's own first period so it remains visible and deletable.
+        // Show future and ended budgets too. Use the current period when possible; for a
+        // future budget show its first period, and for an ended budget show its final period.
+        val fallbackDate = when {
+            date.isBefore(budget.startDate) -> budget.startDate
+            budget.endDate != null && date.isAfter(budget.endDate) -> budget.endDate
+            else -> budget.startDate
+        }
         val period = budgetCalculator.periodFor(budget, date)
-            ?: budgetCalculator.periodFor(budget, budget.startDate)
+            ?: budgetCalculator.periodFor(budget, fallbackDate)
             ?: return flowOf(null)
         return categoryRepository.observeCategory(budget.categoryId).flatMapLatest { category ->
             if (category == null) return@flatMapLatest flowOf(null)

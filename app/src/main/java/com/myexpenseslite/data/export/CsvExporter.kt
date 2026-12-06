@@ -43,6 +43,6 @@ class CsvExporter {
     companion object {
         const val CURRENCY_PREFIX = "# spendwise_currency="
         const val HEADER = "date,type,amount_minor,category,account,time,note,transfer_to"
-        private val TIME_FORMATTER = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+        private val TIME_FORMATTER = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")
     }
 }

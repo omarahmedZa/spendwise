@@ -130,10 +130,14 @@ class SavingsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.delete(goal)
+                _uiState.update { it.copy(actionError = null) }
             } catch (t: kotlinx.coroutines.CancellationException) {
                 throw t
             } catch (t: Throwable) {
                 Log.e("Spendwise", "Could not delete savings goal", t)
+                _uiState.update {
+                    it.copy(actionError = "Could not delete savings goal: ${t.message ?: "unexpected error"}")
+                }
             }
         }
     }

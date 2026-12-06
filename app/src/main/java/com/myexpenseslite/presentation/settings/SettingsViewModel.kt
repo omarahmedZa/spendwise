@@ -23,7 +23,6 @@ import com.myexpenseslite.data.imports.CategoryHierarchy
 import com.myexpenseslite.data.local.db.AppDatabase
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
-import com.myexpenseslite.domain.model.Category
 import com.myexpenseslite.domain.model.CurrencyCatalog
 import com.myexpenseslite.domain.model.MoneyMinor
 import com.myexpenseslite.domain.model.Transaction

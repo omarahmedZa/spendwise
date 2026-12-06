@@ -79,10 +79,11 @@ fun SettingsScreen(
     SettingsContent(
         state = state,
         onCurrencySelect = { code ->
+            val changed = code != state.currencyCode
             viewModel.onCurrencySelect(code)
             // Every tab ViewModel snapshots the currency at construction. Restart so amount
             // parsing, fraction digits, and formatting all use the new currency.
-            restartApp()
+            if (changed) restartApp()
         },
         onCurrencySearchQueryChange = viewModel::onCurrencySearchQueryChange,
         onExportCsv = { exportLauncher.launch("spendwise-export.csv") },

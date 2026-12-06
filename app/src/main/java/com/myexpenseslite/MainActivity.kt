@@ -136,7 +136,13 @@ class MainActivity : ComponentActivity() {
                 // The restored database has opened successfully; the rollback copy is no longer
                 // needed. Keeping it until here makes a broken restore recoverable.
                 backupManager.cleanupRestoreBackups()
-            }.onFailure { Log.e("Spendwise", "Startup maintenance failed", it) }
+            }.onFailure { error ->
+                Log.e("Spendwise", "Startup maintenance failed", error)
+                if (backupManager.rollbackLastRestore()) {
+                    Log.w("Spendwise", "Restored database failed to open; rolled back to previous data.")
+                    runOnUiThread { restartApp() }
+                }
+            }
         }
         enableEdgeToEdge()
         setContent {
@@ -152,6 +158,10 @@ class MainActivity : ComponentActivity() {
                 // on the matching alias. Never disable the alias that launched the task.
                 if (viaBase || (target != null && intent.component == target)) {
                     launcherIconManager.apply(themeSettings.palette)
+                } else if (target != null) {
+                    // Launched through an older alias after "Later": keep the current task
+                    // alive but make the saved palette's icon available immediately.
+                    launcherIconManager.ensureEnabled(themeSettings.palette)
                 }
             }
             CompositionLocalProvider(

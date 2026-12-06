@@ -155,6 +155,78 @@ class TransactionsViewModelTest {
     }
 
     @Test
+    fun `editing an expense date applies the full amount in the new period`() = runTest(dispatcher) {
+        val account = Account(id = 1L, name = "Cash")
+        val food = Category(id = 1L, name = "Food")
+        val existing = Transaction(
+            id = 1L,
+            type = TransactionType.EXPENSE,
+            amountMinor = MoneyMinor(90_00),
+            date = LocalDate.of(2026, 11, 20),
+            accountId = 1L,
+            categoryId = 1L,
+        )
+        val decemberBudget = Budget(
+            id = 1L,
+            categoryId = 1L,
+            amountMinor = MoneyMinor(100_00),
+            periodType = BudgetPeriodType.MONTHLY,
+            startDate = LocalDate.of(2026, 12, 1),
+        )
+        val vm = buildViewModel(
+            accounts = listOf(account),
+            transactions = listOf(existing),
+            categories = listOf(food),
+            budgets = listOf(decemberBudget),
+            today = LocalDate.of(2026, 12, 15),
+        )
+        advanceUntilIdle()
+
+        vm.startEdit(existing)
+        vm.onDateChange(LocalDate.of(2026, 12, 5))
+        advanceUntilIdle()
+
+        assertEquals(MoneyMinor(10_00), vm.uiState.value.primaryImpact?.remainingAfter)
+    }
+
+    @Test
+    fun `moving a child expense within the same parent budget subtracts the original`() = runTest(dispatcher) {
+        val account = Account(id = 1L, name = "Cash")
+        val food = Category(id = 1L, name = "Food")
+        val coffee = Category(id = 2L, name = "Coffee", parentId = 1L)
+        val groceries = Category(id = 3L, name = "Groceries", parentId = 1L)
+        val existing = Transaction(
+            id = 1L,
+            type = TransactionType.EXPENSE,
+            amountMinor = MoneyMinor(90_00),
+            date = LocalDate.of(2026, 12, 5),
+            accountId = 1L,
+            categoryId = coffee.id,
+        )
+        val parentBudget = Budget(
+            id = 1L,
+            categoryId = food.id,
+            amountMinor = MoneyMinor(100_00),
+            periodType = BudgetPeriodType.MONTHLY,
+            startDate = LocalDate.of(2026, 12, 1),
+        )
+        val vm = buildViewModel(
+            accounts = listOf(account),
+            transactions = listOf(existing),
+            categories = listOf(food, coffee, groceries),
+            budgets = listOf(parentBudget),
+            today = LocalDate.of(2026, 12, 15),
+        )
+        advanceUntilIdle()
+
+        vm.startEdit(existing)
+        vm.onCategoryChange(groceries.id)
+        advanceUntilIdle()
+
+        assertEquals(MoneyMinor(10_00), vm.uiState.value.primaryImpact?.remainingAfter)
+    }
+
+    @Test
     fun `new transactions require an active account`() = runTest(dispatcher) {
         val archived = Account(id = 1L, name = "Old", isArchived = true)
         val food = Category(id = 1L, name = "Food")
@@ -646,10 +718,22 @@ class TransactionsViewModelTest {
             MutableStateFlow(byId.values.toList())
         override fun observeCategory(id: Long): Flow<Category?> =
             MutableStateFlow(byId[id])
-        override fun observeAncestorChain(id: Long): Flow<List<Category>> =
-            MutableStateFlow(emptyList())
-        override fun observeSubtreeCategoryIds(id: Long): Flow<Set<Long>> =
-            MutableStateFlow(setOf(id))
+        override fun observeAncestorChain(id: Long): Flow<List<Category>> {
+            val chain = mutableListOf<Category>()
+            var parentId = byId[id]?.parentId
+            while (parentId != null) {
+                val parent = byId[parentId] ?: break
+                chain += parent
+                parentId = parent.parentId
+            }
+            return MutableStateFlow(chain)
+        }
+        override fun observeSubtreeCategoryIds(id: Long): Flow<Set<Long>> {
+            fun collect(categoryId: Long): Set<Long> =
+                setOf(categoryId) + byId.values.filter { it.parentId == categoryId }
+                    .flatMap { collect(it.id) }
+            return MutableStateFlow(collect(id))
+        }
         override suspend fun upsert(category: Category): Long = category.id
         override suspend fun delete(category: Category) = Unit
     }

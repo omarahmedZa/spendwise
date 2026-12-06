@@ -107,6 +107,23 @@ class CategoryHierarchyRepairTest {
     }
 
     @Test
+    fun `branches hanging off a cycle are not detached`() = runTest {
+        val repo = RepairCategoryRepository(
+            listOf(
+                Category(id = 1L, name = "A", parentId = 2L),
+                Category(id = 2L, name = "B", parentId = 1L),
+                Category(id = 3L, name = "D", parentId = 1L),
+            ),
+        )
+        val repair = CategoryHierarchyRepair(repo, preferences)
+
+        repair.repairIfNeeded()
+
+        val byId = repo.categories.associateBy { it.id }
+        assertEquals(1L, byId.getValue(3L).parentId)
+    }
+
+    @Test
     fun `repair is idempotent and records the version`() = runTest {
         val repo = RepairCategoryRepository(
             listOf(

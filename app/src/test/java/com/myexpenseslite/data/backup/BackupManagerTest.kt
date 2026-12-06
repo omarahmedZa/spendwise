@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.myexpenseslite.data.local.db.AppDatabase
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
@@ -129,6 +130,58 @@ class BackupManagerTest {
     }
 
     @Test
+    fun `restoreBackup rejects an unknown currency code`() {
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
+        val supported = db.openHelper.readableDatabase.version
+        val backupUri = writeBackupZip(
+            schemaVersion = supported,
+            dbBytes = validDatabaseBytes(supported),
+            walBytes = null,
+            shmBytes = null,
+            currencyCode = "ZZZ",
+        )
+
+        val result = manager.restoreBackup(backupUri)
+
+        assertTrue(result is BackupResult.Error)
+        assertTrue((result as BackupResult.Error).message.contains("unsupported currency"))
+        assertTrue(db.isOpen)
+        assertEquals(false, RestoreRestartState.isRestartRequired())
+    }
+
+    @Test
+    fun `successful restore keeps the rollback copy until startup cleanup`() {
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
+        val supported = db.openHelper.readableDatabase.version
+        val backupUri = writeBackupZip(
+            schemaVersion = supported,
+            dbBytes = validDatabaseBytes(supported),
+            walBytes = null,
+            shmBytes = null,
+        )
+
+        assertTrue(manager.restoreBackup(backupUri) is BackupResult.Success)
+        assertTrue(File(dbFile.path + ".before-restore").exists())
+
+        manager.cleanupRestoreBackups()
+
+        assertEquals(false, File(dbFile.path + ".before-restore").exists())
+    }
+
+    @Test
+    fun `cleanupRestoreBackups removes restore working files too`() {
+        val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
+        val working = File(dbFile.path + ".restore-new")
+        working.writeText("partial")
+        File(dbFile.path + ".before-restore").writeText("backup")
+
+        manager.cleanupRestoreBackups()
+
+        assertEquals(false, working.exists())
+        assertEquals(false, File(dbFile.path + ".before-restore").exists())
+    }
+
+    @Test
     fun `restoreBackup rejects non-sqlite bytes before touching current data`() {
         val manager = BackupManager(context, db, UserPreferencesRepository(context), DB_NAME)
         val originalBytes = dbFile.readBytes()
@@ -195,18 +248,22 @@ class BackupManagerTest {
     }
 
     private fun validDatabaseBytes(version: Int): ByteArray {
-        val file = File(context.cacheDir, "valid-${System.nanoTime()}.db")
-        val sqlite = SQLiteDatabase.openOrCreateDatabase(file, null)
+        val name = "valid-${System.nanoTime()}.db"
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+            .allowMainThreadQueries()
+            .build()
+        database.openHelper.writableDatabase
+        database.close()
+        val file = context.getDatabasePath(name)
+        val sqlite = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE)
         try {
-            sqlite.execSQL("CREATE TABLE accounts (id INTEGER PRIMARY KEY)")
-            sqlite.execSQL("CREATE TABLE categories (id INTEGER PRIMARY KEY)")
-            sqlite.execSQL("CREATE TABLE transactions (id INTEGER PRIMARY KEY)")
             sqlite.version = version
         } finally {
             sqlite.close()
         }
         val bytes = file.readBytes()
-        file.delete()
+        context.deleteDatabase(name)
         return bytes
     }
 

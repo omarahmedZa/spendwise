@@ -152,10 +152,30 @@ class GenerateDueTemplateTransactionsUseCaseTest {
 
         assertEquals(0, useCase.execute(LocalDate.of(2026, 11, 30)))
         assertEquals(0, txRepo.saved.size)
+        assertEquals(LocalDate.of(2026, 11, 30), templateRepo.current().single().lastGeneratedDate)
     }
 
-    private class FakeCategoryRepository : CategoryRepository {
-        override fun observeCategories(): Flow<List<Category>> = flowOf(emptyList())
+    @Test
+    fun `archived category templates are skipped without a backlog`() = runTest {
+        val template = periodicTemplate()
+        val templateRepo = FakeTemplateRepository(listOf(template))
+        val txRepo = FakeTransactionRepository(templateRepo)
+        val useCase = GenerateDueTemplateTransactionsUseCase(
+            templateRepo,
+            txRepo,
+            FakeAccountRepository(listOf(Account(id = 1L, name = "Cash"))),
+            FakeCategoryRepository(listOf(Category(id = 1L, name = "Food", isArchived = true))),
+        )
+
+        assertEquals(0, useCase.execute(LocalDate.of(2026, 11, 30)))
+        assertEquals(0, txRepo.saved.size)
+        assertEquals(LocalDate.of(2026, 11, 30), templateRepo.current().single().lastGeneratedDate)
+    }
+
+    private class FakeCategoryRepository(
+        private val categories: List<Category> = emptyList(),
+    ) : CategoryRepository {
+        override fun observeCategories(): Flow<List<Category>> = flowOf(categories)
         override fun observeCategory(id: Long): Flow<Category?> = flowOf(null)
         override fun observeAncestorChain(id: Long): Flow<List<Category>> = flowOf(emptyList())
         override fun observeSubtreeCategoryIds(id: Long): Flow<Set<Long>> = flowOf(emptySet())

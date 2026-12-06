@@ -96,6 +96,10 @@ fun BudgetOverviewContent(
             Text("Add budget")
         }
 
+        state.deleteError?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+
         if (state.items.isEmpty()) {
             Text(
                 text = "No budgets yet.",

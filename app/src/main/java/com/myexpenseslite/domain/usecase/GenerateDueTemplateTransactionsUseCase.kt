@@ -29,14 +29,16 @@ class GenerateDueTemplateTransactionsUseCase @Inject constructor(
         val categories = categoryRepository.observeCategories().first().associateBy { it.id }
         var generated = 0
         for (template in activeTemplates) {
-            val account = accounts[template.accountId] ?: continue
-            if (account.isArchived) continue
-            if (template.type == TransactionType.TRANSFER) {
-                val destination = template.transferToAccountId?.let { accounts[it] }
-                if (destination == null || destination.isArchived) continue
-            } else {
-                val category = template.categoryId?.let { categories[it] }
-                if (category?.isArchived == true) continue
+            val account = accounts[template.accountId]
+            val destination = template.transferToAccountId?.let { accounts[it] }
+            val category = template.categoryId?.let { categories[it] }
+            val skip = account == null || account.isArchived ||
+                (template.type == TransactionType.TRANSFER &&
+                    (destination == null || destination.isArchived)) ||
+                (template.type != TransactionType.TRANSFER && category?.isArchived == true)
+            if (skip) {
+                advanceSkipped(template, today)
+                continue
             }
             generated += generateForTemplate(template, today)
         }
@@ -89,6 +91,18 @@ class GenerateDueTemplateTransactionsUseCase @Inject constructor(
             RecurrenceFrequency.QUARTERLY -> date.plusMonths(3)
             RecurrenceFrequency.YEARLY -> date.plusYears(1)
         }
+
+    /** Advances a skipped archived template so unarchiving does not generate a backlog. */
+    private suspend fun advanceSkipped(template: Template, today: LocalDate) {
+        if (template.repeatPlan != TemplateRepeatPlan.PERIODIC) return
+        val startDate = template.startDate ?: return
+        val endLimit = minDate(template.endDate, today) ?: today
+        if (endLimit.isBefore(startDate)) return
+        val last = template.lastGeneratedDate
+        if (last == null || last.isBefore(endLimit)) {
+            templateRepository.upsert(template.copy(lastGeneratedDate = endLimit))
+        }
+    }
 
     private fun minDate(a: LocalDate?, b: LocalDate): LocalDate? = when {
         a == null -> b

@@ -16,6 +16,7 @@ data class SavingsUiState(
     val savedError: String? = null,
     val deadlineError: String? = null,
     val currencyCode: String = "USD",
+    val actionError: String? = null,
     val canSave: Boolean = false,
     val isSaving: Boolean = false,
 )

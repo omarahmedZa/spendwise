@@ -37,12 +37,24 @@ class BudgetOverviewViewModel(
     val uiState: StateFlow<BudgetOverviewUiState> = _uiState.asStateFlow()
 
     fun deleteBudget(id: Long) {
+        if (_uiState.value.deletingBudgetId != null) return
         viewModelScope.launch {
-            val budget = observeBudgetOverviewUseCase.execute(today()).first()
-                .firstOrNull { it.budget.id == id }
-                ?.budget
-                ?: budgetRepository.observeBudgets().first().firstOrNull { it.id == id }
-            if (budget != null) budgetRepository.delete(budget)
+            _uiState.value = _uiState.value.copy(deletingBudgetId = id, deleteError = null)
+            try {
+                val budget = observeBudgetOverviewUseCase.execute(today()).first()
+                    .firstOrNull { it.budget.id == id }
+                    ?.budget
+                    ?: budgetRepository.observeBudgets().first().firstOrNull { it.id == id }
+                if (budget != null) budgetRepository.delete(budget)
+                _uiState.value = _uiState.value.copy(deletingBudgetId = null, deleteError = null)
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                _uiState.value = _uiState.value.copy(
+                    deletingBudgetId = null,
+                    deleteError = "Could not delete budget: ${t.message ?: "unexpected error"}",
+                )
+            }
         }
     }
 

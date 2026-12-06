@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
 import com.myexpenseslite.domain.model.Account
+import com.myexpenseslite.domain.model.ApplicableBudget
 import com.myexpenseslite.domain.model.BudgetScope
 import com.myexpenseslite.domain.model.CurrencyCatalog
 import com.myexpenseslite.domain.model.MoneyFormatter
@@ -115,6 +116,7 @@ class TransactionsViewModel(
                 editingTransactionId = null,
                 editingOriginalAmount = null,
                 editingOriginalCategoryId = null,
+                editingOriginalDate = null,
                 editingTemplateId = null,
                 editingTemplateScheduledDate = null,
                 type = type,
@@ -140,6 +142,7 @@ class TransactionsViewModel(
                 editingTransactionId = transaction.id,
                 editingOriginalAmount = transaction.amountMinor.takeIf { transaction.type == TransactionType.EXPENSE },
                 editingOriginalCategoryId = transaction.categoryId,
+                editingOriginalDate = transaction.date,
                 editingTemplateId = transaction.templateId,
                 editingTemplateScheduledDate = transaction.templateScheduledDate,
                 type = transaction.type,
@@ -476,12 +479,33 @@ class TransactionsViewModel(
             )
         }
         val draft = parseAmount(input)
-        // The stored transaction is already included in the budget summary. When editing in
-        // place, apply only the difference between the draft and the stored amount.
-        val original = editingOriginalAmount
-            ?.takeIf { editingOriginalCategoryId == categoryId }
-            ?: MoneyMinor.ZERO
-        val effectiveDraft = draft?.let { MoneyMinor(it.cents - original.cents) }
+        // The stored transaction is already included in a budget summary only when that
+        // budget's period contains the original date and its category is in the budget's
+        // subtree. Subtract it only for those budgets, so date/category moves stay correct.
+        fun isInSubtree(categoryId: Long?, rootId: Long): Boolean {
+            var cursor = categoryId
+            val visited = mutableSetOf<Long>()
+            while (cursor != null) {
+                if (cursor == rootId) return true
+                if (!visited.add(cursor)) return false
+                cursor = categories.firstOrNull { it.id == cursor }?.parentId
+            }
+            return false
+        }
+        fun originalFor(budget: ApplicableBudget): MoneyMinor {
+            val amount = editingOriginalAmount ?: return MoneyMinor.ZERO
+            val originalCategory = editingOriginalCategoryId ?: return MoneyMinor.ZERO
+            val originalDate = editingOriginalDate ?: return MoneyMinor.ZERO
+            val period = budget.summary.period
+            if (originalDate.isBefore(period.start) || originalDate.isAfter(period.end)) {
+                return MoneyMinor.ZERO
+            }
+            val inScope = when (budget.scope) {
+                BudgetScope.DIRECT -> originalCategory == budget.budget.categoryId
+                BudgetScope.ANCESTOR_ROLLUP -> isInSubtree(originalCategory, budget.budget.categoryId)
+            }
+            return if (inScope) amount else MoneyMinor.ZERO
+        }
         val primary = applicableBudgets.firstOrNull { it.scope == BudgetScope.DIRECT }
             ?: applicableBudgets.firstOrNull { it.scope == BudgetScope.ANCESTOR_ROLLUP }
         val secondary = if (primary?.scope == BudgetScope.DIRECT) {
@@ -489,8 +513,12 @@ class TransactionsViewModel(
         } else {
             null
         }
-        val primaryImpact = effectiveDraft?.let { primary?.impactFor(it) }
-        val secondaryImpact = effectiveDraft?.let { secondary?.impactFor(it) }
+        val primaryImpact = draft?.let { value ->
+            primary?.impactFor(MoneyMinor(value.cents - (primary?.let(::originalFor) ?: MoneyMinor.ZERO).cents))
+        }
+        val secondaryImpact = draft?.let { value ->
+            secondary?.impactFor(MoneyMinor(value.cents - (secondary?.let(::originalFor) ?: MoneyMinor.ZERO).cents))
+        }
         val warning = primaryImpact?.takeIf { it.isOverBudget }?.let { impact ->
             "Over budget by ${MoneyFormatter.formatPlain(impact.overBy, CurrencyCatalog.get(currencyCode))}"
         } ?: secondaryImpact?.takeIf { it.isOverBudget }?.let { impact ->

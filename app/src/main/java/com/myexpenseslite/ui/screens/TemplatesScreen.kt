@@ -473,10 +473,13 @@ private fun TemplateFormDialog(
                         )
                     }
                 }
+                state.formError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
             }
         },
         confirmButton = {
-            Button(onClick = onSave, enabled = state.canSave) { Text("Save template") }
+            Button(onClick = onSave, enabled = !state.isSaving) { Text("Save template") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

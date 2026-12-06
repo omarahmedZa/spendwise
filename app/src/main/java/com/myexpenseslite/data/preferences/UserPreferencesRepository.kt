@@ -1,6 +1,7 @@
 package com.myexpenseslite.data.preferences
 
 import android.content.Context
+import com.myexpenseslite.domain.model.CurrencyCatalog
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,11 +27,15 @@ class UserPreferencesRepository @Inject constructor(
 
     fun isOnboardingCompleted(): Boolean = prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false)
 
-    fun getCurrencyCode(): String = prefs.getString(KEY_CURRENCY_CODE, DEFAULT_CURRENCY) ?: DEFAULT_CURRENCY
+    fun getCurrencyCode(): String {
+        val raw = prefs.getString(KEY_CURRENCY_CODE, DEFAULT_CURRENCY) ?: DEFAULT_CURRENCY
+        return runCatching { CurrencyCatalog.get(raw).code }.getOrDefault(DEFAULT_CURRENCY)
+    }
 
     fun setCurrencyCode(currencyCode: String) {
+        val valid = runCatching { CurrencyCatalog.get(currencyCode.trim()).code }.getOrNull() ?: return
         prefs.edit()
-            .putString(KEY_CURRENCY_CODE, currencyCode)
+            .putString(KEY_CURRENCY_CODE, valid)
             .apply()
     }
 
@@ -52,9 +57,11 @@ class UserPreferencesRepository @Inject constructor(
     }
 
     fun setOnboardingCompleted(currencyCode: String) {
+        val valid = runCatching { CurrencyCatalog.get(currencyCode.trim()).code }
+            .getOrDefault(getCurrencyCode())
         prefs.edit()
             .putBoolean(KEY_ONBOARDING_COMPLETED, true)
-            .putString(KEY_CURRENCY_CODE, currencyCode)
+            .putString(KEY_CURRENCY_CODE, valid)
             .apply()
     }
 

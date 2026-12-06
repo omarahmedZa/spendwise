@@ -195,7 +195,8 @@ class TemplatesViewModel(
     fun onEndDateChange(value: LocalDate?) { _uiState.update { it.copy(endDate = value).validated() } }
 
     fun onSaveTemplate() {
-        val state = _uiState.value.validated()
+        val validated = _uiState.value.validated()
+        val state = validated.copy(formError = validated.validationMessage())
         _uiState.value = state
         if (!state.canSave || state.isSaving) return
         val amount = parseAmount(state.amountInput) ?: return
@@ -386,9 +387,28 @@ class TemplatesViewModel(
         return copy(
             categoryError = if (!categoryOk) "Category required" else null,
             dateRangeError = dateRangeError,
+            formError = null,
             canSave = titleOk && amountOk && accountOk && typeOk && repeatOk &&
                 dateRangeError == null && !isSaving,
         )
+    }
+
+    private fun TemplatesUiState.validationMessage(): String? {
+        val amount = parseAmount(amountInput)
+        return when {
+            titleInput.trim().isEmpty() -> "Title is required"
+            amount == null || amount.cents <= 0 -> "Amount must be greater than 0"
+            selectedAccountId == null -> "Account is required"
+            type == TransactionType.TRANSFER && transferToAccountId == null ->
+                "Destination account is required"
+            type == TransactionType.TRANSFER && transferToAccountId == selectedAccountId ->
+                "Destination account must differ"
+            type != TransactionType.TRANSFER && selectedCategoryId == null -> "Category is required"
+            repeatPlan == TemplateRepeatPlan.PERIODIC && frequency == null -> "Frequency is required"
+            repeatPlan == TemplateRepeatPlan.PERIODIC && endDate != null && endDate.isBefore(startDate) ->
+                "End date must be on or after the start date"
+            else -> null
+        }
     }
 
     private fun parseAmount(input: String): MoneyMinor? =

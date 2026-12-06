@@ -43,6 +43,7 @@ data class TemplatesUiState(
     val startDate: LocalDate = LocalDate.now(),
     val endDate: LocalDate? = null,
     val categoryError: String? = null,
+    val formError: String? = null,
     val dateRangeError: String? = null,
     val canSave: Boolean = false,
     val isSaving: Boolean = false,

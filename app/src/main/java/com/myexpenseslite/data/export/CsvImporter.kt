@@ -25,15 +25,24 @@ class CsvImporter {
 
     fun parse(text: String): CsvImportResult {
         val normalized = text.removePrefix("\uFEFF")
+        val lines = normalized.lines().toMutableList()
+        val headerLine = lines.indexOfFirst { it.trimStart().lowercase().startsWith("date,") }
+        val prefix = if (headerLine > 0) lines.take(headerLine).joinToString("\n") else ""
         val currencyCode = Regex("^\\s*#\\s*spendwise_currency=([A-Za-z]{3})\\s*$", RegexOption.MULTILINE)
-            .find(normalized)
+            .find(prefix)
             ?.groupValues
             ?.get(1)
             ?.uppercase()
-        val body = normalized.lineSequence()
-            .filterNot { it.trimStart().startsWith(CsvExporter.CURRENCY_PREFIX.trim()) }
-            .joinToString("\n")
-        val records = parseCsv(body)
+        if (headerLine > 0) {
+            for (i in 0 until headerLine) {
+                if (lines[i].isBlank() || lines[i].trimStart().startsWith("#")) lines[i] = ""
+            }
+        }
+        val allRecords = parseCsv(lines.joinToString("\n"))
+        val leadingBlank = allRecords.indexOfFirst { record -> record.any { it.isNotBlank() } }
+            .coerceAtLeast(0)
+        val lineOffset = if (headerLine >= 0) headerLine else leadingBlank
+        val records = allRecords.drop(leadingBlank)
         if (records.isEmpty()) {
             return CsvImportResult(emptyList(), listOf("The file is empty."), currencyCode)
         }
@@ -62,7 +71,7 @@ class CsvImporter {
         val rows = mutableListOf<CsvImportRow>()
         val errors = mutableListOf<String>()
         records.drop(1).forEachIndexed { index, record ->
-            val line = index + 2
+            val line = index + lineOffset + 2
             if (record.all { it.isBlank() }) return@forEachIndexed
             fun value(column: Int): String = record.getOrNull(column)?.trim().orEmpty()
 
@@ -88,7 +97,8 @@ class CsvImporter {
                 errors += "Line $line: account is required."
                 return@forEachIndexed
             }
-            val transferTo = if (transferIndex >= 0) value(transferIndex).takeIf { it.isNotEmpty() } else null
+            val rawTransferTo = if (transferIndex >= 0) value(transferIndex).takeIf { it.isNotEmpty() } else null
+            val transferTo = if (type == TransactionType.TRANSFER) rawTransferTo else null
             if (type == TransactionType.TRANSFER) {
                 if (transferTo == null) {
                     errors += "Line $line: transfer_to is required for transfers."

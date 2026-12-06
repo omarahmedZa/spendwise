@@ -36,6 +36,28 @@ class LauncherIconTest {
     }
 
     @Test
+    fun `ensureEnabled adds the target alias without disabling the running one`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = LauncherIconManager(context)
+        val teal = ComponentName(context.packageName, "${context.packageName}.MainActivityTeal")
+        val ocean = ComponentName(context.packageName, "${context.packageName}.MainActivityOcean")
+
+        manager.apply(ThemePalette.TEAL)
+        manager.ensureEnabled(ThemePalette.OCEAN)
+
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            context.packageManager.getComponentEnabledSetting(ocean),
+        )
+        assertEquals(
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            context.packageManager.getComponentEnabledSetting(teal),
+        )
+
+        manager.apply(ThemePalette.TEAL)
+    }
+
+    @Test
     fun `switching palette enables the matching launcher alias`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val manager = LauncherIconManager(context)

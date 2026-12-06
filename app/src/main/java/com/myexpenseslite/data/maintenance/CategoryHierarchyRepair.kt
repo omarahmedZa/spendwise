@@ -83,11 +83,14 @@ class CategoryHierarchyRepair @Inject constructor(
             val visited = mutableSetOf<Long>()
             var cursor: Long? = category.parentId
             while (cursor != null) {
-                if (cursor == category.id || !visited.add(cursor)) {
+                if (cursor == category.id) {
                     categoryRepository.upsert(category.copy(parentId = null))
                     changed = true
-                    return@forEach
+                    break
                 }
+                // Entering a cycle that does not include this category means this is a valid
+                // branch hanging off the cycle; leave it attached.
+                if (!visited.add(cursor)) break
                 cursor = byId[cursor]?.parentId
             }
         }

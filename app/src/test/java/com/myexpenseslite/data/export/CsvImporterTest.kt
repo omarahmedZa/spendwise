@@ -42,7 +42,7 @@ class CsvImporterTest {
     }
 
     @Test
-    fun `skips invalid rows and transfers`() {
+    fun `skips invalid rows and transfers without a destination`() {
         val csv = """
             date,type,amount_minor,category,account,time
             not-a-date,EXPENSE,100,Food,Cash,

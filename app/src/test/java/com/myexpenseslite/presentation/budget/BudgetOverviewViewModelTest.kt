@@ -162,6 +162,26 @@ class BudgetOverviewViewModelTest {
     }
 
     @Test
+    fun `ended monthly budget shows its final period`() = runTest(dispatcher) {
+        val vm = buildViewModel(
+            budgets = listOf(
+                Budget(
+                    id = 1L,
+                    categoryId = groceriesId,
+                    amountMinor = MoneyMinor(100_00),
+                    periodType = BudgetPeriodType.MONTHLY,
+                    startDate = LocalDate.of(2026, 1, 1),
+                    endDate = LocalDate.of(2026, 11, 15),
+                ),
+            ),
+            transactions = emptyList(),
+        )
+        advanceUntilIdle()
+
+        assertEquals(LocalDate.of(2026, 11, 15), vm.uiState.value.items.single().period.end)
+    }
+
+    @Test
     fun `deleteBudget removes the budget`() = runTest(dispatcher) {
         val budget = Budget(
             id = 7L,
@@ -259,9 +279,29 @@ class BudgetOverviewViewModelTest {
         override suspend fun delete(category: Category) = Unit
     }
 
+    @Test
+    fun `deleteBudget surfaces a failure instead of crashing`() = runTest(dispatcher) {
+        val budget = Budget(
+            id = 9L,
+            categoryId = groceriesId,
+            amountMinor = MoneyMinor(100_00),
+            periodType = BudgetPeriodType.MONTHLY,
+            startDate = LocalDate.of(2026, 11, 1),
+        )
+        val repo = FakeBudgetRepository(listOf(budget)).apply { failDelete = true }
+        val vm = buildViewModel(budgets = listOf(budget), transactions = emptyList(), budgetRepository = repo)
+        advanceUntilIdle()
+
+        vm.deleteBudget(9L)
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.deleteError?.contains("Could not delete budget") == true)
+    }
+
     private class FakeBudgetRepository(budgets: List<Budget>) : BudgetRepository {
         private val state = kotlinx.coroutines.flow.MutableStateFlow(budgets)
         val deletedIds = mutableListOf<Long>()
+        var failDelete = false
         override fun observeBudgets(): Flow<List<Budget>> = state
         override fun observeBudgetsForCategory(categoryId: Long): Flow<List<Budget>> =
             state.map { list -> list.filter { it.categoryId == categoryId } }
@@ -270,6 +310,7 @@ class BudgetOverviewViewModelTest {
             return budget.id
         }
         override suspend fun delete(budget: Budget) {
+            if (failDelete) error("disk full")
             deletedIds += budget.id
             state.value = state.value.filterNot { it.id == budget.id }
         }

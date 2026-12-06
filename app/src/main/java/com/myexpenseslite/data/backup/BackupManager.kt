@@ -3,8 +3,17 @@ package com.myexpenseslite.data.backup
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.myexpenseslite.data.local.db.AppDatabase
+import com.myexpenseslite.data.local.db.MIGRATION_1_2
+import com.myexpenseslite.data.local.db.MIGRATION_2_3
+import com.myexpenseslite.data.local.db.MIGRATION_3_4
+import com.myexpenseslite.data.local.db.MIGRATION_4_5
+import com.myexpenseslite.data.local.db.MIGRATION_5_6
+import com.myexpenseslite.data.local.db.MIGRATION_6_7
 import com.myexpenseslite.data.preferences.UserPreferencesRepository
+import com.myexpenseslite.domain.model.CurrencyCatalog
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -102,8 +111,17 @@ class BackupManager(
                         "This backup was created by a newer app version (supported: $supportedVersion)."
                 )
             }
-            validateDatabaseBytes(dbBytes, supportedVersion)?.let { problem ->
+            validateDatabase(extracted, supportedVersion)?.let { problem ->
                 return BackupResult.Error("Backup database is invalid: $problem")
+            }
+            val requestedCurrency = metadata.currencyCode?.takeIf { it.isNotBlank() }
+            val adoptedCurrency = requestedCurrency?.let { raw ->
+                runCatching { CurrencyCatalog.get(raw.trim().uppercase()) }.getOrNull()
+            }
+            if (requestedCurrency != null && adoptedCurrency == null) {
+                return BackupResult.Error(
+                    "Backup uses an unsupported currency code (${requestedCurrency.trim()}).",
+                )
             }
 
             val dbFile = context.getDatabasePath(dbName)
@@ -119,14 +137,17 @@ class BackupManager(
                 RestoreRestartState.markRestartRequired()
             }
 
+            val previousCurrency = preferences.getCurrencyCode()
             try {
                 writeRestoreFiles(dbFile, walFile, shmFile, extracted)
                 // The backup owns the currency of the amounts it contains. Adopt it before
                 // the restored DB is used so nothing is silently reinterpreted.
-                metadata.currencyCode?.takeIf { it.isNotBlank() }?.let { preferences.setCurrencyCode(it) }
-                cleanupBackupFiles(currentBackups)
+                adoptedCurrency?.let { preferences.setCurrencyCode(it.code) }
+                // Keep .before-restore copies until the restored DB has opened successfully
+                // on the next launch. cleanupRestoreBackups() removes them there.
                 BackupResult.Success
             } catch (t: Throwable) {
+                runCatching { preferences.setCurrencyCode(previousCurrency) }
                 val rollbackError = runCatching { rollbackRestore(dbFile, walFile, shmFile, currentBackups) }.exceptionOrNull()
                 val rollbackMsg = if (rollbackError == null) {
                     "Previous database files were restored."
@@ -155,58 +176,83 @@ class BackupManager(
     }
 
     /**
-     * Verifies the restored bytes are a real, intact SQLite database before the live database is
-     * replaced. A bad backup is rejected while the current data is still untouched.
+     * Opens the restored database (including its WAL) with the production Room migrations in a
+     * throwaway location. This validates the schema, Room identity hash, migrations, and
+     * integrity before the live database is touched.
      */
-    private fun validateDatabaseBytes(bytes: ByteArray, supportedVersion: Int): String? {
+    private fun validateDatabase(extracted: ExtractedBackup, supportedVersion: Int): String? {
+        val bytes = extracted.databaseBytes ?: return "the database entry is missing"
         if (bytes.size < SQLITE_HEADER.size || !bytes.copyOfRange(0, SQLITE_HEADER.size).contentEquals(SQLITE_HEADER)) {
             return "the file is not a SQLite database"
         }
-        val temp = File.createTempFile("spendwise-restore-", ".db", context.cacheDir)
+        val name = "restore-validate-${System.nanoTime()}.db"
+        val file = context.getDatabasePath(name)
+        file.parentFile?.mkdirs()
+        var validationDb: AppDatabase? = null
         var problem: String? = null
         try {
-            FileOutputStream(temp).use { it.write(bytes) }
-            val sqlite = SQLiteDatabase.openDatabase(temp.path, null, SQLiteDatabase.OPEN_READONLY)
-            try {
-                val version = sqlite.version
-                if (version > supportedVersion) {
-                    problem = "schema version $version is newer than $supportedVersion"
-                } else {
-                    val integrity = sqlite.rawQuery("PRAGMA integrity_check", null).use { cursor ->
-                        if (cursor.moveToFirst()) cursor.getString(0) else "no result"
-                    }
-                    if (integrity != "ok") {
-                        problem = "integrity check failed: $integrity"
-                    } else {
-                        val tables = sqlite.rawQuery(
-                            "SELECT name FROM sqlite_master WHERE type = 'table'",
-                            null,
-                        ).use { cursor ->
-                            buildSet {
-                                while (cursor.moveToNext()) add(cursor.getString(0))
-                            }
-                        }
-                        val missing = REQUIRED_TABLES.firstOrNull { it !in tables }
-                        if (missing != null) problem = "the database is missing the $missing table"
-                    }
+            file.writeBytes(bytes)
+            extracted.walBytes?.let { File(file.path + "-wal").writeBytes(it) }
+            extracted.shmBytes?.let { File(file.path + "-shm").writeBytes(it) }
+            validationDb = Room.databaseBuilder(context, AppDatabase::class.java, name)
+                .addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4,
+                    MIGRATION_4_5,
+                    MIGRATION_5_6,
+                    MIGRATION_6_7,
+                )
+                .allowMainThreadQueries()
+                .build()
+            val sqlite = validationDb.openHelper.writableDatabase
+            if (sqlite.version != supportedVersion) {
+                problem = "schema version ${sqlite.version} does not match the expected $supportedVersion"
+            } else {
+                val integrity = sqlite.query("PRAGMA integrity_check").use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else "no result"
                 }
-            } finally {
-                sqlite.close()
+                if (integrity != "ok") problem = "integrity check failed: $integrity"
             }
         } catch (t: Throwable) {
-            problem = t.message?.takeIf { it.isNotBlank() } ?: "unreadable SQLite database"
+            problem = t.message?.takeIf { it.isNotBlank() } ?: "Room could not open the database"
         } finally {
-            temp.delete()
+            runCatching { validationDb?.close() }
+            context.deleteDatabase(name)
         }
         return problem
     }
 
-    /** Removes the last restore rollback copies once the app has launched on the restored data. */
+    /** Removes restore working/rollback copies once the app has launched on the restored data. */
     fun cleanupRestoreBackups() {
         val dbFile = context.getDatabasePath(dbName)
         listOf(dbFile, File(dbFile.path + "-wal"), File(dbFile.path + "-shm")).forEach { file ->
             Files.deleteIfExists(File(file.path + RESTORE_BACKUP_SUFFIX).toPath())
+            Files.deleteIfExists(File(file.path + RESTORE_NEW_SUFFIX).toPath())
         }
+    }
+
+    /**
+     * Restores the pre-restore database after a failed first launch on the restored data.
+     * Returns true when a rollback copy existed and was applied.
+     */
+    fun rollbackLastRestore(): Boolean {
+        val dbFile = context.getDatabasePath(dbName)
+        val targets = listOf(dbFile, File(dbFile.path + "-wal"), File(dbFile.path + "-shm"))
+        if (targets.none { File(it.path + RESTORE_BACKUP_SUFFIX).exists() }) return false
+        runCatching { database.close() }
+        return runCatching {
+            targets.forEach { target ->
+                val backup = File(target.path + RESTORE_BACKUP_SUFFIX)
+                if (backup.exists()) {
+                    Files.copy(backup.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                } else {
+                    Files.deleteIfExists(target.toPath())
+                }
+            }
+            cleanupRestoreBackups()
+            true
+        }.getOrDefault(false)
     }
 
     private fun checkpoint() {
@@ -391,7 +437,6 @@ class BackupManager(
 
     companion object {
         private val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.UTF_8)
-        private val REQUIRED_TABLES = listOf("accounts", "categories", "transactions")
 
         const val METADATA_ENTRY = "metadata.json"
         const val DB_ENTRY = "database.db"

@@ -27,6 +27,16 @@ class CsvImportFingerprintTest {
     }
 
     @Test
+    fun `second precision matches between stored and imported times`() {
+        val withSeconds = base.copy(time = LocalTime.of(9, 30, 45))
+        assertEquals(
+            CsvImportFingerprint.of(withSeconds),
+            CsvImportFingerprint.of(withSeconds.copy(id = 5L)),
+        )
+        assertNotEquals(CsvImportFingerprint.of(base), CsvImportFingerprint.of(withSeconds))
+    }
+
+    @Test
     fun `any money-relevant field changes the fingerprint`() {
         assertNotEquals(CsvImportFingerprint.of(base), CsvImportFingerprint.of(base.copy(amountMinor = MoneyMinor(1251))))
         assertNotEquals(CsvImportFingerprint.of(base), CsvImportFingerprint.of(base.copy(note = "Tea")))

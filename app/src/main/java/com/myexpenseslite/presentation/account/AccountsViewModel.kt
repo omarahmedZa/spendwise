@@ -161,10 +161,14 @@ class AccountsViewModel @Inject constructor(
     private suspend fun archive(account: Account, archived: Boolean) {
         try {
             accountRepository.upsert(account.copy(isArchived = archived))
+            _uiState.update { it.copy(actionError = null) }
         } catch (t: kotlinx.coroutines.CancellationException) {
             throw t
         } catch (t: Throwable) {
             Log.e("Spendwise", "Could not change account archive state", t)
+            _uiState.update {
+                it.copy(actionError = "Could not update account: ${t.message ?: "unexpected error"}")
+            }
         }
     }
 
@@ -174,10 +178,14 @@ class AccountsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 accountRepository.delete(account)
+                _uiState.update { it.copy(actionError = null) }
             } catch (t: kotlinx.coroutines.CancellationException) {
                 throw t
             } catch (t: Throwable) {
                 Log.e("Spendwise", "Could not delete account", t)
+                _uiState.update {
+                    it.copy(actionError = "Could not delete account: ${t.message ?: "unexpected error"}")
+                }
             }
         }
     }

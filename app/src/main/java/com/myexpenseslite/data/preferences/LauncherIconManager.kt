@@ -26,6 +26,20 @@ class LauncherIconManager @Inject constructor(
 
     fun launchComponent(palette: ThemePalette): ComponentName? = aliases[palette]
 
+    /** Enables the target alias without disabling the alias that launched the current task. */
+    fun ensureEnabled(palette: ThemePalette) {
+        val target = aliases[palette] ?: return
+        runCatching {
+            if (isNotEnabled(target)) {
+                packageManager.setComponentEnabledSetting(
+                    target,
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+            }
+        }
+    }
+
     /** Enable only the target alias, leaving the currently running one enabled. */
     fun apply(palette: ThemePalette) {
         val target = aliases[palette] ?: return

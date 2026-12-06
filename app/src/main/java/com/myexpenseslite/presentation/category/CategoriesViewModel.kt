@@ -157,10 +157,14 @@ class CategoriesViewModel @Inject constructor(
     private suspend fun archive(category: Category, archived: Boolean) {
         try {
             categoryRepository.upsert(category.copy(isArchived = archived))
+            _uiState.update { it.copy(actionError = null) }
         } catch (t: kotlinx.coroutines.CancellationException) {
             throw t
         } catch (t: Throwable) {
             Log.e("Spendwise", "Could not change category archive state", t)
+            _uiState.update {
+                it.copy(actionError = "Could not update category: ${t.message ?: "unexpected error"}")
+            }
         }
     }
 
@@ -169,10 +173,14 @@ class CategoriesViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 categoryRepository.delete(category)
+                _uiState.update { it.copy(actionError = null) }
             } catch (t: kotlinx.coroutines.CancellationException) {
                 throw t
             } catch (t: Throwable) {
                 Log.e("Spendwise", "Could not delete category", t)
+                _uiState.update {
+                    it.copy(actionError = "Could not delete category: ${t.message ?: "unexpected error"}")
+                }
             }
         }
     }
