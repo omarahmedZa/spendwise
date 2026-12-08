@@ -100,6 +100,7 @@ import com.myexpenseslite.ui.components.glassBorderColor
 import com.myexpenseslite.ui.components.glassPanelBorderColor
 import com.myexpenseslite.ui.components.glassPanelColor
 import com.myexpenseslite.ui.performance.LocalGlassQuality
+import com.myexpenseslite.ui.performance.LocalGlassQualityState
 import com.myexpenseslite.ui.screens.AccountsScreen
 import com.myexpenseslite.ui.screens.BudgetEditorScreen
 import com.myexpenseslite.ui.screens.BudgetOverviewScreen
@@ -368,7 +369,6 @@ private fun MainShell(
     val tabEnterDuration = if (reduceMotion) 0 else 180
     val tabExitDuration = if (reduceMotion) 0 else 120
     val glassBackdrop = rememberLiquidGlassBackdrop()
-    val glassQuality = LocalGlassQuality.current
     var currentAccountId by remember { mutableStateOf<Long?>(null) }
 
     Scaffold(
@@ -417,7 +417,7 @@ private fun MainShell(
                     )
                     .then(
                         if (glass) {
-                            Modifier.liquidGlassSource(glassBackdrop, glassQuality)
+                            Modifier.liquidGlassSource(glassBackdrop, LocalGlassQualityState.current)
                         } else {
                             Modifier
                         },
@@ -477,7 +477,6 @@ private fun SpendwiseBottomBar(
     onSelect: (BottomTab) -> Unit,
 ) {
     val theme = LocalSpendwiseThemeSettings.current
-    val glassQuality = LocalGlassQuality.current
     val glass = theme.style == ThemeStyle.LIQUID_GLASS
     val dark = when (theme.mode) {
         com.myexpenseslite.ui.theme.ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -486,6 +485,7 @@ private fun SpendwiseBottomBar(
     }
     val reduce = theme.reduceEffects
     val high = theme.highContrast
+    val glassQuality = LocalGlassQuality.current
 
     if (glass) {
         val dockTabs = tabs.map {

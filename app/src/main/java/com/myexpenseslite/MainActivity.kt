@@ -18,6 +18,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -36,6 +37,7 @@ import com.myexpenseslite.presentation.template.TemplateGenerationViewModel
 import com.myexpenseslite.ui.LocalRestartApp
 import com.myexpenseslite.ui.performance.FrameMonitor
 import com.myexpenseslite.ui.performance.LocalGlassQuality
+import com.myexpenseslite.ui.performance.LocalGlassQualityState
 import com.myexpenseslite.ui.navigation.AppNavGraph
 import com.myexpenseslite.ui.theme.SpendwiseTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -105,7 +107,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        frameMonitor.start()
+        frameMonitor.start(window)
     }
 
     override fun onPause() {
@@ -173,6 +175,7 @@ class MainActivity : ComponentActivity() {
             }
             val themeSettings by themePreferencesRepository.settings.collectAsStateWithLifecycle()
             val glassQuality by frameMonitor.quality.collectAsStateWithLifecycle()
+            val glassQualityState = rememberUpdatedState(glassQuality)
             // Apply the launcher icon once per launch, and only when this activity is
             // already running under the matching alias. Disabling the alias that launched
             // the current task would close it.
@@ -192,6 +195,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(
                 LocalRestartApp provides { softRestart() },
                 LocalGlassQuality provides glassQuality,
+                LocalGlassQualityState provides glassQualityState,
             ) {
             SpendwiseTheme(settings = themeSettings) {
                 val restartRequired by RestoreRestartState.restartRequired.collectAsStateWithLifecycle()

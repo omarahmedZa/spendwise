@@ -198,10 +198,16 @@ fun GlassDock(
                 .fillMaxWidth()
                 .height(capsuleHeight)
                 .drawWithContent {
-                    dockLayer.record(IntSize(size.width.roundToInt(), size.height.roundToInt())) {
-                        this@drawWithContent.drawContent()
+                    if (dragging) {
+                        // The dock layer is only needed by the lens. Recording it while idle or
+                        // scrolling doubles the layer work for no visible benefit.
+                        dockLayer.record(IntSize(size.width.roundToInt(), size.height.roundToInt())) {
+                            this@drawWithContent.drawContent()
+                        }
+                        drawLayer(dockLayer)
+                    } else {
+                        drawContent()
                     }
-                    drawLayer(dockLayer)
                 },
         ) {
             Box(

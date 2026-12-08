@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,10 @@ class LiquidGlassBackdropState internal constructor(
 ) {
     var sourceBounds by mutableStateOf(Rect.Zero)
     var barBounds by mutableStateOf(Rect.Zero)
+    internal var lastCaptureNanos: Long = 0L
+    internal var captureVersion: Long = 0L
+    internal var lastComposedVersion: Long = -1L
+    internal var lastComposedKey: String? = null
 }
 
 @Composable
@@ -62,16 +67,31 @@ fun rememberLiquidGlassBackdrop(): LiquidGlassBackdropState {
  */
 fun Modifier.liquidGlassSource(
     state: LiquidGlassBackdropState?,
-    quality: GlassQuality = GlassQuality.FULL,
+    qualityState: State<GlassQuality>,
 ): Modifier {
     if (state == null) return this
     return this
         .onGloballyPositioned { state.sourceBounds = it.boundsInRoot() }
         .drawWithContent {
+            // Read quality in the draw phase. If it were read during composition, every quality
+            // tier change would recompose the whole scrolling page.
+            val quality = qualityState.value
+            // MINIMAL means "static tinted glass": skip the per-frame capture, blur and shader
+            // entirely. On high-refresh displays, capture the backdrop at most 60 times a second
+            // so a 120 Hz scroll does not double the glass GPU cost.
+            if (quality == GlassQuality.MINIMAL) {
+                drawContent()
+                return@drawWithContent
+            }
             val source = state.sourceBounds
             val bar = state.barBounds
             val captureScale = quality.captureScale
-            if (bar.width >= 1f && bar.height >= 1f && source.width >= 1f && source.height >= 1f) {
+            val now = System.nanoTime()
+            val captureDue = now - state.lastCaptureNanos >= 16_000_000L
+            if (
+                captureDue &&
+                bar.width >= 1f && bar.height >= 1f && source.width >= 1f && source.height >= 1f
+            ) {
                 val stripSize = IntSize(
                     width = (bar.width * captureScale).roundToInt(),
                     height = (bar.height * captureScale).roundToInt(),
@@ -88,6 +108,8 @@ fun Modifier.liquidGlassSource(
                         }
                     }
                 }
+                state.lastCaptureNanos = now
+                state.captureVersion++
             }
             drawContent()
         }
@@ -116,6 +138,7 @@ fun Modifier.liquidGlassBarBackground(
             backdrop != null &&
             glassLayer != null &&
             !reduceEffects &&
+            quality != GlassQuality.MINIMAL &&
             glassLayer.size.width > 0f &&
             glassLayer.size.height > 0f
         ) {
@@ -146,8 +169,17 @@ fun Modifier.liquidGlassBarBackground(
                     (size.width * captureScale).roundToInt(),
                     (size.height * captureScale).roundToInt(),
                 )
-                composed.record(barSize) {
-                    drawLayer(glassLayer)
+                val composedKey = "$barSize:${quality.name}:$clear:$dark:$highContrast:" +
+                    "${palette.name}:$radiusPx"
+                if (
+                    backdrop.lastComposedVersion != backdrop.captureVersion ||
+                    backdrop.lastComposedKey != composedKey
+                ) {
+                    composed.record(barSize) {
+                        drawLayer(glassLayer)
+                    }
+                    backdrop.lastComposedVersion = backdrop.captureVersion
+                    backdrop.lastComposedKey = composedKey
                 }
                 composed.topLeft = IntOffset.Zero
                 composed.renderEffect = effect.asComposeRenderEffect()
@@ -161,6 +193,7 @@ fun Modifier.liquidGlassBarBackground(
         val fillAlpha = when {
             highContrast -> 0.96f
             reduceEffects -> 0.94f
+            quality == GlassQuality.MINIMAL -> 0.92f
             else -> 0.82f
         }
         val fill = if (dark) {
@@ -190,6 +223,8 @@ fun Modifier.liquidGlassBarBackground(
 /** Builds the AGSL refraction effect. Returns null below API 33. */
 class LiquidGlassRenderer {
     private var shader: RuntimeShader? = null
+    private var cachedKey: String? = null
+    private var cachedEffect: RenderEffect? = null
 
     fun createEffect(
         widthPx: Int,
@@ -202,8 +237,14 @@ class LiquidGlassRenderer {
     ): RenderEffect? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
         if (widthPx <= 0 || heightPx <= 0) return null
+        val key = "$widthPx:$heightPx:${palette.name}:$dark:$highContrast:$clear:$radiusPx"
+        cachedEffect?.takeIf { key == cachedKey }?.let { return it }
         return try {
             createApi33Effect(widthPx, heightPx, palette, dark, highContrast, clear, radiusPx)
+                .also {
+                    cachedKey = key
+                    cachedEffect = it
+                }
         } catch (t: Throwable) {
             android.util.Log.w("LiquidGlass", "Runtime shader unavailable; using Tier A chrome", t)
             null

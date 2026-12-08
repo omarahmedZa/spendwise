@@ -1,5 +1,7 @@
 package com.myexpenseslite.ui.performance
 
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /** Runtime quality tier for the glass renderer. Higher tiers cost more GPU time. */
@@ -48,3 +50,8 @@ class GlassQualityDecider(
 }
 
 val LocalGlassQuality = staticCompositionLocalOf { GlassQuality.FULL }
+
+/** State-backed quality for draw-phase reads, so tier changes do not recompose whole pages. */
+val LocalGlassQualityState = staticCompositionLocalOf<State<GlassQuality>> {
+    mutableStateOf(GlassQuality.FULL)
+}

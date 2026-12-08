@@ -165,18 +165,21 @@ fun TransactionsSummaryContent(
         }
     }
 
-    val accountsById = state.accounts.associateBy { it.id }
-    val categoriesById = state.categories.associateBy { it.id }
-    val categoryPaths = categoryLabels(state.categories)
+    val accountsById = remember(state.accounts) { state.accounts.associateBy { it.id } }
+    val categoriesById = remember(state.categories) { state.categories.associateBy { it.id } }
+    val categoryPaths = remember(state.categories) { categoryLabels(state.categories) }
     val selectedAccountName = when {
         state.isGrandTotalSelected -> "Grand Total"
         state.selectedScopeAccountId != null -> accountsById[state.selectedScopeAccountId]?.name ?: "Account"
         else -> state.accounts.firstOrNull()?.name ?: "No account"
     }
 
-    val format: (MoneyMinor) -> String = { MoneyFormatter.formatPlain(it, CurrencyCatalog.get(state.currencyCode)) }
+    val format: (MoneyMinor) -> String = remember(state.currencyCode) {
+        { MoneyFormatter.formatPlain(it, CurrencyCatalog.get(state.currencyCode)) }
+    }
 
-    val accountBreakdowns = state.accounts.map { account ->
+    val accountBreakdowns = remember(state.accounts, state.transactions) {
+        state.accounts.map { account ->
         var income = MoneyMinor.ZERO
         var expenses = MoneyMinor.ZERO
         var transfersIn = MoneyMinor.ZERO
@@ -199,19 +202,34 @@ fun TransactionsSummaryContent(
             transfers = transfersIn - transfersOut,
             current = account.initialBalanceMinor + income - expenses + transfersIn - transfersOut,
         )
+        }
     }
 
-    val currency = CurrencyCatalog.get(state.currencyCode)
-    val minAmountCents = filterAmountMin.trim().takeIf { it.isNotEmpty() }
-        ?.let { MoneyFormatter.parseToMinor(it, currency.fractionDigits)?.cents }
-    val maxAmountCents = filterAmountMax.trim().takeIf { it.isNotEmpty() }
-        ?.let { MoneyFormatter.parseToMinor(it, currency.fractionDigits)?.cents }
+    val currency = remember(state.currencyCode) { CurrencyCatalog.get(state.currencyCode) }
+    val minAmountCents = remember(filterAmountMin, currency) {
+        filterAmountMin.trim().takeIf { it.isNotEmpty() }
+            ?.let { MoneyFormatter.parseToMinor(it, currency.fractionDigits)?.cents }
+    }
+    val maxAmountCents = remember(filterAmountMax, currency) {
+        filterAmountMax.trim().takeIf { it.isNotEmpty() }
+            ?.let { MoneyFormatter.parseToMinor(it, currency.fractionDigits)?.cents }
+    }
     val dateFrom = filterDateFrom
     val dateTo = filterDateTo
     val hasActiveFilters = filterCategoryId != null || filterNote.isNotBlank() || filterAmountMin.isNotBlank() ||
         filterAmountMax.isNotBlank() || filterDateFrom != null || filterDateTo != null
 
-    val displayedTransactions = state.scopedTransactions
+    val displayedTransactions = remember(
+        state.scopedTransactions,
+        sortNewestFirst,
+        filterCategoryId,
+        filterNote,
+        minAmountCents,
+        maxAmountCents,
+        dateFrom,
+        dateTo,
+    ) {
+        state.scopedTransactions
         .let { list ->
             val comparator = if (sortNewestFirst) {
                 compareByDescending<Transaction> { it.date }
@@ -233,6 +251,7 @@ fun TransactionsSummaryContent(
                 (dateTo == null || !tx.date.isAfter(dateTo))
             categoryOk && noteOk && amountOk && dateOk
         }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().navigationBarsPadding(),
